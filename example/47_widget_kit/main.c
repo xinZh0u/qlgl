@@ -64,18 +64,12 @@ static void set_log(const char *text)
 
 static void on_tab(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "Tabs.change → selected=%d", *(const int *)data);
     set_log(g_msg);
 }
 
 static void on_wrap(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "自动换行 → %s",
              (*(const int *)data) ? "开" : "关");
     set_log(g_msg);
@@ -83,9 +77,6 @@ static void on_wrap(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_night(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     const int on = *(const int *)data;
     snprintf(g_msg, sizeof(g_msg), "夜间模式 → %s（重新载入 %s）",
              on ? "开" : "关", on ? "dark.css" : "light.css");
@@ -95,9 +86,6 @@ static void on_night(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_name(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     const char *v = (data != NULL) ? (const char *)data : "";
     snprintf(g_msg, sizeof(g_msg), "昵称 → %s", (v[0] != '\0') ? v : "（空）");
     set_log(g_msg);
@@ -109,20 +97,12 @@ static void on_name(QLWidget *w, const char *event, void *data, void *user)
 static void on_theme_color(QLWidget *w, const char *event, void *data,
                            void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "主题色 → %s", (const char *)data);
     set_log(g_msg);
 }
 
 static void on_save(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
-
     const char *name = "";
     if (g_w.in_name != NULL)
         (void)ql_widget_get_text(g_w.in_name, "value", &name);
@@ -144,17 +124,11 @@ static void on_save(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_open_dialog(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     (void)ql_widget_set_bool(g_w.dlg, "open", 1);
 }
 
 static void on_more(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
     snprintf(g_msg, sizeof(g_msg), "%s → %d", (const char *)user,
              *(const int *)data);
     set_log(g_msg);
@@ -163,9 +137,6 @@ static void on_more(QLWidget *w, const char *event, void *data, void *user)
 static void on_dialog_change(QLWidget *w, const char *event, void *data,
                              void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "Dialog → %s",
              (*(const int *)data) ? "打开" : "关闭");
     set_log(g_msg);
@@ -173,10 +144,6 @@ static void on_dialog_change(QLWidget *w, const char *event, void *data,
 
 static void on_dialog_ok(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     (void)ql_widget_set_bool(g_w.dlg, "open", 0);
     set_log("Dialog → 确定");
 }
@@ -184,10 +151,6 @@ static void on_dialog_ok(QLWidget *w, const char *event, void *data, void *user)
 static void on_dialog_cancel(QLWidget *w, const char *event, void *data,
                              void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     (void)ql_widget_set_bool(g_w.dlg, "open", 0);
     set_log("Dialog → 取消");
 }
@@ -195,10 +158,6 @@ static void on_dialog_cancel(QLWidget *w, const char *event, void *data,
 static void on_toast_dismiss(QLWidget *w, const char *event, void *data,
                              void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     g_toast_until = 0;
     (void)ql_widget_set_bool(g_w.toast, "open", 0);
 }
@@ -346,8 +305,6 @@ static void apply_theme(QLWindow *win, int dark)
 
 static int on_frame(QLUIRoot *ui, QLWindow *win, void *user)
 {
-    QL_UNUSED(ui);
-    QL_UNUSED(user);
     int dirty = 0;
 
     /* Toast 的存活时间由应用控制：Widget 不内置计时器 */

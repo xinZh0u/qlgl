@@ -31,9 +31,6 @@ static void set_label(const char *text)
 
 static void on_rating(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     const int v = *(const int *)data;
     snprintf(g_msg, sizeof(g_msg), "第三方评分 → %d / 5", v);
     set_label(g_msg);

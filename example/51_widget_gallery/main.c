@@ -34,8 +34,6 @@ static void set_log(const char *text)
 
 static void on_int(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
     snprintf(g_msg, sizeof(g_msg), "%s → %d", (const char *)user,
              *(const int *)data);
     set_log(g_msg);
@@ -43,17 +41,12 @@ static void on_int(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_click(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
     snprintf(g_msg, sizeof(g_msg), "%s 被点击", (const char *)user);
     set_log(g_msg);
 }
 
 static void on_text(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
     snprintf(g_msg, sizeof(g_msg), "%s → %s", (const char *)user,
              (const char *)data);
     set_log(g_msg);
@@ -61,9 +54,6 @@ static void on_text(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_name(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     const char *v = (data != NULL) ? (const char *)data : "";
     snprintf(g_msg, sizeof(g_msg), "昵称 → %s", (v[0] != '\0') ? v : "（空）");
     set_log(g_msg);
@@ -74,10 +64,6 @@ static void on_name(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_plus(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     int v = 0;
     (void)ql_widget_get_int(g_pg, "value", &v);
     v = (v >= 100) ? 0 : v + 10;
@@ -88,9 +74,6 @@ static void on_plus(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_dialog(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "Dialog → %s",
              (*(const int *)data) ? "打开" : "关闭");
     set_log(g_msg);
@@ -98,19 +81,12 @@ static void on_dialog(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_dialog_open(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     (void)ql_widget_set_bool(g_dlg, "open", 1);
 }
 
 static void on_dialog_close(QLWidget *w, const char *event, void *data,
                             void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
     snprintf(g_msg, sizeof(g_msg), "Dialog → %s", (const char *)user);
     (void)ql_widget_set_bool(g_dlg, "open", 0);
     set_log(g_msg);
@@ -118,10 +94,6 @@ static void on_dialog_close(QLWidget *w, const char *event, void *data,
 
 static void on_toast_show(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     (void)ql_widget_set_text(g_toast, "text", "已保存");
     (void)ql_widget_set_bool(g_toast, "open", 1);
     g_toast_until = ql_anim_now_ms() + 2000u;
@@ -131,10 +103,6 @@ static void on_toast_show(QLWidget *w, const char *event, void *data, void *user
 static void on_toast_dismiss(QLWidget *w, const char *event, void *data,
                              void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     g_toast_until = 0;
     (void)ql_widget_set_bool(g_toast, "open", 0);
     set_log("Toast → 已关闭");
@@ -142,9 +110,6 @@ static void on_toast_dismiss(QLWidget *w, const char *event, void *data,
 
 static int on_frame(QLUIRoot *ui, QLWindow *win, void *user)
 {
-    QL_UNUSED(ui);
-    QL_UNUSED(win);
-    QL_UNUSED(user);
     if (g_toast_until != 0 && ql_anim_now_ms() >= g_toast_until) {
         g_toast_until = 0;
         (void)ql_widget_set_bool(g_toast, "open", 0);

@@ -28,9 +28,6 @@ static void set_log(const char *text)
 
 static void on_check(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "记住我 → %s",
              (*(const int *)data) ? "开" : "关");
     set_log(g_msg);
@@ -38,8 +35,6 @@ static void on_check(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_radio(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
     snprintf(g_msg, sizeof(g_msg), "主题 → %s",
              (const char *)user);
     (void)data;
@@ -48,17 +43,12 @@ static void on_radio(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_note(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "备注 → %s", (const char *)data);
     set_log(g_msg);
 }
 
 static void on_list(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "列表 → 第 %d 项（%s）",
              *(const int *)data + 1, event);
     set_log(g_msg);
@@ -66,10 +56,6 @@ static void on_list(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_plus(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(data);
-    QL_UNUSED(user);
     int v = 0;
     (void)ql_widget_get_int(g_pg, "value", &v);
     v = (v >= 100) ? 0 : v + 10;

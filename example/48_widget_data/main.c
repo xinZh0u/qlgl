@@ -34,9 +34,6 @@ static void set_log(const char *text)
 
 static void on_menu(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     const int idx = *(const int *)data;
     if (idx >= 0 && idx < (int)QL_ARRAY_SIZE(kMenu))
         snprintf(g_msg, sizeof(g_msg), "菜单 → %s", kMenu[idx]);
@@ -47,9 +44,6 @@ static void on_menu(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_slider(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(event);
-    QL_UNUSED(user);
     const int v = *(const int *)data;
     snprintf(g_msg, sizeof(g_msg), "音量 → %d", v);
     set_log(g_msg);
@@ -62,8 +56,6 @@ static void on_slider(QLWidget *w, const char *event, void *data, void *user)
 
 static void on_table(QLWidget *w, const char *event, void *data, void *user)
 {
-    QL_UNUSED(w);
-    QL_UNUSED(user);
     snprintf(g_msg, sizeof(g_msg), "表格 → 第 %d 行（%s）", *(const int *)data + 1,
              event);
     set_log(g_msg);

@@ -67,11 +67,9 @@ static void rating_click(QLUIRoot *ui, QLUINodeRT *node, void *user)
     }
 }
 
-static int rating_key(QLUIRoot *ui, QLUINodeRT *node, const QLInputEvent *ev,
+static int rating_key(QLUIRoot *, QLUINodeRT *, const QLInputEvent *ev,
                       void *user)
 {
-    QL_UNUSED(ui);
-    QL_UNUSED(node);
     RatingState *st = (RatingState *)user;
     if (ev->type != QL_INPUT_KEY_DOWN)
         return 0;
@@ -124,9 +122,8 @@ static void *rating_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
     return st;
 }
 
-static void rating_destroy(QLWidget *w, void *state)
+static void rating_destroy(QLWidget *, void *state)
 {
-    QL_UNUSED(w);
     RatingState *st = (RatingState *)state;
     if (st == NULL)
         return;
@@ -136,10 +133,9 @@ static void rating_destroy(QLWidget *w, void *state)
     ql_mem_free(st);
 }
 
-static QLErr rating_set(QLWidget *w, void *state, const QLWidgetProp *prop,
+static QLErr rating_set(QLWidget *, void *state, const QLWidgetProp *prop,
                         const QLWidgetValue *value)
 {
-    QL_UNUSED(w);
     RatingState *st = (RatingState *)state;
     if (st == NULL)
         return QL_ERR_INVAL;
@@ -155,10 +151,9 @@ static QLErr rating_set(QLWidget *w, void *state, const QLWidgetProp *prop,
     return QL_ERR_UNSUPPORTED;
 }
 
-static QLErr rating_get(QLWidget *w, void *state, const QLWidgetProp *prop,
+static QLErr rating_get(QLWidget *, void *state, const QLWidgetProp *prop,
                         QLWidgetValue *out)
 {
-    QL_UNUSED(w);
     RatingState *st = (RatingState *)state;
     if (st == NULL)
         return QL_ERR_INVAL;
