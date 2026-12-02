@@ -76,6 +76,7 @@ set(QL_EXAMPLES
     48_widget_data
     49_m1_kit
     50_third_party_widget
+    51_widget_gallery
 )
 
 # 第三方 Widget 示例：manifest.json -> C 表 + behavior；不需要 qlkit。
@@ -94,7 +95,8 @@ endif()
 # 47/48 依赖官方 Widget 包 widgets/ql_kit.c。这份工作区没有该目录时跳过，
 # 避免一个缺失的包把整棵例程树拖成编译失败。
 if(NOT TARGET qlkit)
-    list(REMOVE_ITEM QL_EXAMPLES 47_widget_kit 48_widget_data 49_m1_kit)
+    list(REMOVE_ITEM QL_EXAMPLES 47_widget_kit 48_widget_data 49_m1_kit
+        51_widget_gallery)
 endif()
 
 foreach(e ${QL_EXAMPLES})
@@ -104,7 +106,8 @@ foreach(e ${QL_EXAMPLES})
         target_link_libraries(example_${e} PRIVATE qlx_demo_rating)
     endif()
     if((e STREQUAL "47_widget_kit" OR e STREQUAL "48_widget_data"
-        OR e STREQUAL "49_m1_kit") AND TARGET qlkit)
+        OR e STREQUAL "49_m1_kit" OR e STREQUAL "51_widget_gallery")
+        AND TARGET qlkit)
         target_link_libraries(example_${e} PRIVATE qlkit)
     endif()
     # 例程的 HTML/CSS 在源码目录里躺着（运行期读），把它编进程序当默认目录，

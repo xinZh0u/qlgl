@@ -261,6 +261,7 @@ main img {
 <a href='../tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
 <a href='../tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
 <a href='../tutorial/29_widget_kit.html' class='current' title='Widget Kit：25 个官方控件'>Widget Kit：25 个官方控件</a>
+<a href='../tutorial/31_widget_gallery.html' title='Widget Gallery：一页浏览 25 个控件'>Widget Gallery：一页浏览 25 个控件</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='../tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -855,13 +856,14 @@ python3<span class="w"> </span>tools/qlwidget/qlwidget.py<span class="w"> </span
 <h2 id="10">10. 当前边界</h2>
 <ul>
 <li>没有运行期建删：Tabs 用 <code>set_hidden</code> 切面板；动态增页要等 P2 运行期树；</li>
-<li>Tabs 最多 8 页（<code>QL_KIT_TABS_MAX</code>），一个界面最多 16 个节点级点击绑定；</li>
+<li>Tabs 最多 8 页（<code>QL_KIT_TABS_MAX</code>），节点级点击绑定默认上限 64
+  （<code>QL_CFG_UI_CLICK_BIND_MAX</code>，Gallery 那种一页放很多控件的页面会用到）；</li>
 <li><code>ql_widget_destroy()</code> 必须在 <code>ql_ui_free()</code> 之前；</li>
 <li>一个节点同时只会有一个 Widget 实例。</li>
 </ul>
-<p>下一批控件（Input / Select / Dialog / Toast）会沿用同一套 manifest 和测试规范。</p><div class='pager'>
+<p>25 个控件放在同一页的完整验收见教程 31：<code>example/51_widget_gallery</code>。</p><div class='pager'>
 <a href='../tutorial/26_touch.html'><span class='dir'>上一页</span>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
-<a class='next' href='../tutorial/12_text.html'><span class='dir'>下一页</span>空白与上下标</a>
+<a class='next' href='../tutorial/31_widget_gallery.html'><span class='dir'>下一页</span>Widget Gallery：一页浏览 25 个控件</a>
 </div>
 </div></main>
 <aside class='toc'><h5>本页内容</h5><ul>

@@ -207,11 +207,11 @@
 #endif
 /* 一个界面最多绑多少个"节点级点击回调"（按需分配，不绑就不占内存） */
 #ifndef QL_CFG_UI_CLICK_BIND_MAX
-#define QL_CFG_UI_CLICK_BIND_MAX    32
+#define QL_CFG_UI_CLICK_BIND_MAX    64
 #endif
 /* 同上，节点级按键回调 */
 #ifndef QL_CFG_UI_KEY_BIND_MAX
-#define QL_CFG_UI_KEY_BIND_MAX      16
+#define QL_CFG_UI_KEY_BIND_MAX      32
 #endif
 /* 同上，节点级“值变化”回调（input/select） */
 #ifndef QL_CFG_UI_VALUE_BIND_MAX

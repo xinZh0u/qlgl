@@ -62,7 +62,7 @@ TUTORIAL_SECTIONS = [
     ]),
     ("界面与控件", "标签语义、滚动、输入控件、表单、触摸、Widget Kit", [
         "08_tags", "09_scroll", "11_input", "13_form", "26_touch",
-        "29_widget_kit",
+        "29_widget_kit", "31_widget_gallery",
     ]),
     ("布局与文本", "空白与上下标、Grid、表格、多栏、文本栈", [
         "12_text", "19_grid", "22_table", "23_columns", "24_text_stack",

@@ -362,8 +362,9 @@ ql_widget_package(qlx_viewpager
 ## 10. 当前边界
 
 - 没有运行期建删：Tabs 用 `set_hidden` 切面板；动态增页要等 P2 运行期树；
-- Tabs 最多 8 页（`QL_KIT_TABS_MAX`），一个界面最多 16 个节点级点击绑定；
+- Tabs 最多 8 页（`QL_KIT_TABS_MAX`），节点级点击绑定默认上限 64
+  （`QL_CFG_UI_CLICK_BIND_MAX`，Gallery 那种一页放很多控件的页面会用到）；
 - `ql_widget_destroy()` 必须在 `ql_ui_free()` 之前；
 - 一个节点同时只会有一个 Widget 实例。
 
-下一批控件（Input / Select / Dialog / Toast）会沿用同一套 manifest 和测试规范。
+25 个控件放在同一页的完整验收见教程 31：`example/51_widget_gallery`。

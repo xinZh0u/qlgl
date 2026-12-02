@@ -1,0 +1,241 @@
+<div id="root">
+  <div class="head">
+    <div class="h1">Widget Gallery</div>
+    <div class="sub">25 个官方控件 · 点 / 拖 / 键盘都能交互 · 交互写到下方日志</div>
+  </div>
+
+  <div id="tabs" class="ql-tabs">
+    <div class="tabbar">
+      <div class="ql-tab">基础</div>
+      <div class="ql-tab">表单</div>
+      <div class="ql-tab">数据</div>
+      <div class="ql-tab">反馈</div>
+    </div>
+
+    <!-- ================= 基础 ================= -->
+    <div id="panel-basic" class="ql-panel gallery-panel">
+      <div class="demo">
+        <div class="demo-title">Button / IconButton / Badge</div>
+        <div class="demo-body row">
+          <div id="btn-demo" class="ql-button">保存</div>
+          <div id="icon-demo" class="ql-icon-button">+</div>
+          <div class="ql-badge">3</div>
+          <div class="hint">Button 与 IconButton 共用同一套行为</div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Switch / Checkbox / Radio</div>
+        <div class="demo-body">
+          <div class="row">
+            <div class="label">夜间模式</div>
+            <div id="sw" class="ql-switch"><div class="ql-switch-knob"></div></div>
+          </div>
+          <div class="row">
+            <div id="cb" class="ql-checkbox">
+              <div class="ql-checkbox-box"></div>
+              <div class="ql-checkbox-label">记住我</div>
+            </div>
+            <div class="ql-radio-group">
+              <div id="r1" class="ql-radio">
+                <div class="ql-radio-box"></div>
+                <div class="ql-radio-label">浅色</div>
+              </div>
+              <div id="r2" class="ql-radio">
+                <div class="ql-radio-box"></div>
+                <div class="ql-radio-label">深色</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Accordion</div>
+        <div id="acc" class="ql-accordion">
+          <div class="ql-accordion-head">账号</div>
+          <div class="ql-accordion-body">账号设置内容</div>
+          <div class="ql-accordion-head">通知</div>
+          <div class="ql-accordion-body">通知设置内容</div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Tooltip</div>
+        <div class="demo-body row">
+          <div class="hint">把鼠标放到问号上</div>
+          <div id="tip" class="ql-tooltip">
+            <div class="ql-tooltip-trigger">?</div>
+            <div class="ql-tooltip-content">Tooltip 内容</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Card / Divider</div>
+        <div class="demo-body">
+          <div class="ql-card card-inner">
+            <div class="hint">Card 是带边框和圆角的容器</div>
+            <div class="ql-divider"></div>
+            <div class="hint">Divider 只是 1px 线</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 表单 ================= -->
+    <div id="panel-form" class="ql-panel gallery-panel">
+      <div class="demo">
+        <div class="demo-title">Input + FormField</div>
+        <div id="ff-name" class="ql-form-field">
+          <div class="ql-form-label">昵称</div>
+          <div id="in-name" class="ql-input">
+            <input class="ql-input-control" type="text" value="gzx">
+          </div>
+          <div class="ql-form-help">2–20 个字符</div>
+          <div class="ql-form-error"></div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Textarea</div>
+        <div id="ta" class="ql-textarea">
+          <textarea class="ql-textarea-input">hello</textarea>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Select</div>
+        <div id="sel" class="ql-select">
+          <select class="ql-select-control">
+            <option>蓝色</option>
+            <option>绿色</option>
+            <option>紫色</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Stepper / Slider</div>
+        <div class="demo-body">
+          <div class="row">
+            <div class="label">音量</div>
+            <div id="step" class="ql-stepper">
+              <div class="ql-stepper-dec">−</div>
+              <div class="ql-stepper-value">3</div>
+              <div class="ql-stepper-inc">+</div>
+            </div>
+          </div>
+          <div class="row mt">
+            <div class="label">亮度</div>
+            <div id="slider" class="ql-slider">
+              <progress class="ql-slider-fill" max="100" value="40"></progress>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Pagination</div>
+        <div id="pager" class="ql-pagination">
+          <div class="ql-page-prev">‹</div>
+          <div class="ql-page">1</div>
+          <div class="ql-page">2</div>
+          <div class="ql-page">3</div>
+          <div class="ql-page-next">›</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 数据 ================= -->
+    <div id="panel-data" class="ql-panel gallery-panel">
+      <div class="demo">
+        <div class="demo-title">Menu</div>
+        <div id="menu" class="ql-menu">
+          <div class="ql-menu-button">文件</div>
+          <div class="ql-menu-list">
+            <div class="ql-menu-item">新建</div>
+            <div class="ql-menu-item">打开</div>
+            <div class="ql-menu-item">保存</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Table</div>
+        <table id="tbl" class="ql-table">
+          <thead>
+            <tr><th>名称</th><th>类型</th><th>大小</th></tr>
+          </thead>
+          <tbody>
+            <tr class="ql-row"><td>a.c</td><td>C</td><td>48 KB</td></tr>
+            <tr class="ql-row"><td>b.c</td><td>C</td><td>12 KB</td></tr>
+            <tr class="ql-row"><td>c.svg</td><td>SVG</td><td>3 KB</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">List</div>
+        <div id="list" class="ql-list">
+          <div class="ql-list-item">收件箱</div>
+          <div class="ql-list-item">已发送</div>
+          <div class="ql-list-item">草稿</div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Table / List 的键盘</div>
+        <div class="hint">点一下表格或列表，↑↓ 选择、Home/End 跳转、Enter 激活。</div>
+      </div>
+    </div>
+
+    <!-- ================= 反馈 ================= -->
+    <div id="panel-feedback" class="ql-panel gallery-panel">
+      <div class="demo">
+        <div class="demo-title">Progress / Spinner / Badge</div>
+        <div class="demo-body row">
+          <div id="pg" class="ql-progress">
+            <progress max="100" value="30"></progress>
+          </div>
+          <div id="plus" class="ql-icon-button">+</div>
+          <div class="ql-spinner"></div>
+          <div class="ql-badge">3</div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Dialog</div>
+        <div class="demo-body row">
+          <div id="dlg-open" class="ql-button">打开对话框</div>
+          <div class="hint">Esc / 点遮罩也会关闭</div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-title">Toast</div>
+        <div class="demo-body row">
+          <div id="toast-show" class="ql-button ghost">显示 Toast</div>
+          <div class="hint">2 秒后自动收起，点一下也会消失</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div id="log" class="log">就绪</div>
+  </div>
+
+  <dialog id="dlg" class="ql-dialog">
+    <div class="ql-dialog-title">确认</div>
+    <div class="ql-dialog-body">Gallery 里的 Dialog 也是统一 Widget。</div>
+    <div class="dialog-actions">
+      <div id="dlg-cancel" class="ql-button ghost">取消</div>
+      <div id="dlg-ok" class="ql-button">确定</div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="ql-toast">
+    <div class="ql-toast-text">已保存</div>
+  </div>
+</div>

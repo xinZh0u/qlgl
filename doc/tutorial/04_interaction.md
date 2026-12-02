@@ -111,7 +111,7 @@ ql_ui_set_node_click_cb(ui, btn, on_btn_click, log);   /* user 里带输出节�
 - `ql_ui_set_click_cb(ui, cb, user)` 仍然保留，作为**没有节点绑定时的兜底**；
 - 解绑：`ql_ui_set_node_click_cb(ui, btn, NULL, NULL)`。
 
-绑定表按需分配，默认最多 16 个（`QL_CFG_UI_CLICK_BIND_MAX`）。
+绑定表按需分配，默认最多 64 个（`QL_CFG_UI_CLICK_BIND_MAX`）。
 
 ## 没有窗口时怎么办
 
