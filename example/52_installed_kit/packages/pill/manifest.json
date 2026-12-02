@@ -1,0 +1,11 @@
+{
+  "id": "qlx.demo.pill",
+  "name": "Pill",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "pill",
+  "host_class": "qlx-pill",
+  "c_name": "qlx_demo_pill",
+  "props": [],
+  "events": []
+}

@@ -289,6 +289,7 @@ main img {
 <details class='sec'><summary>集成与部署</summary>
 <a href='../tutorial/28_your_project.html' title='在自己的工程里用 QLGL'>在自己的工程里用 QLGL</a>
 <a href='../tutorial/30_third_party_widget.html' title='第三方 Widget 包：Rating'>第三方 Widget 包：Rating</a>
+<a href='../tutorial/32_installed_kit.html' title='安装后的 Widget Kit：源码树外也能用'>安装后的 Widget Kit：源码树外也能用</a>
 </details>
 <details class='sec'><summary>API 手册</summary>
 <span class='mod'>QLObject —— 对象系统：类、属性、信号</span>
@@ -441,7 +442,7 @@ main img {
 <li><code>ql_ui_set_click_cb(ui, cb, user)</code> 仍然保留，作为<strong>没有节点绑定时的兜底</strong>；</li>
 <li>解绑：<code>ql_ui_set_node_click_cb(ui, btn, NULL, NULL)</code>。</li>
 </ul>
-<p>绑定表按需分配，默认最多 16 个（<code>QL_CFG_UI_CLICK_BIND_MAX</code>）。</p>
+<p>绑定表按需分配，默认最多 64 个（<code>QL_CFG_UI_CLICK_BIND_MAX</code>）。</p>
 <h2 id="_3">没有窗口时怎么办</h2>
 <p>交互链路可以用合成事件走一遍，写测试时非常有用：</p>
 <div class="highlight"><pre><span></span><code><span class="n">ql_ui_pointer_move</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="mi">84</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span><span class="p">);</span><span class="w">    </span><span class="cm">/* 移进去 → :hover */</span>

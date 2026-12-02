@@ -225,6 +225,10 @@ target_link_libraries(app PRIVATE qlx_viewpager)
 作为输出前缀（`rating/` → `rating_manifest.c`），也可以用 `--name` 覆盖。
 完整示例见 `example/50_third_party_widget` 和教程 30。
 
+安装后 `qlwidget.py` 位于 `<prefix>/share/qlgl/tools/`，`ql_widget_package()`
+由 `qlglConfig.cmake` 自动带入；源码树外的工程只需 `find_package(qlgl)`。
+见教程 32 与 `example/52_installed_kit`。
+
 ### 3.3 一个行为模块长什么样
 
 ```c

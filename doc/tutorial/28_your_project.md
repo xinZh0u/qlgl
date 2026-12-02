@@ -30,6 +30,10 @@ cmake --install build --prefix $HOME/opt/qlgl
 | `<prefix>/lib/libqlgl.a` | 静态库 |
 | `<prefix>/lib/cmake/qlgl/*.cmake` | `find_package(qlgl)` 用的包配置 |
 | `<prefix>/lib/pkgconfig/qlgl.pc` | `pkg-config` 用的元数据 |
+| `<prefix>/include/ql_kit.h` | 官方 Widget Kit 头文件（`QLGL_BUILD_WIDGETS=ON`） |
+| `<prefix>/lib/libqlkit.a` | 官方 Widget Kit（25 个控件） |
+| `<prefix>/lib/pkgconfig/qlkit.pc` | Widget Kit 的 `pkg-config` 元数据 |
+| `<prefix>/share/qlgl/tools/qlwidget.py` | manifest 生成器（`ql_widget_package()` 用） |
 | `<prefix>/bin/qltext` | 构建期工具（HTML/CSS → C，**目标机不需要**） |
 
 > `qltext` 只在你自己构建界面时用得到。发行一个已经用构建期编译的产品时，
@@ -57,6 +61,20 @@ target_link_libraries(helloworld PRIVATE qlgl::qlgl)
 - include 目录；
 - **能力开关**（`QL_FEAT_*` / `QLGL_ENABLE_*`）—— 这点很关键，见 §6.1；
 - 传递依赖（FreeType / JPEG / EGL / GLESv2 / X11 / Wayland）。
+
+要连官方 Widget Kit 一起用，就再链接一个 target：
+
+```cmake
+target_link_libraries(helloworld PRIVATE qlgl::qlkit)
+```
+
+```c
+#include <ql_kit.h>          /* 装在 include/ 根下 */
+ql_kit_register_all();
+```
+
+完整的外部工程示例（含 `ql_widget_package()`）见
+[安装后的 Widget Kit](32_installed_kit.html)。
 
 **装到了非默认前缀**时，配置时告诉 CMake 去哪找：
 

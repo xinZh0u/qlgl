@@ -48,6 +48,8 @@ file(GLOB_RECURSE QLGL_SRC CONFIGURE_DEPENDS
 )
 
 add_library(qlgl STATIC ${QLGL_SRC})
+# 导出后是 qlgl::qlgl；源码树内也提供同名 alias，让 ql_widget_package() 只有一条链接路径。
+add_library(qlgl::qlgl ALIAS qlgl)
 
 # GLOB 会收进所有平台的 port 文件；用 HEADER_FILE_ONLY 把不属于本平台的排除掉。
 if(WIN32)
@@ -93,43 +95,8 @@ endif()
 find_package(Python3 COMPONENTS Interpreter QUIET)
 set(QL_WIDGET_TOOL ${CMAKE_CURRENT_SOURCE_DIR}/tools/qlwidget/qlwidget.py)
 
-function(ql_widget_package target)
-    cmake_parse_arguments(ARG "" "" "MANIFESTS;SOURCES" ${ARGN})
-    if(NOT Python3_Interpreter_FOUND)
-        message(FATAL_ERROR
-            "ql_widget_package(${target}) 需要 Python3 运行 ${QL_WIDGET_TOOL}")
-    endif()
-    if(NOT ARG_MANIFESTS)
-        message(FATAL_ERROR "ql_widget_package(${target}) 缺少 MANIFESTS")
-    endif()
-
-    set(_gen_srcs)
-    foreach(_json ${ARG_MANIFESTS})
-        get_filename_component(_abs ${_json} ABSOLUTE)
-        get_filename_component(_stem ${_abs} NAME_WE)
-        # 第三方包通常叫 manifest.json：用所在目录名当输出前缀
-        if(_stem STREQUAL "manifest")
-            get_filename_component(_dir ${_abs} DIRECTORY)
-            get_filename_component(_stem ${_dir} NAME)
-        endif()
-        set(_h ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_manifest.h)
-        set(_c ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_manifest.c)
-        add_custom_command(
-            OUTPUT ${_h} ${_c}
-            COMMAND ${Python3_EXECUTABLE} ${QL_WIDGET_TOOL} manifest
-                    ${_abs} --out ${CMAKE_CURRENT_BINARY_DIR}
-                    --name ${_stem}
-            DEPENDS ${_abs} ${QL_WIDGET_TOOL}
-            COMMENT "生成 Widget manifest：${_stem}")
-        list(APPEND _gen_srcs ${_c})
-    endforeach()
-
-    add_library(${target} STATIC ${ARG_SOURCES} ${_gen_srcs})
-    target_include_directories(${target} PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)
-    target_link_libraries(${target} PUBLIC qlgl)
-    target_compile_options(${target} PRIVATE ${QL_WARN_FLAGS})
-endfunction()
+# 安装后的消费方也 include 同一份实现（由 qlglConfig.cmake 转发）。
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/QLWidgetPackage.cmake)
 
 # ---- 官方 Widget Kit（第一方 Widget 包，不是 core 的一部分） ----
 option(QLGL_BUILD_WIDGETS "构建官方 Widget Kit（qlkit）" ON)
@@ -934,6 +901,22 @@ if(QLGL_BUILD_TESTS)
                          ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_style.py)
     endif()
 
+    # 安装/导出：装进临时 prefix，再用源码树外的示例消费 qlgl::qlkit 和
+    # ql_widget_package()。不弹窗口；跨平台安装依赖不同，先在 Unix 档跑。
+    if(TARGET qlkit AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING
+       AND UNIX)
+        add_test(NAME test_install_export
+                 COMMAND ${CMAKE_COMMAND}
+                         -DBUILD_DIR=${CMAKE_BINARY_DIR}
+                         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+                         -DINSTALL_DIR=${CMAKE_BINARY_DIR}/install-test/prefix
+                         -DCONSUMER_BUILD=${CMAKE_BINARY_DIR}/install-test/consumer
+                         -DCONFIG=$<CONFIG>
+                         -P ${CMAKE_CURRENT_SOURCE_DIR}/test/install/run.cmake)
+        set_tests_properties(test_install_export PROPERTIES
+                             TIMEOUT 300 LABELS install)
+    endif()
+
     # 构建期转码（qltext cc --root）：生成物与基准逐字节比对。
     # 样例是 BMP，raw-only 预设把 BMP 解码器砍掉了 → 这条测不了，就不注册。
     if(NOT DEFINED QL_FEAT_IMG_BMP OR QL_FEAT_IMG_BMP)
@@ -1016,6 +999,24 @@ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/qlgl
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
         FILES_MATCHING PATTERN "*.h")
 
+# 官方 Widget Kit：libqlkit.a + <ql_kit.h>，导出为 qlgl::qlkit。
+if(TARGET qlkit)
+    install(TARGETS qlkit
+            EXPORT qlglTargets
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit.h
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()
+
+# 构建期工具：manifest 生成器。消费方通过 qlglConfig.cmake 拿到它的路径。
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/tools/qlwidget/qlwidget.py
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/qlgl/tools)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/QLWidgetPackage.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/qlgl
+        RENAME qlglWidget.cmake)
+
 # 宿主工具：构建期把 HTML/CSS 编成 C（目标机不需要它）
 if(TARGET qltext)
     install(TARGETS qltext RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
@@ -1073,8 +1074,19 @@ endif()
 if(QLGL_BUILD_X11 AND X11_FOUND)
     string(APPEND QLGL_CONFIG_DEPS "find_dependency(X11)\n")
 endif()
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qlglConfig.cmake
-"${QLGL_CONFIG_DEPS}include(\"\${CMAKE_CURRENT_LIST_DIR}/qlglTargets.cmake\")\n")
+# 从 <prefix>/<libdir>/cmake/qlgl 回到 prefix；libdir 可能是 lib、lib64 或多架构
+# 目录，所以相对层数在配置期算，不能写死 ../../..
+file(RELATIVE_PATH QLGL_PREFIX_REL
+     "/${CMAKE_INSTALL_LIBDIR}/cmake/qlgl" "/")
+string(APPEND QLGL_CONFIG_DEPS
+    "include(\"\${CMAKE_CURRENT_LIST_DIR}/qlglTargets.cmake\")\n")
+string(APPEND QLGL_CONFIG_DEPS
+    "get_filename_component(QLGL_PREFIX \"\${CMAKE_CURRENT_LIST_DIR}/${QLGL_PREFIX_REL}\" ABSOLUTE)\n")
+string(APPEND QLGL_CONFIG_DEPS
+    "set(QLGL_WIDGET_TOOL \"\${QLGL_PREFIX}/${CMAKE_INSTALL_DATAROOTDIR}/qlgl/tools/qlwidget.py\")\n")
+string(APPEND QLGL_CONFIG_DEPS
+    "include(\"\${CMAKE_CURRENT_LIST_DIR}/qlglWidget.cmake\")\n")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qlglConfig.cmake "${QLGL_CONFIG_DEPS}")
 install(FILES
         ${CMAKE_CURRENT_BINARY_DIR}/qlglConfig.cmake
         ${CMAKE_CURRENT_BINARY_DIR}/qlglConfigVersion.cmake
@@ -1164,5 +1176,23 @@ Libs: -L\${libdir} -lqlgl ${QL_PC_LIBS}
 ")
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/qlgl.pc
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+
+if(TARGET qlkit)
+    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qlkit.pc
+"prefix=\${pcfiledir}/../..
+exec_prefix=\${prefix}
+libdir=\${pcfiledir}/..
+includedir=\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}
+
+Name: qlkit
+Description: qlgl 官方 Widget Kit（25 个控件）
+Version: ${PROJECT_VERSION}
+Requires: qlgl = ${PROJECT_VERSION}
+Cflags: -I\${includedir}
+Libs: -L\${libdir} -lqlkit
+")
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/qlkit.pc
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+endif()
 
 message(STATUS "QLGL: 安装目标已就绪（cmake --install <build> --prefix /usr/local）")

@@ -78,7 +78,7 @@ TUTORIAL_SECTIONS = [
         "17_perf",
     ]),
     ("集成与部署", "把 qlgl 装进系统、接到自己的工程里", [
-        "28_your_project", "30_third_party_widget",
+        "28_your_project", "30_third_party_widget", "32_installed_kit",
     ]),
 ]
 

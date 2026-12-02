@@ -289,6 +289,7 @@ main img {
 <details class='sec' open><summary>集成与部署</summary>
 <a href='../tutorial/28_your_project.html' class='current' title='在自己的工程里用 QLGL'>在自己的工程里用 QLGL</a>
 <a href='../tutorial/30_third_party_widget.html' title='第三方 Widget 包：Rating'>第三方 Widget 包：Rating</a>
+<a href='../tutorial/32_installed_kit.html' title='安装后的 Widget Kit：源码树外也能用'>安装后的 Widget Kit：源码树外也能用</a>
 </details>
 <details class='sec'><summary>API 手册</summary>
 <span class='mod'>QLObject —— 对象系统：类、属性、信号</span>
@@ -393,6 +394,22 @@ sudo<span class="w"> </span>cmake<span class="w"> </span>--install<span class="w
 <td><code>pkg-config</code> 用的元数据</td>
 </tr>
 <tr>
+<td><code>&lt;prefix&gt;/include/ql_kit.h</code></td>
+<td>官方 Widget Kit 头文件（<code>QLGL_BUILD_WIDGETS=ON</code>）</td>
+</tr>
+<tr>
+<td><code>&lt;prefix&gt;/lib/libqlkit.a</code></td>
+<td>官方 Widget Kit（25 个控件）</td>
+</tr>
+<tr>
+<td><code>&lt;prefix&gt;/lib/pkgconfig/qlkit.pc</code></td>
+<td>Widget Kit 的 <code>pkg-config</code> 元数据</td>
+</tr>
+<tr>
+<td><code>&lt;prefix&gt;/share/qlgl/tools/qlwidget.py</code></td>
+<td>manifest 生成器（<code>ql_widget_package()</code> 用）</td>
+</tr>
+<tr>
 <td><code>&lt;prefix&gt;/bin/qltext</code></td>
 <td>构建期工具（HTML/CSS → C，<strong>目标机不需要</strong>）</td>
 </tr>
@@ -422,6 +439,16 @@ sudo<span class="w"> </span>cmake<span class="w"> </span>--install<span class="w
 <li><strong>能力开关</strong>（<code>QL_FEAT_*</code> / <code>QLGL_ENABLE_*</code>）—— 这点很关键，见 §6.1；</li>
 <li>传递依赖（FreeType / JPEG / EGL / GLESv2 / X11 / Wayland）。</li>
 </ul>
+<p>要连官方 Widget Kit 一起用，就再链接一个 target：</p>
+<div class="highlight"><pre><span></span><code><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">helloworld</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">qlgl::qlkit</span><span class="p">)</span>
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ql_kit.h&gt;</span><span class="c1">          /* 装在 include/ 根下 */</span>
+<span class="n">ql_kit_register_all</span><span class="p">();</span>
+</code></pre></div>
+
+<p>完整的外部工程示例（含 <code>ql_widget_package()</code>）见
+<a href="32_installed_kit.html">安装后的 Widget Kit</a>。</p>
 <p><strong>装到了非默认前缀</strong>时，配置时告诉 CMake 去哪找：</p>
 <div class="highlight"><pre><span></span><code>cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_PREFIX_PATH<span class="o">=</span><span class="nv">$HOME</span>/opt/qlgl
 <span class="c1"># 或者一次性写进环境：export CMAKE_PREFIX_PATH=$HOME/opt/qlgl</span>

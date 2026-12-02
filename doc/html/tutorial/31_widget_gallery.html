@@ -289,6 +289,7 @@ main img {
 <details class='sec'><summary>集成与部署</summary>
 <a href='../tutorial/28_your_project.html' title='在自己的工程里用 QLGL'>在自己的工程里用 QLGL</a>
 <a href='../tutorial/30_third_party_widget.html' title='第三方 Widget 包：Rating'>第三方 Widget 包：Rating</a>
+<a href='../tutorial/32_installed_kit.html' title='安装后的 Widget Kit：源码树外也能用'>安装后的 Widget Kit：源码树外也能用</a>
 </details>
 <details class='sec'><summary>API 手册</summary>
 <span class='mod'>QLObject —— 对象系统：类、属性、信号</span>
@@ -511,9 +512,11 @@ cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"
 Menu 4 个、Table/List 各 3 个，再加按钮与弹层），一页下来超过 32 个：</p>
 <div class="highlight"><pre><span></span><code><span class="cm">/* include/qlgl/qlconfig.h */</span>
 <span class="cp">#define QL_CFG_UI_CLICK_BIND_MAX    64</span>
+<span class="cp">#define QL_CFG_UI_KEY_BIND_MAX      32</span>
 </code></pre></div>
 
-<p>这是编译期数组上限，不是新的 API；普通页面用不到这么多，默认值仍然够用。</p>
+<p>两者都是编译期数组上限，不是新的 API。默认值（点击 64 / 按键 32）
+对普通页面绰绰有余；一页塞 25 个控件时按键绑定会接近 16，所以这里留了余量。</p>
 <hr />
 <h2 id="7">7. 边界</h2>
 <ul>

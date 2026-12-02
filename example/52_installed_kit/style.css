@@ -1,0 +1,90 @@
+#root {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 22px 26px;
+  background-color: #F6F8FA;
+  color: #1F2328;
+}
+
+.h1 { font-size: 20px; color: #0969DA; }
+.sub { font-size: 11px; color: #57606A; margin-top: 3px; }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.spacer { width: 20px; }
+.label { font-size: 12px; color: #57606A; }
+
+/* 来自本地 manifest 包的纯模板控件 */
+.qlx-pill {
+  height: 24px;
+  line-height: 22px;
+  padding: 0 12px;
+  font-size: 11px;
+  color: #0969DA;
+  background-color: #DDF4FF;
+  border: 1px solid #B6E3FF;
+  border-radius: 12px;
+}
+
+.ql-button {
+  display: block;
+  width: 150px;
+  margin-top: 18px;
+  padding: 8px 0;
+  text-align: center;
+  font-size: 12px;
+  color: #FFFFFF;
+  background-color: #0969DA;
+  border-radius: 6px;
+}
+
+.ql-switch {
+  position: relative;
+  width: 42px;
+  height: 22px;
+  border-radius: 11px;
+  background-color: #D0D7DE;
+}
+
+.ql-switch:checked { background-color: #0969DA; }
+
+.ql-switch-knob {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  transform: translateX(0px);
+}
+
+.ql-switch-knob:checked { transform: translateX(20px); }
+
+.hint {
+  width: 360px;
+  margin-top: 16px;
+  font-size: 11px;
+  line-height: 17px;
+  color: #57606A;
+}
+
+.ql-toast {
+  position: fixed;
+  left: 150px;
+  top: 244px;
+  width: 220px;
+  height: 30px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 12px;
+  color: #FFFFFF;
+  background-color: #1F2328;
+  border-radius: 8px;
+}
