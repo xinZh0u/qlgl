@@ -107,12 +107,18 @@ function(ql_widget_package target)
     foreach(_json ${ARG_MANIFESTS})
         get_filename_component(_abs ${_json} ABSOLUTE)
         get_filename_component(_stem ${_abs} NAME_WE)
+        # 第三方包通常叫 manifest.json：用所在目录名当输出前缀
+        if(_stem STREQUAL "manifest")
+            get_filename_component(_dir ${_abs} DIRECTORY)
+            get_filename_component(_stem ${_dir} NAME)
+        endif()
         set(_h ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_manifest.h)
         set(_c ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_manifest.c)
         add_custom_command(
             OUTPUT ${_h} ${_c}
             COMMAND ${Python3_EXECUTABLE} ${QL_WIDGET_TOOL} manifest
                     ${_abs} --out ${CMAKE_CURRENT_BINARY_DIR}
+                    --name ${_stem}
             DEPENDS ${_abs} ${QL_WIDGET_TOOL}
             COMMENT "生成 Widget manifest：${_stem}")
         list(APPEND _gen_srcs ${_c})

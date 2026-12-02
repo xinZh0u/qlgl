@@ -326,7 +326,7 @@ def cmd_check(args):
 def cmd_manifest(args):
     path = args.json
     m = validate(load_json(path))
-    stem = os.path.splitext(os.path.basename(path))[0]
+    stem = args.name if args.name else os.path.splitext(os.path.basename(path))[0]
     if not IDENT_RE.match(stem):
         raise ManifestError(
             "文件名 %r 不能当 C 符号前缀；请把 JSON 改名成合法标识符" % stem)
@@ -351,6 +351,9 @@ def main(argv):
     p_gen = sub.add_parser("manifest", help="生成 <stem>_manifest.c/.h")
     p_gen.add_argument("json")
     p_gen.add_argument("--out", required=True, help="输出目录")
+    p_gen.add_argument("--name", default=None,
+                       help="输出文件名前缀（默认取 JSON 文件名；"
+                            "manifest.json 建议显式指定）")
     p_gen.set_defaults(func=cmd_manifest)
 
     args = ap.parse_args(argv)

@@ -1,0 +1,15 @@
+{
+  "id": "qlx.demo.rating",
+  "name": "Rating",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "rating",
+  "host_class": "qlx-rating",
+  "behavior": "qlx_demo_rating_behavior",
+  "c_name": "qlx_demo_rating",
+  "props": [
+    { "name": "value", "type": "int" },
+    { "name": "max", "type": "int" }
+  ],
+  "events": ["change"]
+}

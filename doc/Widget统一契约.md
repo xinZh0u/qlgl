@@ -221,6 +221,10 @@ target_link_libraries(app PRIVATE qlx_viewpager)
 官方 Kit 已经走这条路：`widgets/{button,switch,tabs}.json` →
 `build/*_manifest.c`，`widgets/ql_kit.c` 只保留行为。
 
+第三方包通常把清单命名为 `manifest.json`：生成器默认用**所在目录名**
+作为输出前缀（`rating/` → `rating_manifest.c`），也可以用 `--name` 覆盖。
+完整示例见 `example/50_third_party_widget` 和教程 30。
+
 ### 3.3 一个行为模块长什么样
 
 ```c

@@ -75,7 +75,21 @@ set(QL_EXAMPLES
     47_widget_kit
     48_widget_data
     49_m1_kit
+    50_third_party_widget
 )
+
+# 第三方 Widget 示例：manifest.json -> C 表 + behavior；不需要 qlkit。
+if(Python3_Interpreter_FOUND)
+    ql_widget_package(qlx_demo_rating
+        MANIFESTS
+            ${CMAKE_CURRENT_SOURCE_DIR}/50_third_party_widget/packages/rating/manifest.json
+        SOURCES
+            ${CMAKE_CURRENT_SOURCE_DIR}/50_third_party_widget/packages/rating/rating.c)
+    target_include_directories(qlx_demo_rating PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/50_third_party_widget/packages/rating)
+else()
+    list(REMOVE_ITEM QL_EXAMPLES 50_third_party_widget)
+endif()
 
 # 47/48 依赖官方 Widget 包 widgets/ql_kit.c。这份工作区没有该目录时跳过，
 # 避免一个缺失的包把整棵例程树拖成编译失败。
@@ -86,6 +100,9 @@ endif()
 foreach(e ${QL_EXAMPLES})
     add_executable(example_${e} ${CMAKE_CURRENT_SOURCE_DIR}/${e}/main.c)
     target_link_libraries(example_${e} PRIVATE qlgl)
+    if(e STREQUAL "50_third_party_widget" AND TARGET qlx_demo_rating)
+        target_link_libraries(example_${e} PRIVATE qlx_demo_rating)
+    endif()
     if((e STREQUAL "47_widget_kit" OR e STREQUAL "48_widget_data"
         OR e STREQUAL "49_m1_kit") AND TARGET qlkit)
         target_link_libraries(example_${e} PRIVATE qlkit)
