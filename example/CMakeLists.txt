@@ -74,18 +74,20 @@ set(QL_EXAMPLES
     46_svg_icon
     47_widget_kit
     48_widget_data
+    49_m1_kit
 )
 
 # 47/48 依赖官方 Widget 包 widgets/ql_kit.c。这份工作区没有该目录时跳过，
 # 避免一个缺失的包把整棵例程树拖成编译失败。
 if(NOT TARGET qlkit)
-    list(REMOVE_ITEM QL_EXAMPLES 47_widget_kit 48_widget_data)
+    list(REMOVE_ITEM QL_EXAMPLES 47_widget_kit 48_widget_data 49_m1_kit)
 endif()
 
 foreach(e ${QL_EXAMPLES})
     add_executable(example_${e} ${CMAKE_CURRENT_SOURCE_DIR}/${e}/main.c)
     target_link_libraries(example_${e} PRIVATE qlgl)
-    if((e STREQUAL "47_widget_kit" OR e STREQUAL "48_widget_data") AND TARGET qlkit)
+    if((e STREQUAL "47_widget_kit" OR e STREQUAL "48_widget_data"
+        OR e STREQUAL "49_m1_kit") AND TARGET qlkit)
         target_link_libraries(example_${e} PRIVATE qlkit)
     endif()
     # 例程的 HTML/CSS 在源码目录里躺着（运行期读），把它编进程序当默认目录，

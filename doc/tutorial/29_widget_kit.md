@@ -1,4 +1,4 @@
-# Widget Kit：14 个官方控件
+# Widget Kit：25 个官方控件
 
 <img src="../img/47-widget-kit.png" alt="Widget Kit 浅色" width="420">
 <img src="../img/47-widget-kit-dark.png" alt="Widget Kit 深色" width="420">
@@ -45,6 +45,14 @@ ql_widget_set_text(save, "label", "保存设置");
 | `ql.table` | `ql-table`（行加 `ql-row`） | `selected` | `change` / `activate` |
 | `ql.menu` | `ql-menu`（button / list / item） | `open` / `selected` | `select` / `change` |
 | `ql.slider` | `ql-slider`（+ `ql-slider-fill`） | `value` / `min` / `max` | `change` |
+| `ql.checkbox` | `ql-checkbox`（+ box / label） | `checked` / `disabled` / `label` | `change` |
+| `ql.radio` | `ql-radio`（组用 `ql-radio-group`） | `checked` / `disabled` | `change` |
+| `ql.textarea` | `ql-textarea` | `value` / `disabled` | `change` |
+| `ql.iconbutton` | `ql-icon-button` | `label` / `disabled` | `click` |
+| `ql.list` | `ql-list`（+ `ql-list-item`） | `selected` | `change` / `activate` |
+| `ql.progress` | `ql-progress`（+ `<progress>`） | `value` / `max` | — |
+| `ql.tooltip` | `ql-tooltip`（+ `ql-tooltip-content`） | `text` / `open` | — |
+| `ql.card` / `ql.badge` / `ql.divider` / `ql.spinner` | 同名 class | — | — |
 
 拼错属性名、类型不对、事件没声明，运行时直接返回 `QL_ERR_INVAL`，
 不用等到界面上"看起来没反应"才发现。
@@ -140,6 +148,14 @@ ql_widget_set_text(save, "label", "保存设置");
 | Table | 点行 / `↑↓ Home End` 选中；`Enter` 发 `activate` |
 | Menu | 点按钮开合；点条目或 `↑↓ + Enter` 选择；`Esc` 关闭 |
 | Slider | 点击/拖动/方向键/Home/End 改值；用 `<progress>` 画填充 |
+| Checkbox | 点击切换；`label` 可直接改文案；禁用时不响应 |
+| Radio | 点击选中；同一 `.ql-radio-group` 内互斥 |
+| Textarea | 与 Input 同一套行为（value / disabled / change） |
+| IconButton | 与 Button 同一套行为，class 不同、适合图标按钮 |
+| List | 静态行（`.ql-list-item`）；点行 / 方向键选中，Enter 发 activate |
+| Progress | `value` / `max` 驱动 `<progress>` 的完成度 |
+| Tooltip | hover 进入/离开自动显隐；也可用 `open` 强制 |
+| Card / Badge / Divider / Spinner | 纯模板包（Spinner 用 scale 脉冲动画） |
 
 事件回调签名统一：
 
@@ -294,7 +310,28 @@ Widget **不内置计时器**：显示多久由应用控制。示例在
 
 ---
 
-## 8. 和第三方包的关系
+## 8. M1 补全控件
+
+`example/49_m1_kit` 把 M1 剩下的控件放在一页：
+
+- Checkbox / Radio（含 `ql-radio-group` 互斥）；
+- Textarea / IconButton；
+- 静态 List（动态行等 P2 运行期建删）；
+- Progress / Spinner / Badge / Divider / Card；
+- Tooltip（hover 显示；由 core 的 `ql_ui_set_node_hover_cb()` 驱动）。
+
+<img src="../img/49-m1-kit.png" alt="M1 Kit" width="460">
+
+已知边界：
+
+- List 是静态行；动态增删要等运行期建树；
+- Spinner 的关键帧只能用 `translate/scale`（本库不支持 `@keyframes` 里的 `rotate`），
+  所以是脉冲而不是转圈；
+- Tooltip 用绝对定位，覆盖后面的内容时同样需要放在 DOM 末尾。
+
+---
+
+## 9. 和第三方包的关系
 
 第三方包不需要新的 API：
 
@@ -322,7 +359,7 @@ ql_widget_package(qlx_viewpager
 
 ---
 
-## 9. 当前边界
+## 10. 当前边界
 
 - 没有运行期建删：Tabs 用 `set_hidden` 切面板；动态增页要等 P2 运行期树；
 - Tabs 最多 8 页（`QL_KIT_TABS_MAX`），一个界面最多 16 个节点级点击绑定；

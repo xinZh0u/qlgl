@@ -1,0 +1,15 @@
+{
+  "id": "ql.iconbutton",
+  "name": "IconButton",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "iconbutton",
+  "host_class": "ql-icon-button",
+  "behavior": "ql_kit_iconbutton",
+  "c_name": "ql_kit_iconbutton",
+  "props": [
+    { "name": "label", "type": "text" },
+    { "name": "disabled", "type": "bool" }
+  ],
+  "events": ["click"]
+}

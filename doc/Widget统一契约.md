@@ -75,6 +75,14 @@ W3 官方 Kit（`widgets/ql_kit.*`，第一方包，不是 core）：
 | `ql.table` | `ql-table`（行加 `ql-row`） | `selected` | `change` / `activate` |
 | `ql.menu` | `ql-menu`（button / list / item） | `open` / `selected` | `select` / `change` |
 | `ql.slider` | `ql-slider`（+ `ql-slider-fill`） | `value` / `min` / `max` | `change` |
+| `ql.checkbox` | `ql-checkbox`（+ box / label） | `checked` / `disabled` / `label` | `change` |
+| `ql.radio` | `ql-radio`（组用 `ql-radio-group`） | `checked` / `disabled` | `change` |
+| `ql.textarea` | `ql-textarea` | `value` / `disabled` | `change` |
+| `ql.iconbutton` | `ql-icon-button` | `label` / `disabled` | `click` |
+| `ql.list` | `ql-list`（+ `ql-list-item`） | `selected` | `change` / `activate` |
+| `ql.progress` | `ql-progress`（+ `<progress>`） | `value` / `max` | — |
+| `ql.tooltip` | `ql-tooltip`（+ `ql-tooltip-content`） | `text` / `open` | — |
+| `ql.card` / `ql.badge` / `ql.divider` / `ql.spinner` | 同名 class | — | — |
 
 示例：`example/47_widget_kit`；教程：`doc/tutorial/29_widget_kit.md`；
 契约测试：`test/kit/test_kit.c`。第三方包仍走同样的 `ql_widget_bind`。

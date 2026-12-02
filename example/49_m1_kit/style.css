@@ -1,0 +1,213 @@
+#root {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px 24px;
+  background-color: #F6F8FA;
+  color: #1F2328;
+}
+
+.head { margin-bottom: 14px; }
+.h1 { font-size: 20px; color: #0969DA; }
+.sub { font-size: 11px; color: #57606A; margin-top: 2px; }
+
+/* ---------------- Card / Badge / Divider / Spinner ---------------- */
+.ql-card {
+  padding: 14px 16px;
+  background-color: #FFFFFF;
+  border: 1px solid #D0D7DE;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+
+.ql-card.small { font-size: 11px; color: #57606A; }
+
+.ql-badge {
+  min-width: 20px;
+  height: 20px;
+  line-height: 18px;
+  padding: 0 6px;
+  text-align: center;
+  font-size: 11px;
+  color: #FFFFFF;
+  background-color: #CF222E;
+  border-radius: 10px;
+}
+
+.ql-divider {
+  height: 1px;
+  background-color: #D0D7DE;
+  margin: 12px 0;
+}
+
+.ql-spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+  border-color: #0969DA;
+  border-radius: 8px;
+  animation: ql-pulse 900ms infinite ease-in-out;
+}
+
+/* 关键帧只支持 translate/scale，不支持 rotate；用脉冲代替转圈 */
+@keyframes ql-pulse {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(0.55); }
+  100% { transform: scale(1); }
+}
+
+/* ---------------- Checkbox / Radio ---------------- */
+.card-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.ql-checkbox,
+.ql-radio {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+}
+
+.ql-checkbox-box {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #AFB8C1;
+  border-radius: 4px;
+  background-color: #F6F8FA;
+}
+
+.ql-checkbox-box:checked {
+  background-color: #0969DA;
+  border-color: #0969DA;
+}
+
+.ql-radio-box {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #AFB8C1;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+}
+
+.ql-radio-box:checked {
+  border-color: #0969DA;
+  background-color: #0969DA;
+}
+
+.ql-checkbox-label,
+.ql-radio-label { font-size: 12px; }
+
+.ql-radio-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ---------------- Textarea ---------------- */
+.ql-textarea { margin-top: 4px; }
+
+.ql-textarea-input {
+  width: 100%;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font-size: 12px;
+  background-color: #FFFFFF;
+  color: #1F2328;
+  border: 1px solid #D0D7DE;
+  border-radius: 6px;
+}
+
+.ql-textarea-input:focus { border-color: #0969DA; }
+
+/* ---------------- Progress / IconButton ---------------- */
+.ql-progress progress {
+  width: 170px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.field-label { font-size: 11px; color: #57606A; }
+
+.ql-icon-button {
+  width: 30px;
+  height: 30px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 16px;
+  color: #FFFFFF;
+  background-color: #0969DA;
+  border-radius: 6px;
+}
+
+.ql-icon-button:disabled {
+  background-color: #E4E8ED;
+  color: #8C959F;
+}
+
+/* ---------------- List ---------------- */
+.columns {
+  display: flex;
+  gap: 16px;
+}
+
+.ql-list {
+  width: 220px;
+  background-color: #FFFFFF;
+  border: 1px solid #D0D7DE;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ql-list-item {
+  height: 32px;
+  line-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-bottom: 1px solid #EAEEF2;
+}
+
+.ql-list-item:checked {
+  background-color: #DDF4FF;
+  color: #0969DA;
+}
+
+.side { flex: 1; }
+
+.row-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------------- Tooltip ---------------- */
+.ql-tooltip { position: relative; width: 22px; height: 22px; }
+
+.ql-tooltip-trigger {
+  width: 20px;
+  height: 20px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: #57606A;
+  border: 1px solid #D0D7DE;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+}
+
+.ql-tooltip-content {
+  position: absolute;
+  left: 26px;
+  top: -4px;
+  width: 160px;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: #FFFFFF;
+  background-color: #1F2328;
+  border-radius: 6px;
+}
+
+.log { margin-top: 14px; font-size: 11px; color: #57606A; }

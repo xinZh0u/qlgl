@@ -54,7 +54,7 @@ static void input_changed(QLUIRoot *ui, QLUINodeRT *node, const char *value,
     (void)ql_widget_emit(st->w, "change", (void *)value);
 }
 
-static void *input_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
+void *ql_kit_input_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
 {
     InputState *st = (InputState *)ql_mem_calloc(1, sizeof(InputState));
     if (st == NULL)
@@ -81,7 +81,7 @@ static void *input_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
     return st;
 }
 
-static void input_destroy(QLWidget *w, void *state)
+void ql_kit_input_destroy(QLWidget *w, void *state)
 {
     QL_UNUSED(w);
     InputState *st = (InputState *)state;
@@ -91,7 +91,7 @@ static void input_destroy(QLWidget *w, void *state)
     ql_mem_free(st);
 }
 
-static QLErr input_set(QLWidget *w, void *state, const QLWidgetProp *prop,
+QLErr ql_kit_input_set(QLWidget *w, void *state, const QLWidgetProp *prop,
                        const QLWidgetValue *value)
 {
     QL_UNUSED(w);
@@ -113,7 +113,7 @@ static QLErr input_set(QLWidget *w, void *state, const QLWidgetProp *prop,
     return QL_ERR_UNSUPPORTED;
 }
 
-static QLErr input_get(QLWidget *w, void *state, const QLWidgetProp *prop,
+QLErr ql_kit_input_get(QLWidget *w, void *state, const QLWidgetProp *prop,
                        QLWidgetValue *out)
 {
     QL_UNUSED(w);
@@ -136,10 +136,10 @@ static QLErr input_get(QLWidget *w, void *state, const QLWidgetProp *prop,
 const QLWidgetBehavior ql_kit_input = {
     .abi = QL_WIDGET_ABI,
     .manifest = &ql_kit_input_manifest,
-    .create = input_create,
-    .destroy = input_destroy,
-    .set_prop = input_set,
-    .get_prop = input_get,
+    .create = ql_kit_input_create,
+    .destroy = ql_kit_input_destroy,
+    .set_prop = ql_kit_input_set,
+    .get_prop = ql_kit_input_get,
 };
 
 /* ================================ Select ================================ */

@@ -1,0 +1,15 @@
+{
+  "id": "ql.tooltip",
+  "name": "Tooltip",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "tooltip",
+  "host_class": "ql-tooltip",
+  "behavior": "ql_kit_tooltip",
+  "c_name": "ql_kit_tooltip",
+  "props": [
+    { "name": "text", "type": "text" },
+    { "name": "open", "type": "bool" }
+  ],
+  "events": []
+}

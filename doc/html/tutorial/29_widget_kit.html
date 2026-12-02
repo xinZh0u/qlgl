@@ -3,7 +3,7 @@
 <head>
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'>
-<title>Widget Kit：14 个官方控件 · QLGL</title>
+<title>Widget Kit：25 个官方控件 · QLGL</title>
 <style>
 :root {
   --text: #333;
@@ -260,7 +260,7 @@ main img {
 <a href='../tutorial/11_input.html' title='输入控件'>输入控件</a>
 <a href='../tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
 <a href='../tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
-<a href='../tutorial/29_widget_kit.html' class='current' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
+<a href='../tutorial/29_widget_kit.html' class='current' title='Widget Kit：25 个官方控件'>Widget Kit：25 个官方控件</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='../tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -347,7 +347,7 @@ main img {
 </aside>
 <main><div class='inner'>
 <p class='eyebrow'>界面与控件</p>
-<h1>Widget Kit：14 个官方控件</h1>
+<h1>Widget Kit：25 个官方控件</h1>
 <p class='lead'>QLUIRoot ui = qluiloadhtmlfile(&quot;index.html&quot;, &quot;style.css&quot;);</p>
 <p><img src="../img/47-widget-kit.png" alt="Widget Kit 浅色" width="420">
 <img src="../img/47-widget-kit-dark.png" alt="Widget Kit 深色" width="420"></p>
@@ -465,6 +465,54 @@ main img {
 <td><code>ql-slider</code>（+ <code>ql-slider-fill</code>）</td>
 <td><code>value</code> / <code>min</code> / <code>max</code></td>
 <td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.checkbox</code></td>
+<td><code>ql-checkbox</code>（+ box / label）</td>
+<td><code>checked</code> / <code>disabled</code> / <code>label</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.radio</code></td>
+<td><code>ql-radio</code>（组用 <code>ql-radio-group</code>）</td>
+<td><code>checked</code> / <code>disabled</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.textarea</code></td>
+<td><code>ql-textarea</code></td>
+<td><code>value</code> / <code>disabled</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.iconbutton</code></td>
+<td><code>ql-icon-button</code></td>
+<td><code>label</code> / <code>disabled</code></td>
+<td><code>click</code></td>
+</tr>
+<tr>
+<td><code>ql.list</code></td>
+<td><code>ql-list</code>（+ <code>ql-list-item</code>）</td>
+<td><code>selected</code></td>
+<td><code>change</code> / <code>activate</code></td>
+</tr>
+<tr>
+<td><code>ql.progress</code></td>
+<td><code>ql-progress</code>（+ <code>&lt;progress&gt;</code>）</td>
+<td><code>value</code> / <code>max</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ql.tooltip</code></td>
+<td><code>ql-tooltip</code>（+ <code>ql-tooltip-content</code>）</td>
+<td><code>text</code> / <code>open</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ql.card</code> / <code>ql.badge</code> / <code>ql.divider</code> / <code>ql.spinner</code></td>
+<td>同名 class</td>
+<td>—</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
@@ -603,6 +651,38 @@ main img {
 <td>Slider</td>
 <td>点击/拖动/方向键/Home/End 改值；用 <code>&lt;progress&gt;</code> 画填充</td>
 </tr>
+<tr>
+<td>Checkbox</td>
+<td>点击切换；<code>label</code> 可直接改文案；禁用时不响应</td>
+</tr>
+<tr>
+<td>Radio</td>
+<td>点击选中；同一 <code>.ql-radio-group</code> 内互斥</td>
+</tr>
+<tr>
+<td>Textarea</td>
+<td>与 Input 同一套行为（value / disabled / change）</td>
+</tr>
+<tr>
+<td>IconButton</td>
+<td>与 Button 同一套行为，class 不同、适合图标按钮</td>
+</tr>
+<tr>
+<td>List</td>
+<td>静态行（<code>.ql-list-item</code>）；点行 / 方向键选中，Enter 发 activate</td>
+</tr>
+<tr>
+<td>Progress</td>
+<td><code>value</code> / <code>max</code> 驱动 <code>&lt;progress&gt;</code> 的完成度</td>
+</tr>
+<tr>
+<td>Tooltip</td>
+<td>hover 进入/离开自动显隐；也可用 <code>open</code> 强制</td>
+</tr>
+<tr>
+<td>Card / Badge / Divider / Spinner</td>
+<td>纯模板包（Spinner 用 scale 脉冲动画）</td>
+</tr>
 </tbody>
 </table>
 <p>事件回调签名统一：</p>
@@ -733,7 +813,25 @@ main img {
 <p>完整示例：<code>example/48_widget_data</code>。</p>
 <p><img src="../img/48-widget-data.png" alt="Table / Menu / Slider" width="460"></p>
 <hr />
-<h2 id="8">8. 和第三方包的关系</h2>
+<h2 id="8-m1">8. M1 补全控件</h2>
+<p><code>example/49_m1_kit</code> 把 M1 剩下的控件放在一页：</p>
+<ul>
+<li>Checkbox / Radio（含 <code>ql-radio-group</code> 互斥）；</li>
+<li>Textarea / IconButton；</li>
+<li>静态 List（动态行等 P2 运行期建删）；</li>
+<li>Progress / Spinner / Badge / Divider / Card；</li>
+<li>Tooltip（hover 显示；由 core 的 <code>ql_ui_set_node_hover_cb()</code> 驱动）。</li>
+</ul>
+<p><img src="../img/49-m1-kit.png" alt="M1 Kit" width="460"></p>
+<p>已知边界：</p>
+<ul>
+<li>List 是静态行；动态增删要等运行期建树；</li>
+<li>Spinner 的关键帧只能用 <code>translate/scale</code>（本库不支持 <code>@keyframes</code> 里的 <code>rotate</code>），
+  所以是脉冲而不是转圈；</li>
+<li>Tooltip 用绝对定位，覆盖后面的内容时同样需要放在 DOM 末尾。</li>
+</ul>
+<hr />
+<h2 id="9">9. 和第三方包的关系</h2>
 <p>第三方包不需要新的 API：</p>
 <div class="highlight"><pre><span></span><code><span class="n">QLWidget</span><span class="w"> </span><span class="o">*</span><span class="n">vp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_widget_bind_capability</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;viewpager&quot;</span><span class="p">);</span>
 <span class="n">ql_widget_set_int</span><span class="p">(</span><span class="n">vp</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;page&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
@@ -753,7 +851,7 @@ python3<span class="w"> </span>tools/qlwidget/qlwidget.py<span class="w"> </span
 
 <p>字段、生成物和“明确失败”清单见 <code>doc/Widget统一契约.md</code> §3。</p>
 <hr />
-<h2 id="9">9. 当前边界</h2>
+<h2 id="10">10. 当前边界</h2>
 <ul>
 <li>没有运行期建删：Tabs 用 <code>set_hidden</code> 切面板；动态增页要等 P2 运行期树；</li>
 <li>Tabs 最多 8 页（<code>QL_KIT_TABS_MAX</code>），一个界面最多 16 个节点级点击绑定；</li>
@@ -773,8 +871,9 @@ python3<span class="w"> </span>tools/qlwidget/qlwidget.py<span class="w"> </span
 <li><a href='#5-dialog-toast'>5. 浮层：Dialog / Toast</a></li>
 <li><a href='#6-accordion-stepper-pagination'>6. Accordion / Stepper / Pagination</a></li>
 <li><a href='#7-table-menu-slider'>7. 数据控件：Table / Menu / Slider</a></li>
-<li><a href='#8'>8. 和第三方包的关系</a></li>
-<li><a href='#9'>9. 当前边界</a></li>
+<li><a href='#8-m1'>8. M1 补全控件</a></li>
+<li><a href='#9'>9. 和第三方包的关系</a></li>
+<li><a href='#10'>10. 当前边界</a></li>
 </ul></aside>
 </div>
 <script src='../search-index.js'></script>

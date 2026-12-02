@@ -144,11 +144,23 @@ if(QLGL_BUILD_WIDGETS)
             ${CMAKE_CURRENT_SOURCE_DIR}/widgets/table.json
             ${CMAKE_CURRENT_SOURCE_DIR}/widgets/menu.json
             ${CMAKE_CURRENT_SOURCE_DIR}/widgets/slider.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/checkbox.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/radio.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/textarea.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/iconbutton.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/list.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/progress.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/tooltip.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/card.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/badge.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/divider.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/spinner.json
         SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit.c
                 ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_form.c
                 ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_overlay.c
                 ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_more.c
-                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_data.c)
+                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_data.c
+                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_m1.c)
     target_include_directories(qlkit PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/widgets>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)

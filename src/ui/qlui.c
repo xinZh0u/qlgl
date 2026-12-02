@@ -801,6 +801,7 @@ void ql_ui_free(QLUIRoot *ui)
     ql_mem_free(ui->key_binds);
     ql_mem_free(ui->value_binds);
     ql_mem_free(ui->pointer_binds);
+    ql_mem_free(ui->hover_binds);
     ql_mem_free(ui->dialog_binds);
     /* set_text_copy 的字符串 */
     {
@@ -11729,6 +11730,61 @@ static int on_scrollbar(const QLUINodeRT *node, ql_coord_t x, ql_coord_t y)
     return x >= ql_rect_right(box) - SCROLLBAR_GRAB;
 }
 
+static int node_is_ancestor(const QLUINodeRT *a, const QLUINodeRT *n)
+{
+    for (; n != NULL; n = n->parent)
+        if (n == a)
+            return 1;
+    return 0;
+}
+
+static void hover_notify(QLUIRoot *ui, QLUINodeRT *old, QLUINodeRT *cur)
+{
+    for (uint8_t i = 0; i < ui->hover_bind_count; i++) {
+        QLUINodeRT *b = ui->hover_binds[i].node;
+        const int was = (old != NULL) ? node_is_ancestor(b, old) : 0;
+        const int now = (cur != NULL) ? node_is_ancestor(b, cur) : 0;
+        if (was != now)
+            ui->hover_binds[i].cb(ui, b, now, ui->hover_binds[i].user_data);
+    }
+}
+
+QLErr ql_ui_set_node_hover_cb(QLUIRoot *ui, QLUINodeRT *node,
+                              ql_ui_hover_cb cb, void *user_data)
+{
+    if (ui == NULL || node == NULL)
+        return QL_ERR_INVAL;
+    if (node < ui->nodes || node >= ui->nodes + ui->node_count)
+        return QL_ERR_INVAL;
+
+    for (uint8_t i = 0; i < ui->hover_bind_count; i++) {
+        if (ui->hover_binds[i].node != node)
+            continue;
+        if (cb == NULL) {
+            ui->hover_binds[i] = ui->hover_binds[--ui->hover_bind_count];
+            return QL_OK;
+        }
+        ui->hover_binds[i].cb = cb;
+        ui->hover_binds[i].user_data = user_data;
+        return QL_OK;
+    }
+    if (cb == NULL)
+        return QL_OK;
+    if (ui->hover_binds == NULL) {
+        ui->hover_binds = (QLUINodeHover *)ql_mem_calloc(
+            QL_CFG_UI_HOVER_BIND_MAX, sizeof(QLUINodeHover));
+        if (ui->hover_binds == NULL)
+            return QL_ERR_NOMEM;
+    }
+    if (ui->hover_bind_count >= QL_CFG_UI_HOVER_BIND_MAX)
+        return QL_ERR_NOMEM;
+    QLUINodeHover *b = &ui->hover_binds[ui->hover_bind_count++];
+    b->node = node;
+    b->cb = cb;
+    b->user_data = user_data;
+    return QL_OK;
+}
+
 static void pointer_emit(QLUIRoot *ui, QLUINodeRT *node, int phase,
                          ql_coord_t x, ql_coord_t y)
 {
@@ -11985,6 +12041,7 @@ int ql_ui_pointer_move(QLUIRoot *ui, ql_coord_t x, ql_coord_t y)
         set_state_chain(old, QL_UI_RT_HOVER, 0);
     if (node != NULL)
         set_state_chain(node, QL_UI_RT_HOVER, 1);
+    hover_notify(ui, old, node);
     return 1;
 }
 

@@ -69,6 +69,23 @@ QLErr ql_kit_register_all(void);
 #define QL_KIT_MENU_ITEM        "ql-menu-item"
 #define QL_KIT_SLIDER_CLASS     "ql-slider"
 #define QL_KIT_SLIDER_FILL      "ql-slider-fill"
+#define QL_KIT_CHECKBOX_CLASS   "ql-checkbox"
+#define QL_KIT_CHECKBOX_BOX     "ql-checkbox-box"
+#define QL_KIT_CHECKBOX_LABEL   "ql-checkbox-label"
+#define QL_KIT_RADIO_CLASS      "ql-radio"
+#define QL_KIT_RADIO_BOX        "ql-radio-box"
+#define QL_KIT_RADIO_GROUP      "ql-radio-group"
+#define QL_KIT_TEXTAREA_CLASS   "ql-textarea"
+#define QL_KIT_ICONBUTTON_CLASS "ql-icon-button"
+#define QL_KIT_LIST_CLASS       "ql-list"
+#define QL_KIT_LIST_ITEM        "ql-list-item"
+#define QL_KIT_PROGRESS_CLASS   "ql-progress"
+#define QL_KIT_TOOLTIP_CLASS    "ql-tooltip"
+#define QL_KIT_TOOLTIP_CONTENT  "ql-tooltip-content"
+#define QL_KIT_CARD_CLASS       "ql-card"
+#define QL_KIT_BADGE_CLASS      "ql-badge"
+#define QL_KIT_DIVIDER_CLASS    "ql-divider"
+#define QL_KIT_SPINNER_CLASS    "ql-spinner"
 
 /* 单独注册/引用某个包（生成器就绪前，typed API 直接拿这些符号） */
 extern const QLWidgetBehavior ql_kit_button;
@@ -97,5 +114,15 @@ QLErr ql_kit_data_register(void);
 extern const QLWidgetBehavior ql_kit_table;
 extern const QLWidgetBehavior ql_kit_menu;
 extern const QLWidgetBehavior ql_kit_slider;
+
+/* M1 补全（ql_kit_m1.c） */
+QLErr ql_kit_m1_register(void);
+extern const QLWidgetBehavior ql_kit_checkbox;
+extern const QLWidgetBehavior ql_kit_radio;
+extern const QLWidgetBehavior ql_kit_textarea;
+extern const QLWidgetBehavior ql_kit_iconbutton;
+extern const QLWidgetBehavior ql_kit_list;
+extern const QLWidgetBehavior ql_kit_progress;
+extern const QLWidgetBehavior ql_kit_tooltip;
 
 #endif /* QLGL_KIT_H */

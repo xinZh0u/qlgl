@@ -1,0 +1,15 @@
+{
+  "id": "ql.progress",
+  "name": "Progress",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "progress",
+  "host_class": "ql-progress",
+  "behavior": "ql_kit_progress",
+  "c_name": "ql_kit_progress",
+  "props": [
+    { "name": "value", "type": "int" },
+    { "name": "max", "type": "int" }
+  ],
+  "events": []
+}

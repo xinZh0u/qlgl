@@ -23,6 +23,7 @@ static int g_more_events;
 static int g_data_events;
 static int g_data_value;
 static int g_data_activate;
+static int g_click_events;
 static int g_more_value;
 static int g_select_events;
 static char g_last_text[64];
@@ -43,6 +44,15 @@ static void on_switch(QLWidget *w, const char *event, void *data, void *user)
     QL_UNUSED(user);
     g_switch_events++;
     g_switch_value = *(const int *)data;
+}
+
+static void on_click(QLWidget *w, const char *event, void *data, void *user)
+{
+    QL_UNUSED(w);
+    QL_UNUSED(data);
+    QL_UNUSED(user);
+    QL_CHECK_STR(event, "click");
+    g_click_events++;
 }
 
 static void on_data(QLWidget *w, const char *event, void *data, void *user)
@@ -885,6 +895,175 @@ QL_TEST_BEGIN("test_kit")
         ql_ui_free(dui);
         if (ddoc != NULL)
             ql_ui_doc_free(ddoc);
+    }
+
+    /* ---------------- M1 补全：Checkbox / Radio / 其余 ---------------- */
+    {
+        QL_CHECK_EQ(ql_kit_register_all(), QL_OK);
+
+        QLUIDoc *mdoc1 = ql_ui_load_html(
+            "<div id=\"m1root\">"
+            "  <div id=\"cb\" class=\"ql-checkbox\">"
+            "    <div class=\"ql-checkbox-box\"></div>"
+            "    <div class=\"ql-checkbox-label\">Check</div></div>"
+            "  <div class=\"ql-radio-group\">"
+            "    <div id=\"r1\" class=\"ql-radio\"><div class=\"ql-radio-box\"></div></div>"
+            "    <div id=\"r2\" class=\"ql-radio\"><div class=\"ql-radio-box\"></div></div>"
+            "  </div>"
+            "  <textarea id=\"ta\" class=\"ql-textarea\"></textarea>"
+            "  <div id=\"ib\" class=\"ql-icon-button\">+</div>"
+            "  <div id=\"list\" class=\"ql-list\">"
+            "    <div class=\"ql-list-item\">A</div>"
+            "    <div class=\"ql-list-item\">B</div>"
+            "    <div class=\"ql-list-item\">C</div>"
+            "  </div>"
+            "  <div id=\"pg\" class=\"ql-progress\">"
+            "    <progress max=\"100\" value=\"20\"></progress></div>"
+            "  <div id=\"tip\" class=\"ql-tooltip\">"
+            "    <div class=\"ql-tooltip-trigger\">?</div>"
+            "    <div class=\"ql-tooltip-content\">hint</div></div>"
+            "  <div id=\"card\" class=\"ql-card\">card</div>"
+            "  <div id=\"badge\" class=\"ql-badge\">1</div>"
+            "  <div id=\"divider\" class=\"ql-divider\"></div>"
+            "  <div id=\"spinner\" class=\"ql-spinner\"></div>"
+            "</div>",
+            "#m1root { width: 400px; height: 400px; }"
+            ".ql-checkbox, .ql-radio { width: 120px; height: 28px; }"
+            ".ql-checkbox-box { width: 18px; height: 18px; }"
+            ".ql-radio-box { width: 16px; height: 16px; }"
+            ".ql-textarea { width: 200px; height: 40px; }"
+            ".ql-icon-button { width: 32px; height: 32px; }"
+            ".ql-list-item { height: 24px; }"
+            ".ql-progress progress { width: 150px; height: 12px; }"
+            ".ql-tooltip { position: relative; width: 40px; height: 20px; }"
+            ".ql-tooltip-content { position: absolute; width: 80px; height: 20px; }"
+            ".ql-card, .ql-badge { width: 80px; height: 20px; }");
+        QL_CHECK(mdoc1 != NULL);
+        QLUIRoot *mui1 = (mdoc1 != NULL) ? ql_ui_build(mdoc1) : NULL;
+        QL_CHECK(mui1 != NULL);
+        ql_ui_layout(mui1, 400, 400);
+
+        QLWidget *cb = ql_widget_bind(mui1, "cb");
+        QLWidget *r1 = ql_widget_bind(mui1, "r1");
+        QLWidget *r2 = ql_widget_bind(mui1, "r2");
+        QLWidget *ta = ql_widget_bind(mui1, "ta");
+        QLWidget *ib = ql_widget_bind(mui1, "ib");
+        QLWidget *list = ql_widget_bind(mui1, "list");
+        QLWidget *pg = ql_widget_bind(mui1, "pg");
+        QLWidget *tip = ql_widget_bind(mui1, "tip");
+        QLWidget *card = ql_widget_bind(mui1, "card");
+        QLWidget *badge = ql_widget_bind(mui1, "badge");
+        QLWidget *divider = ql_widget_bind(mui1, "divider");
+        QLWidget *spinner = ql_widget_bind(mui1, "spinner");
+        QL_CHECK(cb && r1 && r2 && ta && ib && list && pg && tip && card &&
+                 badge && divider && spinner);
+        QL_CHECK_EQ(ql_widget_count(), 12);
+
+        /* Checkbox：点击切换 + label + disabled */
+        {
+            int on = -1;
+            QL_CHECK_EQ(ql_widget_get_bool(cb, "checked", &on), QL_OK);
+            QL_CHECK_EQ(on, 0);
+            QL_CHECK_EQ(ql_widget_on(cb, "change", on_data, NULL), QL_OK);
+            g_data_events = 0;
+            click_node(mui1, ql_ui_find_by_id(mui1, "cb"));
+            QL_CHECK_EQ(g_data_events, 1);
+            QL_CHECK_EQ(g_data_value, 1);
+            QL_CHECK_EQ(ql_widget_set_text(cb, "label", "Done"), QL_OK);
+            QL_CHECK_STR(ql_ui_node_text(
+                ql_ui_find_by_class(mui1, "ql-checkbox-label", 0)), "Done");
+            QL_CHECK_EQ(ql_widget_set_bool(cb, "disabled", 1), QL_OK);
+        }
+
+        /* Radio：组内互斥 */
+        {
+            QL_CHECK_EQ(ql_widget_on(r1, "change", on_data, NULL), QL_OK);
+            click_node(mui1, ql_ui_find_by_id(mui1, "r1"));
+            QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r1"),
+                                         QL_UI_STATE_CHECKED), 1);
+            click_node(mui1, ql_ui_find_by_id(mui1, "r2"));
+            QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r1"),
+                                         QL_UI_STATE_CHECKED), 0);
+            QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r2"),
+                                         QL_UI_STATE_CHECKED), 1);
+        }
+
+        /* Textarea / IconButton */
+        {
+            const char *v = NULL;
+            QL_CHECK_EQ(ql_widget_set_text(ta, "value", "hello\nworld"), QL_OK);
+            QL_CHECK_EQ(ql_widget_get_text(ta, "value", &v), QL_OK);
+            QL_CHECK_STR(v, "hello\nworld");
+
+            g_click_events = 0;
+            QL_CHECK_EQ(ql_widget_on(ib, "click", on_click, NULL), QL_OK);
+            click_node(mui1, ql_ui_find_by_id(mui1, "ib"));
+            QL_CHECK_EQ(g_click_events, 1);
+        }
+
+        /* List：选中 + Enter activate */
+        {
+            QL_CHECK_EQ(ql_widget_on(list, "change", on_data, NULL), QL_OK);
+            QL_CHECK_EQ(ql_widget_on(list, "activate", on_activate, NULL), QL_OK);
+            click_node(mui1, ql_ui_find_by_class(mui1, "ql-list-item", 2));
+            QL_CHECK_EQ(g_data_value, 2);
+            ql_ui_set_focus_node(mui1, ql_ui_find_by_id(mui1, "list"));
+            send_key(mui1, QL_KEY_HOME);
+            QL_CHECK_EQ(g_data_value, 0);
+            send_key(mui1, QL_KEY_ENTER);
+            QL_CHECK_EQ(g_data_activate, 0);
+        }
+
+        /* Progress */
+        {
+            int v = -1;
+            QL_CHECK_EQ(ql_widget_get_int(pg, "value", &v), QL_OK);
+            QL_CHECK_EQ(v, 20);
+            QL_CHECK_EQ(ql_widget_set_int(pg, "value", 60), QL_OK);
+            QLUINodeRT *bar = NULL;
+            for (QLUINodeRT *c = ql_ui_node_first_child(
+                     ql_ui_find_by_id(mui1, "pg")); c != NULL;
+                 c = ql_ui_node_next_sibling(c))
+                if (ql_ui_node_tag(c) == QL_UI_TAG_PROGRESS)
+                    bar = c;
+            QL_CHECK(bar != NULL);
+            QL_CHECK(ql_ui_progress_permille(mui1, bar) >= 590 &&
+                     ql_ui_progress_permille(mui1, bar) <= 610);
+        }
+
+        /* Tooltip：hover 显示/离开隐藏 */
+        {
+            QLUINodeRT *tip_node = ql_ui_find_by_id(mui1, "tip");
+            QLUINodeRT *content = ql_ui_find_by_class(mui1, "ql-tooltip-content", 0);
+            QL_CHECK(tip_node && content);
+            QL_CHECK_EQ(ql_ui_node_hidden(mui1, content), 1);
+            QLRect r = ql_ui_node_rect(tip_node);
+            (void)ql_ui_pointer_move(mui1, r.x + r.w / 2, r.y + r.h / 2);
+            QL_CHECK_EQ(ql_ui_node_hidden(mui1, content), 0);
+            (void)ql_ui_pointer_move(mui1, 5, 5);
+            QL_CHECK_EQ(ql_ui_node_hidden(mui1, content), 1);
+        }
+
+        /* 模板型包：能 bind，但没有属性 */
+        QL_CHECK(ql_widget_manifest(card) != NULL);
+        QL_CHECK_EQ(ql_widget_set_int(card, "value", 1), QL_ERR_INVAL);
+
+        ql_widget_destroy(spinner);
+        ql_widget_destroy(divider);
+        ql_widget_destroy(badge);
+        ql_widget_destroy(card);
+        ql_widget_destroy(tip);
+        ql_widget_destroy(pg);
+        ql_widget_destroy(list);
+        ql_widget_destroy(ib);
+        ql_widget_destroy(ta);
+        ql_widget_destroy(r2);
+        ql_widget_destroy(r1);
+        ql_widget_destroy(cb);
+        ql_widget_reset();
+        ql_ui_free(mui1);
+        if (mdoc1 != NULL)
+            ql_ui_doc_free(mdoc1);
     }
 
 QL_TEST_END()

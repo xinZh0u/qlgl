@@ -1,0 +1,11 @@
+{
+  "id": "ql.card",
+  "name": "Card",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "card",
+  "host_class": "ql-card",
+  "c_name": "ql_kit_card",
+  "props": [],
+  "events": []
+}

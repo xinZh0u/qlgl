@@ -1,0 +1,14 @@
+{
+  "id": "ql.list",
+  "name": "List",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "list",
+  "host_class": "ql-list",
+  "behavior": "ql_kit_list",
+  "c_name": "ql_kit_list",
+  "props": [
+    { "name": "selected", "type": "int" }
+  ],
+  "events": ["change", "activate"]
+}

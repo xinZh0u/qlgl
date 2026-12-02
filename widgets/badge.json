@@ -1,0 +1,11 @@
+{
+  "id": "ql.badge",
+  "name": "Badge",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "badge",
+  "host_class": "ql-badge",
+  "c_name": "ql_kit_badge",
+  "props": [],
+  "events": []
+}

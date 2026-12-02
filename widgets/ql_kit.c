@@ -58,7 +58,7 @@ static int button_key(QLUIRoot *ui, QLUINodeRT *node, const QLInputEvent *ev,
     return 1;
 }
 
-static void *button_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
+void *ql_kit_button_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
 {
     ButtonState *st = (ButtonState *)ql_mem_calloc(1, sizeof(ButtonState));
     if (st == NULL)
@@ -72,7 +72,7 @@ static void *button_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
     return st;
 }
 
-static void button_destroy(QLWidget *w, void *state)
+void ql_kit_button_destroy(QLWidget *w, void *state)
 {
     QL_UNUSED(w);
     ButtonState *st = (ButtonState *)state;
@@ -83,7 +83,7 @@ static void button_destroy(QLWidget *w, void *state)
     ql_mem_free(st);
 }
 
-static QLErr button_set(QLWidget *w, void *state, const QLWidgetProp *prop,
+QLErr ql_kit_button_set(QLWidget *w, void *state, const QLWidgetProp *prop,
                         const QLWidgetValue *value)
 {
     QL_UNUSED(w);
@@ -103,7 +103,7 @@ static QLErr button_set(QLWidget *w, void *state, const QLWidgetProp *prop,
     return QL_ERR_UNSUPPORTED;
 }
 
-static QLErr button_get(QLWidget *w, void *state, const QLWidgetProp *prop,
+QLErr ql_kit_button_get(QLWidget *w, void *state, const QLWidgetProp *prop,
                         QLWidgetValue *out)
 {
     QL_UNUSED(w);
@@ -125,10 +125,10 @@ static QLErr button_get(QLWidget *w, void *state, const QLWidgetProp *prop,
 const QLWidgetBehavior ql_kit_button = {
     .abi = QL_WIDGET_ABI,
     .manifest = &ql_kit_button_manifest,
-    .create = button_create,
-    .destroy = button_destroy,
-    .set_prop = button_set,
-    .get_prop = button_get,
+    .create = ql_kit_button_create,
+    .destroy = ql_kit_button_destroy,
+    .set_prop = ql_kit_button_set,
+    .get_prop = ql_kit_button_get,
 };
 
 /* ================================ Switch ================================ */
@@ -447,6 +447,9 @@ QLErr ql_kit_register_all(void)
     if (rc != QL_OK && rc != QL_ERR_EXISTS)
         return rc;
     rc = ql_kit_data_register();
+    if (rc != QL_OK && rc != QL_ERR_EXISTS)
+        return rc;
+    rc = ql_kit_m1_register();
     if (rc != QL_OK && rc != QL_ERR_EXISTS)
         return rc;
     return QL_OK;

@@ -221,6 +221,10 @@
 #ifndef QL_CFG_UI_POINTER_BIND_MAX
 #define QL_CFG_UI_POINTER_BIND_MAX  8
 #endif
+/* 同上，节点级 hover 回调（进入/离开） */
+#ifndef QL_CFG_UI_HOVER_BIND_MAX
+#define QL_CFG_UI_HOVER_BIND_MAX    8
+#endif
 /* 同上，节点级对话框开关回调 */
 #ifndef QL_CFG_UI_DIALOG_BIND_MAX
 #define QL_CFG_UI_DIALOG_BIND_MAX   8

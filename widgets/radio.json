@@ -1,0 +1,15 @@
+{
+  "id": "ql.radio",
+  "name": "Radio",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "radio",
+  "host_class": "ql-radio",
+  "behavior": "ql_kit_radio",
+  "c_name": "ql_kit_radio",
+  "props": [
+    { "name": "checked", "type": "bool" },
+    { "name": "disabled", "type": "bool" }
+  ],
+  "events": ["change"]
+}

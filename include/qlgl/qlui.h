@@ -1813,6 +1813,19 @@ typedef struct QLUINodePointer {
     void              *user_data;
 } QLUINodePointer;
 
+/*
+ * hover 回调：指针进入/离开节点（或它的子树）时各一次。
+ * `entered` = 1 进入 / 0 离开；用于 Tooltip、Menu hover 高亮。
+ */
+typedef void (*ql_ui_hover_cb)(QLUIRoot *ui, struct QLUINodeRT *node,
+                               int entered, void *user_data);
+
+typedef struct QLUINodeHover {
+    struct QLUINodeRT *node;
+    ql_ui_hover_cb     cb;
+    void              *user_data;
+} QLUINodeHover;
+
 /* 单个节点的值变化绑定（input / textarea / select） */
 typedef struct QLUINodeValue {
     struct QLUINodeRT *node;
@@ -1855,6 +1868,9 @@ struct QLUIRoot {
     QLUINodePointer *pointer_binds;
     uint8_t          pointer_bind_count;
     QLUINodeRT      *pointer_capture;
+    /* 节点级 hover 回调：最多 QL_CFG_UI_HOVER_BIND_MAX 个 */
+    QLUINodeHover   *hover_binds;
+    uint8_t          hover_bind_count;
     /* 节点级对话框开关回调：最多 QL_CFG_UI_DIALOG_BIND_MAX 个 */
     QLUINodeDialog *dialog_binds;
     uint8_t         dialog_bind_count;
@@ -2151,6 +2167,13 @@ QLErr       ql_ui_set_node_value_cb(QLUIRoot *ui, QLUINodeRT *node,
  */
 QLErr       ql_ui_set_node_pointer_cb(QLUIRoot *ui, QLUINodeRT *node,
                                       ql_ui_pointer_cb cb, void *user_data);
+
+/*
+ * 给单个节点接 hover 进入/离开回调（子树内移动算"还在里面"）。
+ * 用于 Tooltip、需要 hover 高亮的菜单项等；`cb == NULL` 解绑。
+ */
+QLErr       ql_ui_set_node_hover_cb(QLUIRoot *ui, QLUINodeRT *node,
+                                    ql_ui_hover_cb cb, void *user_data);
 
 /* ------------------------- 运行期状态 / 显隐 ------------------------- */
 

@@ -1,0 +1,11 @@
+{
+  "id": "ql.divider",
+  "name": "Divider",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "divider",
+  "host_class": "ql-divider",
+  "c_name": "ql_kit_divider",
+  "props": [],
+  "events": []
+}
