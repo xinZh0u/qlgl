@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang='zh-CN'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Widget Kit：14 个官方控件 · QLGL</title>
+<style>
+:root {
+  --text: #333;
+  --text-muted: rgba(51, 51, 51, .65);
+  --primary: #1c76e4;
+  --bg: #fff;
+  --side-bg: #151515;
+  --side-fg: #fafafa;
+  --side-primary: rgb(144, 194, 255);
+  --side-hover: rgba(127, 127, 127, .2);
+  --side-sel: #1c76e4;
+  --side-search: rgba(127, 127, 127, .25);
+  --side-search-focus: rgba(127, 127, 127, .38);
+  --box-bg: rgba(135, 135, 135, .085);
+  --box-radius: .35rem;
+  --line: rgba(51, 51, 51, .12);
+  --side-w: 17.5rem;
+  --toc-w: 15.5rem;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans CJK SC",
+          "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: "Source Code Pro", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font: 15px/1.6 var(--font);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.shell { display: flex; align-items: flex-start; }
+
+/* ---------------- 左侧深色导航（GTK 风格） ---------------- */
+.sidebar {
+  position: sticky; top: 0;
+  flex: 0 0 var(--side-w); width: var(--side-w);
+  height: 100vh; overflow-y: auto;
+  padding: 1.2rem 1rem 3rem;
+  background: var(--side-bg);
+  color: var(--side-fg);
+  color-scheme: dark;
+  font-size: 13.5px;
+  scrollbar-width: thin;
+}
+.sidebar::-webkit-scrollbar { width: 9px; }
+.sidebar::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 9px; }
+.sidebar .brand { display: block; padding: .2rem .5rem 1rem; }
+.sidebar .brand b {
+  display: block; font-size: 1.45rem; letter-spacing: .02em; color: #fff;
+  font-weight: 900;
+}
+.sidebar .brand span { font-size: .8rem; opacity: .7; }
+.sidebar a { text-decoration: none; }
+
+.search { position: relative; margin: 0 0 1rem; }
+.search input {
+  width: 100%; border: 0; border-radius: 50px;
+  padding: 8px 14px; font-size: 13.5px; outline: 0;
+  background: var(--side-search); color: var(--side-fg);
+  transition: background-color .15s ease;
+}
+.search input::placeholder { color: rgba(250, 250, 250, .55); }
+.search input:hover, .search input:focus { background: var(--side-search-focus); }
+.results {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+  max-height: 60vh; overflow-y: auto; z-index: 50;
+  background: #232323; border: 1px solid #3a3a3a; border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .5); padding: 6px;
+}
+.results .hit {
+  display: block; padding: 7px 10px; border-radius: 7px; cursor: pointer;
+  color: var(--side-fg);
+}
+.results .hit:hover, .results .hit.sel { background: var(--side-sel); }
+.results .hit .t { display: block; font-size: 13.5px; }
+.results .hit .c { display: block; font-size: 11.5px; opacity: .62; }
+.results .hit.sel .c { opacity: .85; }
+.results .empty { padding: 10px; font-size: 12.5px; opacity: .6; }
+
+.sec { border-top: 1px solid rgba(255, 255, 255, .07); padding: .5rem 0 .2rem; }
+.sec > summary {
+  list-style: none; cursor: pointer; user-select: none;
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px; font-weight: 700; font-size: 12px;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: rgba(250, 250, 250, .55);
+}
+.sec > summary::-webkit-details-marker { display: none; }
+.sec > summary::before {
+  content: "▸"; font-size: 10px; transition: transform .15s ease; opacity: .8;
+}
+.sec[open] > summary::before { transform: rotate(90deg); }
+.sec > summary:hover { color: rgba(250, 250, 250, .85); }
+.sec a {
+  display: block; padding: .25rem .55rem; margin-bottom: .1rem;
+  border-radius: var(--box-radius); color: var(--side-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease;
+}
+.sec a:hover { background: var(--side-hover); color: var(--side-fg); }
+.sec a.current { background: var(--side-sel); color: #fff; font-weight: 600; }
+.sec .mod {
+  display: block; padding: .55rem .55rem .15rem;
+  font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+  color: rgba(250, 250, 250, .4);
+}
+.sec .mod:first-child { padding-top: .2rem; }
+.sidebar .gen {
+  margin: 1.4rem .5rem 0; font-size: 11px; opacity: .45; line-height: 1.5;
+}
+
+/* ---------------- 正文 ---------------- */
+main {
+  flex: 1 1 auto; min-width: 0;
+  padding: 3rem 3rem 6rem;
+  box-shadow: 0 0 134px rgba(0, 0, 0, .07);
+}
+main .inner { max-width: 54rem; margin: 0 auto; }
+main h1, main h2, main h3, main h4, main h5 {
+  font-weight: 800; letter-spacing: -.01em; line-height: 1.25;
+}
+main h1 { font-size: 2.05rem; margin: 0 0 .3rem; }
+main .eyebrow {
+  font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-muted); margin: 0 0 .15rem;
+}
+main .lead { color: var(--text-muted); font-size: 1rem; margin: .6rem 0 2rem; }
+main h2 {
+  font-size: 1.45rem; margin: 2.4rem 0 .7rem;
+  padding-bottom: .35rem; border-bottom: 1px solid var(--line);
+}
+main h3 { font-size: 1.18rem; margin: 1.8rem 0 .5rem; }
+main h4 { font-size: 1.02rem; margin: 1.4rem 0 .4rem; color: var(--text-muted); }
+main p { margin: .7rem 0; }
+main ul, main ol { margin: .7rem 0; padding-left: 1.5rem; }
+main li { margin: .25rem 0; }
+main hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
+main blockquote {
+  margin: 1rem 0; padding: .5rem 1rem;
+  border-left: 3px solid var(--primary);
+  background: var(--box-bg); border-radius: 0 var(--box-radius) var(--box-radius) 0;
+  color: var(--text-muted);
+}
+main blockquote p { margin: .3rem 0; }
+
+code {
+  font: .86em/1.5 var(--mono);
+  background: var(--box-bg); padding: .12em .35em;
+  border-radius: 4px;
+}
+pre {
+  margin: 1rem 0; padding: .8rem 1rem; overflow-x: auto;
+  background: var(--box-bg); border-radius: var(--box-radius);
+}
+pre code { background: none; padding: 0; font-size: .86rem; }
+
+table { border-collapse: collapse; margin: 1rem 0; width: 100%; font-size: .9rem; }
+th, td { border: 1px solid var(--line); padding: .4rem .65rem; text-align: left; }
+th { background: var(--box-bg); font-weight: 650; }
+tbody tr:nth-child(even) { background: rgba(135, 135, 135, .04); }
+
+/* 代码高亮（pygments） */
+.highlight .k, .highlight .kd, .highlight .kn { color: #a626a4; }
+.highlight .s, .highlight .s1, .highlight .s2 { color: #4078f2; }
+.highlight .c, .highlight .c1, .highlight .cm { color: #a0a1a7; font-style: italic; }
+.highlight .mi, .highlight .mf { color: #986801; }
+.highlight .nf, .highlight .n { color: #383a42; }
+.highlight .cp, .highlight .cpf { color: #a0a1a7; }
+
+main img {
+  max-width: 100%; height: auto; display: block; margin: 1.2rem 0;
+  border: 1px solid var(--line); border-radius: var(--box-radius);
+}
+
+/* ---------------- 右侧页内目录 ---------------- */
+.toc {
+  position: sticky; top: 0;
+  flex: 0 0 var(--toc-w); width: var(--toc-w);
+  max-height: 100vh; overflow-y: auto;
+  padding: 3rem .8rem 3rem .4rem;
+  font-size: 12.5px;
+}
+.toc h5 {
+  margin: 0 0 .5rem; font-size: 10.5px; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: .15rem 0; }
+.toc a {
+  display: block; padding: .16rem .4rem; border-radius: 5px;
+  color: var(--text-muted); line-height: 1.4;
+}
+.toc a:hover { background: var(--box-bg); color: var(--primary); text-decoration: none; }
+.toc .lv3 { padding-left: 1rem; font-size: 12px; }
+
+/* 翻页 */
+.pager {
+  display: flex; gap: .8rem; margin-top: 3rem; padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+.pager a {
+  flex: 1 1 0; padding: .6rem .9rem; border: 1px solid var(--line);
+  border-radius: var(--box-radius); color: var(--text);
+}
+.pager a:hover { background: var(--box-bg); text-decoration: none; }
+.pager .dir { display: block; font-size: 11px; color: var(--text-muted); }
+.pager .next { text-align: right; }
+
+/* 首页卡片 */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+         gap: .7rem; margin: 1rem 0 2rem; }
+.cards a {
+  display: block; padding: .8rem 1rem; color: var(--text);
+  background: var(--box-bg); border-radius: var(--box-radius);
+  border: 1px solid transparent;
+}
+.cards a:hover { border-color: var(--primary); text-decoration: none; }
+.cards b { display: block; font-size: .95rem; margin-bottom: .15rem; }
+.cards span { font-size: .82rem; color: var(--text-muted); }
+.sec-title { font-size: 1.2rem; font-weight: 800; margin: 2rem 0 .1rem; }
+.sec-desc { color: var(--text-muted); font-size: .88rem; margin: 0 0 .6rem; }
+
+@media (max-width: 1180px) {
+  .toc { display: none; }
+}
+@media (max-width: 820px) {
+  .shell { display: block; }
+  .sidebar { position: static; height: auto; width: auto; flex: none; }
+  main { padding: 1.6rem 1.1rem 4rem; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class='shell'>
+<aside class='sidebar'>
+<div class='brand'><a href='../index.html' style='color:inherit'><b>QLGL</b><span>C11 界面库 · 文档</span></a></div>
+<div class='search'><input id='q' type='text' placeholder='搜索页面与章节…' autocomplete='off' spellcheck='false'><div id='qres' class='results' hidden></div></div>
+<details class='sec'><summary>入门</summary>
+<a href='../tutorial/01_basics.html' title='基础知识'>基础知识</a>
+<a href='../tutorial/02_text.html' title='文本'>文本</a>
+<a href='../tutorial/03_layout.html' title='布局'>布局</a>
+<a href='../tutorial/04_interaction.html' title='交互'>交互</a>
+<a href='../tutorial/05_animation.html' title='动画'>动画</a>
+<a href='../tutorial/06_theme.html' title='换皮肤'>换皮肤</a>
+<a href='../tutorial/07_advanced.html' title='进阶'>进阶</a>
+</details>
+<details class='sec' open><summary>界面与控件</summary>
+<a href='../tutorial/08_tags.html' title='标签与语义'>标签与语义</a>
+<a href='../tutorial/09_scroll.html' title='滚动'>滚动</a>
+<a href='../tutorial/11_input.html' title='输入控件'>输入控件</a>
+<a href='../tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
+<a href='../tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a href='../tutorial/29_widget_kit.html' class='current' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
+</details>
+<details class='sec'><summary>布局与文本</summary>
+<a href='../tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
+<a href='../tutorial/19_grid.html' title='Grid：二维布局，以及 border-image'>Grid：二维布局，以及 border-image</a>
+<a href='../tutorial/22_table.html' title='表格：display: table 全家 + colspan / rowspan'>表格：display: table 全家 + colspan / rowspan</a>
+<a href='../tutorial/23_columns.html' title='多栏：column-count / column-width / column-rule'>多栏：column-count / column-width / column-rule</a>
+<a href='../tutorial/24_text_stack.html' title='文本栈：@font-face / 家族列表 / 真字重 / 连字 / 双向'>文本栈：@font-face / 家族列表 / 真字重 / 连字 / 双向</a>
+</details>
+<details class='sec'><summary>视觉与动效</summary>
+<a href='../tutorial/15_backdrop.html' title='毛玻璃叠在动的背景上'>毛玻璃叠在动的背景上</a>
+<a href='../tutorial/20_filter.html' title='离屏图层：filter / mix-blend-mode / mask / 组透明度'>离屏图层：filter / mix-blend-mode / mask / 组透明度</a>
+<a href='../tutorial/21_transform.html' title='旋转光栅：transform: rotate() / skew() / matrix()'>旋转光栅：transform: rotate() / skew() / matrix()</a>
+<a href='../tutorial/25_clip_filter.html' title='clip-path 的四种形状 · 纯颜色滤镜 · 字体变体'>clip-path 的四种形状 · 纯颜色滤镜 · 字体变体</a>
+<a href='../tutorial/16_css_gallery.html' title='CSS 效果检阅：十六个例程'>CSS 效果检阅：十六个例程</a>
+<a href='../tutorial/27_liquid_glass.html' title='液态玻璃：blur + refract 的玻璃圆盘'>液态玻璃：blur + refract 的玻璃圆盘</a>
+</details>
+<details class='sec'><summary>语法与兼容</summary>
+<a href='../tutorial/10_vs_web.html' title='与 Web 的差别'>与 Web 的差别</a>
+<a href='../tutorial/14_css3.html' title='CSS3 补全：真实页面天天用的那几件'>CSS3 补全：真实页面天天用的那几件</a>
+<a href='../tutorial/18_css3_more.html' title='CSS3 补全收官：状态选择器、文本细节、背景图'>CSS3 补全收官：状态选择器、文本细节、背景图</a>
+</details>
+<details class='sec'><summary>性能</summary>
+<a href='../tutorial/17_perf.html' title='性能诊断与 MCU 基准'>性能诊断与 MCU 基准</a>
+</details>
+<details class='sec'><summary>集成与部署</summary>
+<a href='../tutorial/28_your_project.html' title='在自己的工程里用 QLGL'>在自己的工程里用 QLGL</a>
+</details>
+<details class='sec'><summary>API 手册</summary>
+<span class='mod'>QLObject —— 对象系统：类、属性、信号</span>
+<a href='../manual/object/QLObject阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='../manual/object/QLObject API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLText —— 文本：字体、字形、UTF-8</span>
+<a href='../manual/text/QLText阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='../manual/text/QLText API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLUI —— 界面：HTML/CSS → 静态数据</span>
+<a href='../manual/ui/QLUI阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='../manual/ui/QLUI API手册.html' title='API 手册'>API 手册</a>
+<a href='../manual/ui/QLWindow API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLUIText —— 运行期 HTML/CSS 解析</span>
+<a href='../manual/uitext/QLUIText阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='../manual/uitext/QLUIText API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLRender —— 渲染：画布、GPU 后端、脏区</span>
+<a href='../manual/render/QLRender阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='../manual/render/QLRender API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLAnim —— 动效：帧时钟、缓动、补间</span>
+<a href='../manual/anim/QLAnim阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='../manual/anim/QLAnim API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLInput —— 输入：事件队列、指针、键盘</span>
+<a href='../manual/input/QLInput阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='../manual/input/QLInput API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLMedia —— 媒体：状态机、解码后端、音频输出</span>
+<a href='../manual/media/QLMedia API手册.html' title='API 手册'>API 手册</a>
+</details>
+<details class='sec'><summary>规范与清单</summary>
+<a href='../manual/ui/CSS3覆盖与裁剪.html' title='CSS 覆盖与裁剪（全量清单）'>CSS 覆盖与裁剪（全量清单）</a>
+<a href='../manual/ui/CSS3进度规划.html' title='CSS 进度规划'>CSS 进度规划</a>
+<a href='../manual/ui/CSS3开发日志.html' title='CSS 开发日志'>CSS 开发日志</a>
+<a href='../manual/ui/HTML5标签覆盖与裁剪.html' title='HTML5 标签覆盖与 MCU 裁剪'>HTML5 标签覆盖与 MCU 裁剪</a>
+<a href='../manual/ui/HTML5标签进度规划.html' title='HTML5 标签进度规划'>HTML5 标签进度规划</a>
+<a href='../manual/ui/HTML5标签开发日志.html' title='HTML5 标签开发日志'>HTML5 标签开发日志</a>
+</details>
+<details class='sec'><summary>设计文档</summary>
+<a href='../图像管线设计.html' title='图像管线设计（&lt;img&gt; / 解码 / 绘制）'>图像管线设计（&lt;img&gt; / 解码 / 绘制）</a>
+<a href='../SVG支持设计.html' title='SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）'>SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）</a>
+<a href='../媒体播放设计.html' title='媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）'>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
+<a href='../平台后端设计.html' title='平台后端设计（QLPlatform）'>平台后端设计（QLPlatform）</a>
+<a href='../Windows后端设计.html' title='Windows 后端设计（Win32 + GDI + DirectWrite）'>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
+<a href='../EMBED后端设计.html' title='EMBED 后端设计（13 个标签怎么从占位变成真渲染）'>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
+<a href='../底层实现设计.html' title='QLGL 底层实现设计（v0.1 草案）'>QLGL 底层实现设计（v0.1 草案）</a>
+<a href='../第三方依赖.html' title='第三方依赖与许可'>第三方依赖与许可</a>
+<a href='../迁移指南.html' title='从 Web 迁到 QLGL：写法对照与坑'>从 Web 迁到 QLGL：写法对照与坑</a>
+<a href='../Web兼容设计.html' title='Web 兼容设计（HTML/CSS 子集；不做 JS，不碰 WebView）'>Web 兼容设计（HTML/CSS 子集；不做 JS，不碰 WebView）</a>
+<a href='../对比与取舍.html' title='与主流框架对比：qlgl 站在哪一格'>与主流框架对比：qlgl 站在哪一格</a>
+<a href='../开发规划.html' title='QLGL 开发规划'>QLGL 开发规划</a>
+<a href='../bench.html' title='性能基线（bench.md）'>性能基线（bench.md）</a>
+<a href='../性能诊断.html' title='性能诊断：怎么量、怎么判、往哪儿改'>性能诊断：怎么量、怎么判、往哪儿改</a>
+<a href='../Widget生态规划.html' title='QLGL Widget 生态规划'>QLGL Widget 生态规划</a>
+<a href='../Widget统一契约.html' title='QLGL Widget 统一契约'>QLGL Widget 统一契约</a>
+<a href='../应用开发体验规划.html' title='QLGL 应用开发体验规划'>QLGL 应用开发体验规划</a>
+<a href='../跨端一致性.html' title='跨端一致性：C + HTML/CSS + Widget API 的共用边界'>跨端一致性：C + HTML/CSS + Widget API 的共用边界</a>
+<a href='../命名与API风格.html' title='命名与 API 风格'>命名与 API 风格</a>
+</details>
+<p class='gen'>由 <code>tools/doc/gen_html.py</code> 生成<br>搜索快捷键：<code>/</code></p>
+</aside>
+<main><div class='inner'>
+<p class='eyebrow'>界面与控件</p>
+<h1>Widget Kit：14 个官方控件</h1>
+<p class='lead'>QLUIRoot ui = qluiloadhtmlfile(&quot;index.html&quot;, &quot;style.css&quot;);</p>
+<p><img src="../img/47-widget-kit.png" alt="Widget Kit 浅色" width="420">
+<img src="../img/47-widget-kit-dark.png" alt="Widget Kit 深色" width="420"></p>
+<p>完整程序：<code>example/47_widget_kit/</code><br />
+运行时：<code>include/qlgl/qlwidget.h</code>、<code>src/widget/qlwidget.c</code><br />
+官方包：<code>widgets/ql_kit.h</code>、<code>widgets/ql_kit.c</code></p>
+<p>这篇只讲一件事：</p>
+<blockquote>
+<p><strong>官方控件和第三方控件走同一套 <code>QLWidget</code>，没有 <code>ql_kit_button_set_label()</code>
+这种专用 API。</strong></p>
+</blockquote>
+<hr />
+<h2 id="1">1. 三步用起来</h2>
+<div class="highlight"><pre><span></span><code><span class="n">qlgl_init</span><span class="p">();</span>
+<span class="n">ql_kit_register_all</span><span class="p">();</span><span class="w">                 </span><span class="cm">/* ① 注册包（官方只是第一方包） */</span>
+
+
+
+<span class="n">QLWidget</span><span class="w"> </span><span class="o">*</span><span class="n">save</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_widget_bind</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;btn-save&quot;</span><span class="p">);</span><span class="w">      </span><span class="cm">/* ② 按节点 id 绑定 */</span>
+<span class="n">ql_widget_on</span><span class="p">(</span><span class="n">save</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;click&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">on_save</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span><span class="w">           </span><span class="cm">/* ③ 订阅事件 */</span>
+<span class="n">ql_widget_set_text</span><span class="p">(</span><span class="n">save</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;label&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;保存设置&quot;</span><span class="p">);</span>
+</code></pre></div>
+
+<p><code>ql_widget_bind()</code> 靠<strong>模板根节点的 class</strong> 识别类型：</p>
+<table>
+<thead>
+<tr>
+<th>包</th>
+<th>根节点 class</th>
+<th>props</th>
+<th>events</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ql.button</code></td>
+<td><code>ql-button</code></td>
+<td><code>label</code>、<code>disabled</code></td>
+<td><code>click</code></td>
+</tr>
+<tr>
+<td><code>ql.switch</code></td>
+<td><code>ql-switch</code></td>
+<td><code>checked</code>、<code>disabled</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.tabs</code></td>
+<td><code>ql-tabs</code></td>
+<td><code>selected</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.input</code></td>
+<td><code>ql-input</code>（+ <code>ql-input-control</code>）</td>
+<td><code>value</code> / <code>disabled</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.select</code></td>
+<td><code>ql-select</code>（+ <code>ql-select-control</code>）</td>
+<td><code>selected</code> / <code>disabled</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.formfield</code></td>
+<td><code>ql-form-field</code>（+ label/help/error）</td>
+<td><code>label</code> / <code>help</code> / <code>error</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ql.dialog</code></td>
+<td><code>ql-dialog</code>（+ <code>ql-dialog-title</code>）</td>
+<td><code>open</code> / <code>title</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.toast</code></td>
+<td><code>ql-toast</code>（+ <code>ql-toast-text</code>）</td>
+<td><code>text</code> / <code>open</code></td>
+<td><code>dismiss</code></td>
+</tr>
+<tr>
+<td><code>ql.accordion</code></td>
+<td><code>ql-accordion</code>（+ head / body）</td>
+<td><code>open</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.stepper</code></td>
+<td><code>ql-stepper</code>（+ dec / inc / value）</td>
+<td><code>value</code> / <code>min</code> / <code>max</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.pagination</code></td>
+<td><code>ql-pagination</code>（+ <code>ql-page</code> / prev / next）</td>
+<td><code>page</code></td>
+<td><code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.table</code></td>
+<td><code>ql-table</code>（行加 <code>ql-row</code>）</td>
+<td><code>selected</code></td>
+<td><code>change</code> / <code>activate</code></td>
+</tr>
+<tr>
+<td><code>ql.menu</code></td>
+<td><code>ql-menu</code>（button / list / item）</td>
+<td><code>open</code> / <code>selected</code></td>
+<td><code>select</code> / <code>change</code></td>
+</tr>
+<tr>
+<td><code>ql.slider</code></td>
+<td><code>ql-slider</code>（+ <code>ql-slider-fill</code>）</td>
+<td><code>value</code> / <code>min</code> / <code>max</code></td>
+<td><code>change</code></td>
+</tr>
+</tbody>
+</table>
+<p>拼错属性名、类型不对、事件没声明，运行时直接返回 <code>QL_ERR_INVAL</code>，
+不用等到界面上"看起来没反应"才发现。</p>
+<hr />
+<h2 id="2">2. 模板怎么写</h2>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;tabs&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-tabs&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;tabbar&quot;</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-tab&quot;</span><span class="p">&gt;</span>通用<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-tab&quot;</span><span class="p">&gt;</span>外观<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-panel&quot;</span><span class="p">&gt;</span>…第一页…<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-panel&quot;</span><span class="p">&gt;</span>…第二页…<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;sw&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-switch&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-switch-knob&quot;</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;btn&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-button&quot;</span><span class="p">&gt;</span>保存<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;ff-name&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-form-field&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-form-label&quot;</span><span class="p">&gt;</span>昵称<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;in-name&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-input&quot;</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">input</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-input-control&quot;</span> <span class="na">type</span><span class="o">=</span><span class="s">&quot;text&quot;</span> <span class="na">value</span><span class="o">=</span><span class="s">&quot;gzx&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-form-help&quot;</span><span class="p">&gt;</span>2–20 个字符<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-form-error&quot;</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;ff-theme&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-form-field&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-form-label&quot;</span><span class="p">&gt;</span>主题色<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;sel-theme&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-select&quot;</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">select</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-select-control&quot;</span><span class="p">&gt;</span>
+      <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>蓝色<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>绿色<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>紫色<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">dialog</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;dlg&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-dialog&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-dialog-title&quot;</span><span class="p">&gt;</span>确认操作<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-dialog-body&quot;</span><span class="p">&gt;</span>Esc 和点遮罩都会关闭。<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">dialog</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;toast&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-toast&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-toast-text&quot;</span><span class="p">&gt;</span>已保存<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="p">.</span><span class="nc">ql-tab</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">96</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">34</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">line-height</span><span class="p">:</span><span class="w"> </span><span class="mi">34</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">text-align</span><span class="p">:</span><span class="w"> </span><span class="kc">center</span><span class="p">;</span>
+<span class="w">          </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#57606A</span><span class="p">;</span><span class="w"> </span><span class="k">border-bottom</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="kt">px</span><span class="w"> </span><span class="kc">solid</span><span class="w"> </span><span class="mh">#F6F8FA</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">.</span><span class="nc">ql-tab</span><span class="p">:</span><span class="nd">checked</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#0969DA</span><span class="p">;</span><span class="w"> </span><span class="k">border-bottom-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#0969DA</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="p">.</span><span class="nc">ql-switch</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">44</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">24</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="kt">px</span><span class="p">;</span>
+<span class="w">             </span><span class="k">background-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#D0D7DE</span><span class="p">;</span><span class="w"> </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">relative</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">.</span><span class="nc">ql-switch</span><span class="p">:</span><span class="nd">checked</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">background-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#0969DA</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">.</span><span class="nc">ql-switch-knob</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">absolute</span><span class="p">;</span><span class="w"> </span><span class="k">left</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">top</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">18</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">18</span><span class="kt">px</span><span class="p">;</span>
+<span class="w">                  </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">background-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#FFFFFF</span><span class="p">;</span>
+<span class="w">                  </span><span class="k">transition</span><span class="p">:</span><span class="w"> </span><span class="k">transform</span><span class="w"> </span><span class="mi">120</span><span class="kt">ms</span><span class="p">;</span><span class="w"> </span><span class="k">transform</span><span class="p">:</span><span class="w"> </span><span class="nb">translateX</span><span class="p">(</span><span class="mi">0</span><span class="kt">px</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="p">.</span><span class="nc">ql-switch-knob</span><span class="p">:</span><span class="nd">checked</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">transform</span><span class="p">:</span><span class="w"> </span><span class="nb">translateX</span><span class="p">(</span><span class="mi">20</span><span class="kt">px</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<p>要点：</p>
+<ul>
+<li><strong>选中 / 勾选 / 禁用</strong>全部是构建期变体（<code>:checked</code> / <code>:disabled</code>），
+  运行期只改状态位，不做 CSS 选择器匹配；</li>
+<li>开关的位移用 <code>transform</code>（绘制期生效），不要用 <code>left</code> / <code>margin</code>
+  （布局期不读状态变体）；</li>
+<li>Tabs 面板的显隐由 Widget 调 <code>ql_ui_node_set_hidden()</code>，不建删节点。</li>
+</ul>
+<hr />
+<h2 id="3">3. 交互是谁做的</h2>
+<table>
+<thead>
+<tr>
+<th>控件</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Button</td>
+<td>点击 / 回车 / 空格 → <code>click</code>；<code>disabled</code> 时不发</td>
+</tr>
+<tr>
+<td>Switch</td>
+<td>点击 / 回车 / 空格 → 翻转 → <code>change</code>（<code>data</code> 是 <code>int*</code>）</td>
+</tr>
+<tr>
+<td>Tabs</td>
+<td>点击 tab、<code>←/→/Home/End</code> → 切页 → <code>change</code>（<code>data</code> 是 <code>int*</code>）</td>
+</tr>
+<tr>
+<td>Input</td>
+<td>输入/粘贴/回车 → <code>change</code>（<code>data</code> 是 <code>const char*</code>）；<code>disabled</code> 时不接编辑</td>
+</tr>
+<tr>
+<td>Select</td>
+<td>选择或程序改 <code>selected</code> → <code>change</code>（<code>data</code> 是选中项文字）</td>
+</tr>
+<tr>
+<td>FormField</td>
+<td>只负责 <code>label/help/error</code> 三行文字的显隐；错误为空时自动收起</td>
+</tr>
+<tr>
+<td>Dialog</td>
+<td><code>open</code> 打开/关闭；Esc、点遮罩也会发 <code>change</code></td>
+</tr>
+<tr>
+<td>Toast</td>
+<td><code>open</code> 控制显隐；点击发 <code>dismiss</code>；显示时长由应用决定</td>
+</tr>
+<tr>
+<td>Accordion</td>
+<td>点标题切换；互斥展开；<code>↑↓←→ / Home / End</code> 也能切</td>
+</tr>
+<tr>
+<td>Stepper</td>
+<td>点 ± 或方向键改值，自动夹在 <code>min..max</code></td>
+</tr>
+<tr>
+<td>Pagination</td>
+<td>点页码 / prev / next；<code>←→ / Home / End</code> 也能翻页</td>
+</tr>
+<tr>
+<td>Table</td>
+<td>点行 / <code>↑↓ Home End</code> 选中；<code>Enter</code> 发 <code>activate</code></td>
+</tr>
+<tr>
+<td>Menu</td>
+<td>点按钮开合；点条目或 <code>↑↓ + Enter</code> 选择；<code>Esc</code> 关闭</td>
+</tr>
+<tr>
+<td>Slider</td>
+<td>点击/拖动/方向键/Home/End 改值；用 <code>&lt;progress&gt;</code> 画填充</td>
+</tr>
+</tbody>
+</table>
+<p>事件回调签名统一：</p>
+<div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">on_change</span><span class="p">(</span><span class="n">QLWidget</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">event</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">user</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">data</span><span class="p">;</span><span class="w">     </span><span class="cm">/* 只在回调期间有效 */</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="4">4. “夜间模式”是真的换主题</h2>
+<p>示例里的开关不是改一个 <code>background-color</code>，而是<strong>重新载入另一份 CSS</strong>：</p>
+<div class="highlight"><pre><span></span><code><span class="cm">/* 事件回调里只记下意图，不立刻换 */</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">on_night</span><span class="p">(...)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">g_pending_dark</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">data</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="cm">/* 下一帧再换：不能在一键派发过程中销毁 Widget */</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">on_frame</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLWindow</span><span class="w"> </span><span class="o">*</span><span class="n">win</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">user</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">g_pending_dark</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">apply_theme</span><span class="p">(</span><span class="n">win</span><span class="p">,</span><span class="w"> </span><span class="n">g_pending_dark</span><span class="p">);</span>
+<span class="w">        </span><span class="n">g_pending_dark</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">                     </span><span class="cm">/* 整帧重绘 */</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>apply_theme()</code> 的顺序（也就是“换主题不重启”的真实边界）：</p>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">tab</span><span class="p">,</span><span class="w"> </span><span class="n">night</span><span class="p">,</span><span class="w"> </span><span class="n">wrap</span><span class="p">;</span>
+<span class="n">ql_widget_get_int</span><span class="p">(</span><span class="n">g_w</span><span class="p">.</span><span class="n">tabs</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;selected&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">tab</span><span class="p">);</span><span class="w">      </span><span class="cm">/* 1. 存状态 */</span>
+<span class="n">ql_widget_get_bool</span><span class="p">(</span><span class="n">g_w</span><span class="p">.</span><span class="n">night</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;checked&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">night</span><span class="p">);</span>
+
+<span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_ui_load_html_file</span><span class="p">(</span><span class="s">&quot;index.html&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">dark</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">&quot;dark.css&quot;</span>
+<span class="w">                                                                </span><span class="o">:</span><span class="w"> </span><span class="s">&quot;light.css&quot;</span><span class="p">);</span>
+<span class="n">ql_widget_destroy</span><span class="p">(...);</span><span class="w">              </span><span class="cm">/* 2. 先销毁 Widget（摘掉输入绑定） */</span>
+<span class="n">ql_window_set_ui</span><span class="p">(</span><span class="n">win</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">);</span><span class="w">         </span><span class="cm">/* 3. 窗口换 root */</span>
+<span class="n">ql_ui_free</span><span class="p">(</span><span class="n">old</span><span class="p">);</span><span class="w">                     </span><span class="cm">/* 4. 释放旧 root */</span>
+
+<span class="n">ql_ui_set_transitions_enabled</span><span class="p">(</span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">             </span><span class="cm">/* 5. 迁移期间关过渡 */</span>
+<span class="n">bind_widgets</span><span class="p">();</span><span class="w">                      </span><span class="cm">/* 6. 重新绑定 */</span>
+<span class="n">ql_widget_set_int</span><span class="p">(</span><span class="n">g_w</span><span class="p">.</span><span class="n">tabs</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;selected&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">tab</span><span class="p">);</span><span class="w">       </span><span class="cm">/* 7. 迁移状态 */</span>
+<span class="n">ql_widget_set_bool</span><span class="p">(</span><span class="n">g_w</span><span class="p">.</span><span class="n">night</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;checked&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">night</span><span class="p">);</span>
+<span class="n">ql_ui_set_transitions_enabled</span><span class="p">(</span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">             </span><span class="cm">/* 8. 恢复过渡 */</span>
+</code></pre></div>
+
+<p>第 5 步很关键：新树的开关默认是「关」，迁移时再设成「开」——如果过渡开着，
+<strong>每个被迁移的控件都会把默认值到目标值再滑一遍</strong>。关掉过渡后状态直接落位，
+只有用户真正操作时才播动画。</p>
+<p>要点：</p>
+<ul>
+<li>换主题 = <strong>重新解析 HTML/CSS + 建新树</strong>，不是 CSSOM 原地换表；</li>
+<li>输入框内容、滚动位置、焦点默认会丢，应用按 id 自己迁移；</li>
+<li>必须先销毁 Widget 再释放旧 root，否则回调里留着悬垂节点；</li>
+<li>不能在点击回调里直接换：<code>ql_window_set_frame_cb()</code> 延后一帧最省事。</li>
+</ul>
+<hr />
+<h2 id="5-dialog-toast">5. 浮层：Dialog / Toast</h2>
+<p>Dialog 直接用 core 的 <code>&lt;dialog&gt;</code>（遮罩、居中、Esc 都由 core 处理）：</p>
+<div class="highlight"><pre><span></span><code><span class="n">QLWidget</span><span class="w"> </span><span class="o">*</span><span class="n">dlg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_widget_bind</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;dlg&quot;</span><span class="p">);</span>
+<span class="n">ql_widget_on</span><span class="p">(</span><span class="n">dlg</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;change&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">on_dialog</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span><span class="w">   </span><span class="cm">/* Esc / 点遮罩也会发 */</span>
+<span class="n">ql_widget_set_bool</span><span class="p">(</span><span class="n">dlg</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;open&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</code></pre></div>
+
+<p>Toast 是普通节点 + <code>set_hidden()</code>：</p>
+<div class="highlight"><pre><span></span><code><span class="n">ql_widget_set_text</span><span class="p">(</span><span class="n">toast</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;text&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;已保存&quot;</span><span class="p">);</span>
+<span class="n">ql_widget_set_bool</span><span class="p">(</span><span class="n">toast</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;open&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="cm">/* 2 秒后在 frame_cb 里 set open 0；点一下会发 dismiss */</span>
+</code></pre></div>
+
+<p>Widget <strong>不内置计时器</strong>：显示多久由应用控制。示例在
+<code>ql_window_set_frame_cb()</code> 里做 2 秒超时，并在换主题时把 Toast 收起。</p>
+<p><img src="../img/47-widget-kit-dialog.png" alt="Dialog" width="420"></p>
+<hr />
+<h2 id="6-accordion-stepper-pagination">6. Accordion / Stepper / Pagination</h2>
+<ul>
+<li>Accordion 用 <code>set_hidden()</code> 切面板，互斥展开；<code>open</code> 是展开项下标，<code>-1</code> = 全收起；</li>
+<li>Stepper 点击 / 方向键 / Home / End 改值，自动夹在 <code>min..max</code>；</li>
+<li>Pagination 的页面按钮在模板里预先写好（最多 12 个），Widget 负责页码文本与选中态。</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;acc&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-accordion&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-accordion-head&quot;</span><span class="p">&gt;</span>账号与同步<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-accordion-body&quot;</span><span class="p">&gt;</span>…<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-accordion-head&quot;</span><span class="p">&gt;</span>通知<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-accordion-body&quot;</span><span class="p">&gt;</span>…<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;step&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-stepper&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-stepper-dec&quot;</span><span class="p">&gt;</span>−<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-stepper-value&quot;</span><span class="p">&gt;</span>3<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-stepper-inc&quot;</span><span class="p">&gt;</span>+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p><img src="../img/47-widget-kit-more.png" alt="Accordion / Stepper / Pagination" width="420"></p>
+<hr />
+<h2 id="7-table-menu-slider">7. 数据控件：Table / Menu / Slider</h2>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">table</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;tbl&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-table&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">thead</span><span class="p">&gt;&lt;</span><span class="nt">tr</span><span class="p">&gt;&lt;</span><span class="nt">th</span><span class="p">&gt;</span>名称<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;&lt;</span><span class="nt">th</span><span class="p">&gt;</span>大小<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;&lt;/</span><span class="nt">tr</span><span class="p">&gt;&lt;/</span><span class="nt">thead</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">tbody</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">tr</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-row&quot;</span><span class="p">&gt;&lt;</span><span class="nt">td</span><span class="p">&gt;</span>a.c<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">td</span><span class="p">&gt;</span>48 KB<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">tr</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-row&quot;</span><span class="p">&gt;&lt;</span><span class="nt">td</span><span class="p">&gt;</span>b.c<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">td</span><span class="p">&gt;</span>12 KB<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">tbody</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">table</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;menu&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-menu&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-menu-button&quot;</span><span class="p">&gt;</span>文件<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-menu-list&quot;</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-menu-item&quot;</span><span class="p">&gt;</span>打开<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-menu-item&quot;</span><span class="p">&gt;</span>保存<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;vol&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-slider&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">progress</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-slider-fill&quot;</span> <span class="na">max</span><span class="o">=</span><span class="s">&quot;100&quot;</span> <span class="na">value</span><span class="o">=</span><span class="s">&quot;40&quot;</span><span class="p">&gt;&lt;/</span><span class="nt">progress</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<ul>
+<li>Table 只做静态行（模板里写死），Widget 负责选中态与键盘；动态行要等运行期建树；</li>
+<li>Menu 的面板用 <code>set_hidden()</code>；弹出层要盖住后面的内容，就把菜单放到 DOM 末尾
+  并绝对定位（本库没有跨父节点的 stacking context）；</li>
+<li>Slider 用 <code>&lt;progress&gt;</code> 画填充，拖动区域就是整条 track，没有独立 thumb；</li>
+<li>Slider 的拖动依赖 core 的 <code>ql_ui_set_node_pointer_cb()</code>（按下后捕获 MOVE/UP）。</li>
+</ul>
+<p>完整示例：<code>example/48_widget_data</code>。</p>
+<p><img src="../img/48-widget-data.png" alt="Table / Menu / Slider" width="460"></p>
+<hr />
+<h2 id="8">8. 和第三方包的关系</h2>
+<p>第三方包不需要新的 API：</p>
+<div class="highlight"><pre><span></span><code><span class="n">QLWidget</span><span class="w"> </span><span class="o">*</span><span class="n">vp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_widget_bind_capability</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;viewpager&quot;</span><span class="p">);</span>
+<span class="n">ql_widget_set_int</span><span class="p">(</span><span class="n">vp</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;page&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="n">ql_widget_on</span><span class="p">(</span><span class="n">vp</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;change&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">on_page</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</code></pre></div>
+
+<p>官方 Kit 的 manifest 也不是手写的：<code>widgets/{button,switch,tabs}.json</code>
+由 <code>tools/qlwidget/qlwidget.py</code> 在构建期生成 C 表。第三方包同样：</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>tools/qlwidget/qlwidget.py<span class="w"> </span>check<span class="w">    </span>viewpager/manifest.json
+python3<span class="w"> </span>tools/qlwidget/qlwidget.py<span class="w"> </span>manifest<span class="w"> </span>viewpager/manifest.json<span class="w"> </span>--out<span class="w"> </span>build/
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="nb">ql_widget_package</span><span class="p">(</span><span class="s">qlx_viewpager</span>
+<span class="w">    </span><span class="s">MANIFESTS</span><span class="w"> </span><span class="s">viewpager/manifest.json</span>
+<span class="w">    </span><span class="s">SOURCES</span><span class="w">   </span><span class="s">viewpager/viewpager.c</span><span class="p">)</span>
+</code></pre></div>
+
+<p>字段、生成物和“明确失败”清单见 <code>doc/Widget统一契约.md</code> §3。</p>
+<hr />
+<h2 id="9">9. 当前边界</h2>
+<ul>
+<li>没有运行期建删：Tabs 用 <code>set_hidden</code> 切面板；动态增页要等 P2 运行期树；</li>
+<li>Tabs 最多 8 页（<code>QL_KIT_TABS_MAX</code>），一个界面最多 16 个节点级点击绑定；</li>
+<li><code>ql_widget_destroy()</code> 必须在 <code>ql_ui_free()</code> 之前；</li>
+<li>一个节点同时只会有一个 Widget 实例。</li>
+</ul>
+<p>下一批控件（Input / Select / Dialog / Toast）会沿用同一套 manifest 和测试规范。</p><div class='pager'>
+<a href='../tutorial/26_touch.html'><span class='dir'>上一页</span>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a class='next' href='../tutorial/12_text.html'><span class='dir'>下一页</span>空白与上下标</a>
+</div>
+</div></main>
+<aside class='toc'><h5>本页内容</h5><ul>
+<li><a href='#1'>1. 三步用起来</a></li>
+<li><a href='#2'>2. 模板怎么写</a></li>
+<li><a href='#3'>3. 交互是谁做的</a></li>
+<li><a href='#4'>4. “夜间模式”是真的换主题</a></li>
+<li><a href='#5-dialog-toast'>5. 浮层：Dialog / Toast</a></li>
+<li><a href='#6-accordion-stepper-pagination'>6. Accordion / Stepper / Pagination</a></li>
+<li><a href='#7-table-menu-slider'>7. 数据控件：Table / Menu / Slider</a></li>
+<li><a href='#8'>8. 和第三方包的关系</a></li>
+<li><a href='#9'>9. 当前边界</a></li>
+</ul></aside>
+</div>
+<script src='../search-index.js'></script>
+<script>var PREFIX='../';
+(function () {
+  var IDX = window.QLGL_SEARCH || [];
+  var box = document.getElementById('q');
+  var panel = document.getElementById('qres');
+  if (!box || !panel) return;
+  var sel = -1, hits = [];
+
+  function esc(s) { return s; }
+
+  function render() {
+    panel.textContent = '';
+    if (!hits.length) {
+      var d = document.createElement('div');
+      d.className = 'empty';
+      d.textContent = '没有匹配的页面';
+      panel.appendChild(d);
+      panel.hidden = false;
+      return;
+    }
+    hits.forEach(function (h, i) {
+      var a = document.createElement('a');
+      a.className = 'hit' + (i === sel ? ' sel' : '');
+      a.href = PREFIX + h.u;
+      var t = document.createElement('span');
+      t.className = 't';
+      t.textContent = h.t;
+      var c = document.createElement('span');
+      c.className = 'c';
+      c.textContent = h.b;
+      a.appendChild(t); a.appendChild(c);
+      panel.appendChild(a);
+    });
+    panel.hidden = false;
+  }
+
+  function search(q) {
+    q = q.trim().toLowerCase();
+    if (!q) { panel.hidden = true; hits = []; return; }
+    var out = [];
+    for (var i = 0; i < IDX.length; i++) {
+      var e = IDX[i], t = e.t.toLowerCase(), s = 0;
+      if (t === q) s = 100;
+      else if (t.indexOf(q) === 0) s = 90;
+      else if (t.indexOf(q) >= 0) s = 70;
+      else if (e.k && e.b && e.b.toLowerCase().indexOf(q) >= 0) s = 30;
+      if (s > 0) out.push({ s: s + (e.k ? 0 : 8), e: e });
+    }
+    out.sort(function (x, y) { return y.s - x.s || x.e.t.length - y.e.t.length; });
+    hits = out.slice(0, 18).map(function (o) { return o.e; });
+    sel = hits.length ? 0 : -1;
+    render();
+  }
+
+  box.addEventListener('input', function () { search(box.value); });
+  box.addEventListener('focus', function () { if (box.value.trim()) search(box.value); });
+  box.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (!hits.length) return;
+      sel = (sel + (ev.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
+      render();
+    } else if (ev.key === 'Enter') {
+      if (sel >= 0 && hits[sel]) window.location.href = PREFIX + hits[sel].u;
+    } else if (ev.key === 'Escape') {
+      panel.hidden = true; box.blur();
+    }
+  });
+  document.addEventListener('click', function (ev) {
+    if (!panel.contains(ev.target) && ev.target !== box) panel.hidden = true;
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === '/' && document.activeElement !== box &&
+        !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      ev.preventDefault(); box.focus(); box.select();
+    }
+  });
+})();
+</script>
+</body>
+</html>

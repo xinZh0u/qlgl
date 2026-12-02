@@ -3,7 +3,6 @@
  * @brief   B4 绘制细节（第一批）：`border-style` 与 `outline`。
  *
  *   ./build/example/example_25_b4
- *   ./build/example/example_25_b4 --size 720x760 --dump b4.ppm
  *
  * 这两样都**不占布局**：
  *   - `dashed` / `dotted` 只是在画边时把四条边切成小段填色；
@@ -33,7 +32,7 @@ static void on_input_click(QLUIRoot *ui, QLUINodeRT *node, void *user)
            (int)node->style->border_w[0], (int)node->style->border_style4[0]);
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -61,7 +60,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

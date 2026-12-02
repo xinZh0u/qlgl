@@ -3,7 +3,6 @@
  * @brief   `<textarea>` 多行输入：和 `<input>` 一起构成一个能填的表单。
  *
  *   ./build/example/example_13_form                    # 打开窗口
- *   ./build/example/example_13_form --dump /tmp/a.ppm   # 截图
  *
  * 多行与单行的关系一句话：**同一套输入池、同一个缓冲区模型**，
  * 区别只有三处 —— 容量（512 vs 96 字节）、`white-space: pre-wrap`、
@@ -24,7 +23,7 @@
 #define W 340
 #define H 400
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -56,7 +55,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

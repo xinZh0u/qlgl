@@ -91,8 +91,7 @@ ql_ui_layout(ui, win_w * QL_SCALE_ONE / zoom,       /* 布局基准 = 窗口 / z
 `逻辑坐标 / zoom` 换算 —— 界面层拿到的永远是它自己那套 CSS 坐标。
 
 ```c
-./build/example/example_37_touch              # 触摸屏：直接上手
-./build/example/example_37_touch --zoom 150   # 没触摸屏时验证缩放路径
+./build/example/example_37_touch              # 触摸屏 / 鼠标都能玩
 ```
 
 ## 5. 顺手修掉的一个真 bug：flex 里的滚动容器滚不动

@@ -3,7 +3,6 @@
  * @brief   B3：`word-spacing` / `tab-size` / `text-decoration-*`。
  *
  *   ./build/example/example_27_css_text2
- *   ./build/example/example_27_css_text2 --size 720x620 --dump text2.ppm
  *
  * 三样都只在**绘制/量宽**时生效，布局大框架不动：
  *   - `word-spacing` 只加在空格之后（负值可以把词挤在一起）；
@@ -19,7 +18,7 @@
 #define W 720
 #define H 620
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -40,7 +39,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

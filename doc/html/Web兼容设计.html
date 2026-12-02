@@ -260,6 +260,7 @@ main img {
 <a href='tutorial/11_input.html' title='输入控件'>输入控件</a>
 <a href='tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
 <a href='tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a href='tutorial/29_widget_kit.html' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -326,6 +327,7 @@ main img {
 <a href='SVG支持设计.html' title='SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）'>SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）</a>
 <a href='媒体播放设计.html' title='媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）'>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
 <a href='平台后端设计.html' title='平台后端设计（QLPlatform）'>平台后端设计（QLPlatform）</a>
+<a href='Windows后端设计.html' title='Windows 后端设计（Win32 + GDI + DirectWrite）'>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
 <a href='EMBED后端设计.html' title='EMBED 后端设计（13 个标签怎么从占位变成真渲染）'>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
 <a href='底层实现设计.html' title='QLGL 底层实现设计（v0.1 草案）'>QLGL 底层实现设计（v0.1 草案）</a>
 <a href='第三方依赖.html' title='第三方依赖与许可'>第三方依赖与许可</a>
@@ -335,8 +337,10 @@ main img {
 <a href='开发规划.html' title='QLGL 开发规划'>QLGL 开发规划</a>
 <a href='bench.html' title='性能基线（bench.md）'>性能基线（bench.md）</a>
 <a href='性能诊断.html' title='性能诊断：怎么量、怎么判、往哪儿改'>性能诊断：怎么量、怎么判、往哪儿改</a>
-<a href='JS宿主与框架支持.html' title='QLGL JS 宿主与前端框架支持（设计草案）'>QLGL JS 宿主与前端框架支持（设计草案）</a>
-<a href='跨端一致性.html' title='跨端一致性：一份代码多端可跑的边界'>跨端一致性：一份代码多端可跑的边界</a>
+<a href='Widget生态规划.html' title='QLGL Widget 生态规划'>QLGL Widget 生态规划</a>
+<a href='Widget统一契约.html' title='QLGL Widget 统一契约'>QLGL Widget 统一契约</a>
+<a href='应用开发体验规划.html' title='QLGL 应用开发体验规划'>QLGL 应用开发体验规划</a>
+<a href='跨端一致性.html' title='跨端一致性：C + HTML/CSS + Widget API 的共用边界'>跨端一致性：C + HTML/CSS + Widget API 的共用边界</a>
 <a href='命名与API风格.html' title='命名与 API 风格'>命名与 API 风格</a>
 </details>
 <p class='gen'>由 <code>tools/doc/gen_html.py</code> 生成<br>搜索快捷键：<code>/</code></p>
@@ -386,6 +390,8 @@ main img {
 <blockquote>
 <p><strong>给定一份 HTML/CSS 子集页面，QLGL 的渲染结果与 Chromium 的差异在既定阈值内；
 超出子集的部分在构建期报错并给出替代写法。</strong></p>
+<p><strong>如果为了“让浏览器原样跑”去补 DOM/CSSOM/JS，那就不是 qlgl 了，
+而是“自己写浏览器”。</strong></p>
 </blockquote>
 <p>覆盖率现状按真实语料实测（23 份 CSS / 5391 条声明）：<strong>属性名级 38%、声明级 73.6%</strong>，
 细节与批次见 <a href="manual/ui/CSS3覆盖与裁剪.html">CSS3 覆盖与裁剪</a>。</p>
@@ -712,6 +718,145 @@ QLGL 现在就是照这个模型长的：</p>
 </table>
 <p>全量 114 个元素的现状（哪些已支持、哪些靠哪个能力包、MCU 怎么裁）见
 <a href="manual/ui/HTML5标签覆盖与裁剪.html">HTML5 标签覆盖与裁剪</a>。</p>
+<h3 id="44-htmlcss">4.4 同一份 HTML/CSS 拿到浏览器里，会不会解析错？</h3>
+<p><strong>不会因为“qlgl 没有 DOM”而解析错。</strong> 浏览器解析的是 HTML 文本，
+它有自己的 DOM；qlgl 有没有 DOM 与浏览器无关。</p>
+<p>但“能解析”不等于“表现一样”：</p>
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>浏览器行为</th>
+<th>qlgl 行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>标准标签/属性</td>
+<td>正常解析</td>
+<td>子集内正常解析</td>
+</tr>
+<tr>
+<td>qlgl 扩展的 CSS 函数（如 <code>refract()</code>）</td>
+<td>整条声明可能被忽略</td>
+<td>正常支持</td>
+</tr>
+<tr>
+<td>qlgl 构建期替换（如 <code>__PHOTO_H__</code>、匿名 span）</td>
+<td>原样文本，不替换</td>
+<td>构建期展开</td>
+</tr>
+<tr>
+<td>qlgl 不支持的标签/属性</td>
+<td>浏览器可能照常解析</td>
+<td>构建期报错/降级</td>
+</tr>
+<tr>
+<td>超出 qlgl CSS 子集的写法</td>
+<td>浏览器可能支持</td>
+<td>构建期报错</td>
+</tr>
+</tbody>
+</table>
+<p>所以：</p>
+<ul>
+<li><strong>qlgl 不生成 HTML 给浏览器，也不修改浏览器 DOM</strong>；HTML/CSS 是构建期输入，
+  产物是 <code>.qlui</code> / C 表；</li>
+<li>同一份文件在浏览器里通常“不会解析失败”，但可能因为 qlgl 扩展或子集差异
+  <strong>长得不一样</strong>；</li>
+<li>真要“同一份 HTML/CSS 在 Web 和 qlgl 都跑”，只能使用<strong>共同子集</strong>，
+  不用 qlgl 扩展，并在两端都做回归；</li>
+<li>为了这层兼容去补 DOM/CSSOM/JS，那就不是 qlgl 了，而是“自己写浏览器”。</li>
+</ul>
+<h3 id="45-qlgl">4.5 qlgl 的私有标签 / 属性到底有哪些？</h3>
+<p>结论：<strong>私有标签 0 个，私有属性 0 个。</strong></p>
+<p>HTML 标签全部来自标准 HTML 子集（见 <code>k_tags[]</code> / 《HTML5 标签覆盖与裁剪》）；
+没有 <code>&lt;ql-*&gt;</code>、<code>&lt;widget-*&gt;</code> 这种私有标签。未知标签在非 lenient 模式下直接报错，
+不会偷偷变成 qlgl 私有元素。</p>
+<p>真正属于 qlgl 私有的只有 <strong>CSS 函数</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>是否私有</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backdrop-filter: refract(&lt;N&gt;px)</code></td>
+<td>✅ <strong>qlgl 扩展</strong></td>
+<td>标准 CSS 没有 <code>refract()</code>；浏览器会忽略整条声明</td>
+</tr>
+<tr>
+<td><code>blur()</code> / <code>saturate()</code></td>
+<td>❌ 标准</td>
+<td>只是 qlgl 的 <code>backdrop-filter</code> 只实现了这几个</td>
+</tr>
+<tr>
+<td><code>scrollbar-width</code> / <code>scrollbar-color</code></td>
+<td>❌ 标准/草案</td>
+<td>不是 qlgl 私有</td>
+</tr>
+<tr>
+<td><code>border-image</code> / <code>object-fit</code> / <code>clip-path</code></td>
+<td>❌ 标准</td>
+<td>qlgl 做的是子集</td>
+</tr>
+</tbody>
+</table>
+<p>下面这些<strong>不是私有语法，但语义和浏览器不同</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>浏览器</th>
+<th>qlgl</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;img src="photo"&gt;</code></td>
+<td>相对 URL，可能 404</td>
+<td><code>photo</code> 是资源名，由 <code>ql_ui_register_image_file()</code> 填像素</td>
+</tr>
+<tr>
+<td><code>background-image: url(photo)</code></td>
+<td>相对 URL</td>
+<td>同上，按资源名查表</td>
+</tr>
+<tr>
+<td><code>@font-face { src: url(MyFont) }</code></td>
+<td>相对 URL</td>
+<td>字体注册表里的名字/路径</td>
+</tr>
+<tr>
+<td><code>&lt;a href="..."&gt;</code> / <code>&lt;area href="..."&gt;</code></td>
+<td>浏览器导航</td>
+<td>只把 href 交给应用回调，不内置跳转</td>
+</tr>
+<tr>
+<td><code>data-*</code> / <code>aria-*</code></td>
+<td>标准属性，框架/无障碍会读</td>
+<td>解析期静默忽略</td>
+</tr>
+<tr>
+<td><code>--x</code> / <code>var(--x)</code></td>
+<td>运行期 CSS 变量</td>
+<td>构建期替换（不是运行期可变量）</td>
+</tr>
+<tr>
+<td><code>__PHOTO_H__</code></td>
+<td>普通文本</td>
+<td>只是 example 的构建期占位，不是 qlgl 语言的一部分</td>
+</tr>
+</tbody>
+</table>
+<p>所以“私有”主要是两件事：</p>
+<ol>
+<li><strong><code>refract()</code> 这个 CSS 函数</strong>；</li>
+<li><strong><code>src</code> / <code>url()</code> / <code>@font-face src</code> 的资源名语义</strong>——语法是标准的，解析规则不是 URL。</li>
+</ol>
 <blockquote>
 <p>这样新增"控件"的方式变成了<strong>写 UA CSS + 可能的 tag handler</strong>，与 Web 一致；
 不再需要 <code>QL_DEFINE_WITH_PRIVATE</code> 一套类注册。</p>
@@ -1322,6 +1467,8 @@ ui/index.js    ┘        （构建期）          build/ui_index.h
 <li class='lv3'><a href='#41'>4.1 节点模型</a></li>
 <li class='lv3'><a href='#42'>4.2 与现有对象系统的关系</a></li>
 <li class='lv3'><a href='#43'>4.3 标签与元素行为（替代控件类）</a></li>
+<li class='lv3'><a href='#44-htmlcss'>4.4 同一份 HTML/CSS 拿到浏览器里，会不会解析错？</a></li>
+<li class='lv3'><a href='#45-qlgl'>4.5 qlgl 的私有标签 / 属性到底有哪些？</a></li>
 <li><a href='#5-dom-api'>5. DOM API 与事件（不做 —— 保留此节作为&quot;我们明确没做哪些&quot;的清单）</a></li>
 <li class='lv3'><a href='#51-api'>5.1 真浏览器有、本库没有的 API（按使用频率）</a></li>
 <li class='lv3'><a href='#52-web'>5.2 事件模型（必须与 Web 一致）</a></li>

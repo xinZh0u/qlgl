@@ -25,6 +25,11 @@
 #if !defined(_WIN32)
 #  include <dirent.h>
 #  include <sys/stat.h>
+#else
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <windows.h>
 #endif
 
 #include <qlgl/qlgl.h>
@@ -245,7 +250,43 @@ static int collect_dir(Paths *out, const char *dir)
     closedir(d);
     return ok;
 }
-#endif
+#else /* _WIN32 */
+static int collect_dir(Paths *out, const char *dir)
+{
+    WCHAR wdir[PROBE_PATH_MAX];
+    WCHAR pattern[PROBE_PATH_MAX];
+    if (MultiByteToWideChar(CP_UTF8, 0, dir, -1, wdir,
+                            (int)QL_ARRAY_SIZE(wdir)) <= 0)
+        return 0;
+    if (swprintf(pattern, QL_ARRAY_SIZE(pattern), L"%ls\\*", wdir) < 0)
+        return 0;
+
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW(pattern, &fd);
+    if (h == INVALID_HANDLE_VALUE)
+        return 0;
+
+    int ok = 1;
+    do {
+        if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0)
+            continue;
+        char name[PROBE_PATH_MAX];
+        if (WideCharToMultiByte(CP_UTF8, 0, fd.cFileName, -1, name,
+                                (int)QL_ARRAY_SIZE(name), NULL, NULL) <= 0)
+            continue;
+        char child[PROBE_PATH_MAX];
+        if (snprintf(child, sizeof(child), "%s/%s", dir, name) >=
+            (int)sizeof(child))
+            continue;
+        if (!collect_path(out, child)) {
+            ok = 0;
+            break;
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return ok;
+}
+#endif /* _WIN32 */
 
 static int collect_path(Paths *out, const char *path)
 {
@@ -254,7 +295,13 @@ static int collect_path(Paths *out, const char *path)
     if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
         return collect_dir(out, path);
 #else
-    (void)out;
+    WCHAR wpath[PROBE_PATH_MAX];
+    if (MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath,
+                            (int)QL_ARRAY_SIZE(wpath)) > 0) {
+        const DWORD attr = GetFileAttributesW(wpath);
+        if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+            return collect_dir(out, path);
+    }
 #endif
     if (path_is_svg(path))
         return paths_add(out, path);

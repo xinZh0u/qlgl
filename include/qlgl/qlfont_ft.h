@@ -110,6 +110,17 @@ void ql_font_family_reset(void);
 
 #endif /* QL_FEAT_CSS_FONT_STACK */
 
+#else /* !QLGL_ENABLE_FREETYPE */
+
+/*
+ * 没有 FreeType 时 API 仍然存在（返回 0 = 没加载），这样测试/例程可以
+ * 无条件调用，不用在每个调用点写 #ifdef。真正使用矢量字体的代码仍然要
+ * 在编译期裁掉。
+ */
+int ql_font_set_default_file(const char *path, int face_index);
+/* 没有 FreeType 时没有"默认字体文件"这个概念（DirectWrite 用系统字族）。 */
+const char *ql_font_default_file(void);
+
 #endif /* QLGL_ENABLE_FREETYPE */
 
 #endif /* QLGL_FONT_FT_H */

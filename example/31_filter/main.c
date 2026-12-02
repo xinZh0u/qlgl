@@ -3,7 +3,6 @@
  * @brief   M9.3：离屏图层 —— `filter` / `mix-blend-mode` / `mask` / 真 group opacity。
  *
  *   ./build/example/example_31_filter
- *   ./build/example/example_31_filter --size 760x760 --dump filter.ppm
  *
  * 这一页演示的是"**先合成再处理**"：带滤镜的元素先画到一块临时图上，
  * 再整体模糊/调色/降透明/混合。所以
@@ -42,7 +41,7 @@ static void build_mask(void)
     }
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -76,7 +75,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

@@ -1,0 +1,15 @@
+{
+  "id": "ql.button",
+  "name": "Button",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "button",
+  "host_class": "ql-button",
+  "behavior": "ql_kit_button",
+  "c_name": "ql_kit_button",
+  "props": [
+    { "name": "label", "type": "text" },
+    { "name": "disabled", "type": "bool" }
+  ],
+  "events": ["click"]
+}

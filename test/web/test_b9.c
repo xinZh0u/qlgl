@@ -379,7 +379,9 @@ QL_TEST_BEGIN("b9")
             QL_CHECK_EQ(s->font_flags & QL_UI_FONT_ITALIC, QL_UI_FONT_ITALIC);
             QL_CHECK_EQ(s->font_flags & QL_UI_FONT_BOLD, QL_UI_FONT_BOLD);
             QL_CHECK_EQ(s->line_h, 28);
+#if QL_FEAT_CSS_FONT_STACK
             QL_CHECK_EQ(s->font_family, 1);   /* monospace */
+#endif
             ql_ui_doc_free(doc);
         }
     }

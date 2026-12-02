@@ -27,6 +27,16 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)          # 严格 -std=c11，防止误用 POSIX/编译器扩展
 
+# 编译器告警旗标：MSVC 不认 -Wall/-Wextra，第三方源码也不能带 GCC 专用选项。
+if(MSVC)
+    set(QL_WARN_FLAGS /W4 /utf-8)
+    set(QL_QUIET_FLAGS /w /utf-8)
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
+else()
+    set(QL_WARN_FLAGS -Wall -Wextra)
+    set(QL_QUIET_FLAGS -w)
+endif()
+
 # 给编辑器用的编译数据库（.vscode/c_cpp_properties.json / clangd 都读它）
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if(NOT CMAKE_BUILD_TYPE)
@@ -38,6 +48,21 @@ file(GLOB_RECURSE QLGL_SRC CONFIGURE_DEPENDS
 )
 
 add_library(qlgl STATIC ${QLGL_SRC})
+
+# GLOB 会收进所有平台的 port 文件；用 HEADER_FILE_ONLY 把不属于本平台的排除掉。
+if(WIN32)
+    set_source_files_properties(
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/port/qldisp_x11.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/port/qldisp_wayland.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/port/qlgfx_gl.c
+        PROPERTIES HEADER_FILE_ONLY TRUE)
+else()
+    set_source_files_properties(
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/port/qldisp_win32.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/text/qlfont_dwrite.c
+        PROPERTIES HEADER_FILE_ONLY TRUE)
+endif()
+
 target_include_directories(qlgl PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
@@ -47,12 +72,87 @@ if(NOT CMAKE_INSTALL_INCLUDEDIR)
     message(FATAL_ERROR "QLGL: CMAKE_INSTALL_INCLUDEDIR 为空 —— "
                         "include(GNUInstallDirs) 必须在本行之前")
 endif()
-target_compile_options(qlgl PRIVATE -Wall -Wextra)
+target_compile_options(qlgl PRIVATE ${QL_WARN_FLAGS})
 # libm 是自己用的（缓动曲线、SDF、颜色插值），不借 FreeType 的传递依赖 ——
 # 之前关掉 FreeType 之后例程集体链接失败，就是这个"顺手用别人的 -lm"
-find_library(QL_LIBM m)
-if(QL_LIBM)
-    target_link_libraries(qlgl PUBLIC ${QL_LIBM})
+if(NOT WIN32)
+    find_library(QL_LIBM m)
+    if(QL_LIBM)
+        target_link_libraries(qlgl PUBLIC ${QL_LIBM})
+    endif()
+endif()
+
+# ---- Widget manifest：构建期从 manifest.json 生成 C 表 ----
+#
+#   ql_widget_package(<target>
+#       MANIFESTS <a.json> [<b.json> ...]
+#       [SOURCES <包自己的 C 行为> ...])
+#
+# 生成的 <stem>_manifest.c/.h 放在当前 binary dir；manifest 里的 c_name
+# 决定 C 符号名，文件名只决定输出/包含名。
+find_package(Python3 COMPONENTS Interpreter QUIET)
+set(QL_WIDGET_TOOL ${CMAKE_CURRENT_SOURCE_DIR}/tools/qlwidget/qlwidget.py)
+
+function(ql_widget_package target)
+    cmake_parse_arguments(ARG "" "" "MANIFESTS;SOURCES" ${ARGN})
+    if(NOT Python3_Interpreter_FOUND)
+        message(FATAL_ERROR
+            "ql_widget_package(${target}) 需要 Python3 运行 ${QL_WIDGET_TOOL}")
+    endif()
+    if(NOT ARG_MANIFESTS)
+        message(FATAL_ERROR "ql_widget_package(${target}) 缺少 MANIFESTS")
+    endif()
+
+    set(_gen_srcs)
+    foreach(_json ${ARG_MANIFESTS})
+        get_filename_component(_abs ${_json} ABSOLUTE)
+        get_filename_component(_stem ${_abs} NAME_WE)
+        set(_h ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_manifest.h)
+        set(_c ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_manifest.c)
+        add_custom_command(
+            OUTPUT ${_h} ${_c}
+            COMMAND ${Python3_EXECUTABLE} ${QL_WIDGET_TOOL} manifest
+                    ${_abs} --out ${CMAKE_CURRENT_BINARY_DIR}
+            DEPENDS ${_abs} ${QL_WIDGET_TOOL}
+            COMMENT "生成 Widget manifest：${_stem}")
+        list(APPEND _gen_srcs ${_c})
+    endforeach()
+
+    add_library(${target} STATIC ${ARG_SOURCES} ${_gen_srcs})
+    target_include_directories(${target} PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)
+    target_link_libraries(${target} PUBLIC qlgl)
+    target_compile_options(${target} PRIVATE ${QL_WARN_FLAGS})
+endfunction()
+
+# ---- 官方 Widget Kit（第一方 Widget 包，不是 core 的一部分） ----
+option(QLGL_BUILD_WIDGETS "构建官方 Widget Kit（qlkit）" ON)
+if(QLGL_BUILD_WIDGETS)
+    ql_widget_package(qlkit
+        MANIFESTS
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/button.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/switch.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/tabs.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/input.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/select.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/formfield.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/dialog.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/toast.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/accordion.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/stepper.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/pagination.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/table.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/menu.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/slider.json
+        SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit.c
+                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_form.c
+                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_overlay.c
+                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_more.c
+                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_data.c)
+    target_include_directories(qlkit PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/widgets>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    message(STATUS "QLGL: 官方 Widget Kit（qlkit）已启用（manifest 由生成器产出）")
 endif()
 
 # 图像能力预设：full（全开）/ lean（砍 PNG 与平台后端）/ raw-only（只吃构建期 RAW）
@@ -138,6 +238,13 @@ else()
     target_compile_definitions(qlgl PUBLIC QL_FEAT_IMG_LIBJPEG=0)
 endif()
 
+# 没有 libjpeg 头时 qlimage_jpeg.c 连 #include 都过不了。
+if(NOT (QLGL_BUILD_JPEG AND QL_FEAT_IMG_PLATFORM AND JPEG_FOUND))
+    set_source_files_properties(
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/port/qlimage_jpeg.c
+        PROPERTIES HEADER_FILE_ONLY TRUE)
+endif()
+
 # ---- SVG：运行期矢量解码（默认 ThorVG；PlutoSVG 作为备选）----
 # 默认只编 ThorVG（C++）；PlutoSVG 是纯 C 备用后端，-DQLGL_BUILD_SVG=ON 才编。
 # `clip-path: path()` 复用 PlutoVG，可用 -DQLGL_BUILD_CLIP_PATH=OFF 裁掉。
@@ -176,7 +283,7 @@ option(QLGL_BUILD_CLIP_PATH "clip-path: path()（复用 PlutoVG 路径解析）"
 # PlutoVG：默认只为 clip-path 编译；开 QLGL_BUILD_SVG 时同时供备用后端使用
 if(QLGL_BUILD_SVG OR QLGL_BUILD_CLIP_PATH)
     target_sources(qlgl PRIVATE ${_ql_plutovg_sources})
-    set_source_files_properties(${_ql_plutovg_sources} PROPERTIES COMPILE_OPTIONS "-w")
+    set_source_files_properties(${_ql_plutovg_sources} PROPERTIES COMPILE_OPTIONS "${QL_QUIET_FLAGS}")
     target_compile_definitions(qlgl PRIVATE
         PLUTOVG_BUILD_STATIC=1
         PLUTOVG_DISABLE_FONT_FACE_CACHE_LOAD=1
@@ -188,7 +295,7 @@ endif()
 
 if(QLGL_BUILD_SVG)
     target_sources(qlgl PRIVATE ${_ql_plutosvg_sources})
-    set_source_files_properties(${_ql_plutosvg_sources} PROPERTIES COMPILE_OPTIONS "-w")
+    set_source_files_properties(${_ql_plutosvg_sources} PROPERTIES COMPILE_OPTIONS "${QL_QUIET_FLAGS}")
     target_compile_definitions(qlgl PRIVATE PLUTOSVG_BUILD_STATIC=1)
     target_compile_definitions(qlgl PUBLIC QL_FEAT_IMG_SVG_PLUTOSVG=1)
     message(STATUS "QLGL: SVG 备用后端 PlutoSVG 已启用")
@@ -270,12 +377,17 @@ if(QLGL_BUILD_THORVG)
     target_compile_definitions(qlgl PRIVATE TVG_STATIC=1)
     target_compile_definitions(qlgl PUBLIC QL_FEAT_IMG_SVG_THORVG=1)
     # 第三方 C++ 代码：不刷我们的告警；ThorVG 本身支持关异常/RTTI
+    if(MSVC)
+        set(_ql_tvg_cxx_opts /w /utf-8)
+    else()
+        set(_ql_tvg_cxx_opts "-w;-fno-exceptions;-fno-rtti")
+    endif()
     set_source_files_properties(${_ql_tvg_sources}
         ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/qlimage_svg_thorvg.cpp
         PROPERTIES
         CXX_STANDARD 14
         CXX_STANDARD_REQUIRED ON
-        COMPILE_OPTIONS "-w;-fno-exceptions;-fno-rtti")
+        COMPILE_OPTIONS "${_ql_tvg_cxx_opts}")
     target_link_libraries(qlgl PRIVATE Threads::Threads)
     # C 消费方（cc 链接静态库）不会自动带 C++ 运行时；显式挂到接口上。
     if(NOT MSVC)
@@ -308,7 +420,7 @@ endif()
 if(QLGL_BUILD_QLSVG)
     add_executable(qlsvg ${CMAKE_CURRENT_SOURCE_DIR}/tools/qlsvg/qlsvg.c
                          ${_ql_svg_sources})
-    set_source_files_properties(${_ql_svg_sources} PROPERTIES COMPILE_OPTIONS "-w")
+    set_source_files_properties(${_ql_svg_sources} PROPERTIES COMPILE_OPTIONS "${QL_QUIET_FLAGS}")
     target_include_directories(qlsvg PRIVATE
         ${_ql_third}/plutovg/include
         ${_ql_third}/plutovg/source
@@ -531,6 +643,7 @@ endif()
 option(QLGL_BUILD_WAYLAND "构建 Linux Wayland 窗口后端" ON)
 option(QLGL_BUILD_GL "构建 OpenGL ES 3.0 / EGL GPU 后端" ON)
 
+set(_ql_wayland_backend_enabled OFF)
 if(QLGL_BUILD_GL AND UNIX AND NOT APPLE)
     find_package(PkgConfig QUIET)
     if(PkgConfig_FOUND)
@@ -572,6 +685,7 @@ if(QLGL_BUILD_WAYLAND AND UNIX AND NOT APPLE)
             COMMENT "生成 xdg-shell 协议代码")
         target_sources(qlgl PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/port/qldisp_wayland.c
                                     ${QL_WL_SRC})
+        set(_ql_wayland_backend_enabled ON)
         target_include_directories(qlgl PUBLIC $<BUILD_INTERFACE:${QL_WL_GEN_DIR}>)
         target_compile_definitions(qlgl PUBLIC QLGL_ENABLE_WAYLAND=1)
         target_link_libraries(qlgl PUBLIC PkgConfig::WAYLAND_CLIENT)
@@ -583,6 +697,13 @@ if(QLGL_BUILD_WAYLAND AND UNIX AND NOT APPLE)
     else()
         message(STATUS "QLGL: 未找到 wayland-client / wayland-scanner，跳过 Wayland 后端")
     endif()
+endif()
+if(NOT _ql_wayland_backend_enabled)
+    # GLOB_RECURSE 已先把该文件加入 qlgl；Wayland 关闭或依赖缺失时排除它，
+    # 否则文件末尾的平台函数会在没有 Wayland 类型/头文件时继续编译。
+    set_source_files_properties(
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/port/qldisp_wayland.c
+        PROPERTIES HEADER_FILE_ONLY TRUE)
 endif()
 option(QLGL_BUILD_X11 "构建 Linux X11 窗口后端" ON)
 
@@ -611,11 +732,50 @@ if(QLGL_BUILD_X11 AND UNIX AND NOT APPLE)
     endif()
 endif()
 
+option(QLGL_BUILD_WIN32 "构建 Windows Win32 窗口后端（GDI）" ON)
+if(WIN32 AND QLGL_BUILD_WIN32)
+    target_sources(qlgl PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/port/qldisp_win32.c)
+    target_compile_definitions(qlgl PUBLIC QLGL_ENABLE_WIN32=1)
+    target_link_libraries(qlgl PUBLIC user32 gdi32 imm32)
+    message(STATUS "QLGL: Win32 窗口后端已启用（GDI / DIB）")
+endif()
+
+option(QLGL_BUILD_DWRITE "构建 Windows DirectWrite 字体后端（系统字体）" ON)
+if(WIN32 AND QLGL_BUILD_DWRITE)
+    target_sources(qlgl PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/text/qlfont_dwrite.c)
+    target_compile_definitions(qlgl PUBLIC QLGL_ENABLE_DWRITE=1)
+    target_link_libraries(qlgl PUBLIC dwrite ole32)
+    message(STATUS "QLGL: DirectWrite 字体后端已启用（Windows 系统字体）")
+endif()
+
 if(QLGL_BUILD_TESTS)
     enable_testing()
+
+    # 模板型包（没有 C 行为）也走一遍生成 + 编译，避免只测 check 不测生成物
+    if(QLGL_BUILD_WIDGETS)
+        ql_widget_package(qlx_demo_badge
+            MANIFESTS ${CMAKE_CURRENT_SOURCE_DIR}/test/widget/manifests/valid.json)
+    endif()
+
+    # manifest 生成器：合法样例 + 各类“明确失败”样例
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME test_widget_manifest_ok
+                 COMMAND ${Python3_EXECUTABLE} ${QL_WIDGET_TOOL} check
+                         ${CMAKE_CURRENT_SOURCE_DIR}/test/widget/manifests/valid.json)
+        foreach(_bad bad_type bad_abi bad_unknown_key bad_duplicate_event)
+            add_test(NAME test_widget_manifest_${_bad}
+                     COMMAND ${Python3_EXECUTABLE} ${QL_WIDGET_TOOL} check
+                             ${CMAKE_CURRENT_SOURCE_DIR}/test/widget/manifests/${_bad}.json)
+            set_tests_properties(test_widget_manifest_${_bad}
+                                 PROPERTIES WILL_FAIL TRUE)
+        endforeach()
+    endif()
     file(GLOB QLGL_TEST_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/test/*/*.c)
     foreach(test_src ${QLGL_TEST_SRC})
         get_filename_component(test_name ${test_src} NAME_WE)
+        if(test_name STREQUAL "test_win32" AND NOT WIN32)
+            continue()
+        endif()
         # test/mcu 是裸机基准（arm-none-eabi + QEMU），不走主机的测试构建；
         # 它有自己的入口 test/mcu/build.sh。
         if(test_src MATCHES "/test/mcu/")
@@ -673,7 +833,7 @@ if(QLGL_BUILD_TESTS)
         endif()
         # 对拍语料目录：放在分支外面，因为它们不需要生成好的 doc
         if(test_name STREQUAL "test_png_assets" OR test_name STREQUAL "test_png_fuzz"
-           OR test_name STREQUAL "test_image_backend")
+           OR test_name STREQUAL "test_image" OR test_name STREQUAL "test_image_backend")
             target_compile_definitions(${test_name} PRIVATE
                 QL_PNG_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/assets/png")
         endif()
@@ -686,7 +846,10 @@ if(QLGL_BUILD_TESTS)
                 QL_SVG_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/assets/svg")
         endif()
         target_link_libraries(${test_name} PRIVATE qlgl)
-        target_compile_options(${test_name} PRIVATE -Wall -Wextra)
+        if(test_name STREQUAL "test_kit" AND TARGET qlkit)
+            target_link_libraries(${test_name} PRIVATE qlkit)
+        endif()
+        target_compile_options(${test_name} PRIVATE ${QL_WARN_FLAGS})
         # 窗口示例会进入事件循环，不能当单元测试跑
         if(NOT test_name MATCHES "^example_")
             add_test(NAME ${test_name} COMMAND ${test_name})
@@ -861,6 +1024,7 @@ write_basic_package_version_file(
 # 消费方的 CMake **必须**先把它们找出来，否则 include(qlglTargets.cmake) 会报
 # "target was not found"。所以 config 文件里按"这份构建到底链了谁"补上依赖。
 set(QLGL_CONFIG_DEPS "include(CMakeFindDependencyMacro)\n")
+string(APPEND QLGL_CONFIG_DEPS "find_dependency(Threads)\n")
 if(QLGL_ENABLE_GL_FLAG OR WAYLAND_CLIENT_FOUND)
     string(APPEND QLGL_CONFIG_DEPS "find_dependency(PkgConfig)\n")
 endif()
@@ -882,7 +1046,6 @@ if(QLGL_FREETYPE_ENABLED)
     string(APPEND QLGL_CONFIG_DEPS "find_dependency(Freetype)\n")
 endif()
 if(QLGL_MEDIA_ENABLED)
-    string(APPEND QLGL_CONFIG_DEPS "find_dependency(Threads)\n")
     string(APPEND QLGL_CONFIG_DEPS
         "pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswresample libswscale)\n")
 endif()
@@ -900,7 +1063,17 @@ install(FILES
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/qlgl)
 
 # pkg-config：链接依赖要跟着"这份构建到底链了谁"走
-set(QL_PC_LIBS "-lm")
+if(WIN32)
+    set(QL_PC_LIBS "")
+else()
+    set(QL_PC_LIBS "-lm")
+endif()
+if(WIN32 AND QLGL_BUILD_WIN32)
+    set(QL_PC_LIBS "${QL_PC_LIBS} -luser32 -lgdi32 -limm32")
+endif()
+if(WIN32 AND QLGL_BUILD_DWRITE)
+    set(QL_PC_LIBS "${QL_PC_LIBS} -ldwrite -lole32")
+endif()
 if(QLGL_BUILD_THORVG AND NOT MSVC)
     if(APPLE)
         set(QL_PC_LIBS "${QL_PC_LIBS} -lc++")

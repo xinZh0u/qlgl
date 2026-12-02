@@ -4,7 +4,6 @@
  *
  * 编译运行：
  *   cmake -S . -B build && cmake --build build -j
- *   ./build/example/example_01_window --dump /tmp/01.ppm
  *
  * 目录里的两个文件就是界面本身：
  *   index.html   结构（一行 div 加一段文字）
@@ -22,7 +21,7 @@
 
 #include <qlgl/qlgl.h>
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -49,7 +48,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
 
     /* ④ 收尾：先释放运行期树，再释放 doc（doc 是独立的所有权） */

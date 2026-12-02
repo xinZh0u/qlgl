@@ -1,0 +1,16 @@
+{
+  "id": "ql.slider",
+  "name": "Slider",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "slider",
+  "host_class": "ql-slider",
+  "behavior": "ql_kit_slider",
+  "c_name": "ql_kit_slider",
+  "props": [
+    { "name": "value", "type": "int" },
+    { "name": "min", "type": "int" },
+    { "name": "max", "type": "int" }
+  ],
+  "events": ["change"]
+}

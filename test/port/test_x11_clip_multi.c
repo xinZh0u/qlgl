@@ -15,6 +15,7 @@
 #if defined(QLGL_ENABLE_X11) && QLGL_ENABLE_X11
 
 #include <X11/Xlib.h>
+#include <poll.h>
 
 /* 内部头（不安装）：测的就是"每窗口一份状态"这个约定 */
 #include "../../src/port/qlclipboard_x11.h"
@@ -40,6 +41,17 @@ static int wait_text(Display *req_dpy, QLClipX11 *req, Display *own_dpy,
         XFlush(own_dpy);
         if (ql_x11_clip_get_text(req, buf, cap))
             return 1;
+
+        /*
+         * Selection replies are asynchronous. A tight XPending loop can exhaust
+         * all retries before the X server has processed the request, especially
+         * when the CTest suite is running many GL tests in parallel.
+         */
+        struct pollfd fds[2] = {
+            { .fd = ConnectionNumber(own_dpy), .events = POLLIN },
+            { .fd = ConnectionNumber(req_dpy), .events = POLLIN },
+        };
+        (void)poll(fds, 2, 10);
     }
     return 0;
 }

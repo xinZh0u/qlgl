@@ -150,6 +150,12 @@ static int hb_load(void)
     void *lib = ql_dlopen("libharfbuzz.so.0");
     if (lib == NULL)
         lib = ql_dlopen("libharfbuzz.so");
+#if defined(_WIN32)
+    if (lib == NULL)
+        lib = ql_dlopen("harfbuzz.dll");
+    if (lib == NULL)
+        lib = ql_dlopen("libharfbuzz-0.dll");
+#endif
     if (lib == NULL) {
         QL_LOGI("text-shape: harfbuzz not found, using built-in shaper");
         s_hb_state = -1;

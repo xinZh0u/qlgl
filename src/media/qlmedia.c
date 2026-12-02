@@ -60,7 +60,14 @@ QLMedia *ql_media_open(const char *src) { (void)src; return NULL; }
 void ql_media_close(QLMedia *m) { (void)m; }
 QLErr ql_media_play(QLMedia *m) { (void)m; return QL_ERR_UNSUPPORTED; }
 QLErr ql_media_pause(QLMedia *m) { (void)m; return QL_ERR_UNSUPPORTED; }
+QLErr ql_media_toggle_pause(QLMedia *m) { (void)m; return QL_ERR_UNSUPPORTED; }
 QLErr ql_media_seek(QLMedia *m, int64_t ms) { (void)m; (void)ms; return QL_ERR_UNSUPPORTED; }
+int ql_media_progress(const QLMedia *m) { (void)m; return 0; }
+QLErr ql_media_seek_progress(QLMedia *m, int permille)
+{
+    (void)m; (void)permille;
+    return QL_ERR_UNSUPPORTED;
+}
 QLErr ql_media_set_volume(QLMedia *m, int percent)
 {
     (void)m; (void)percent;
@@ -73,6 +80,9 @@ int64_t ql_media_position_ms(const QLMedia *m) { (void)m; return 0; }
 QLMediaState ql_media_state(const QLMedia *m) { (void)m; return QL_MEDIA_ERROR; }
 int ql_media_has_audio(const QLMedia *m) { (void)m; return 0; }
 int ql_media_has_video(const QLMedia *m) { (void)m; return 0; }
+int ql_media_volume(const QLMedia *m) { (void)m; return 0; }
+int ql_media_muted(const QLMedia *m) { (void)m; return 0; }
+int ql_media_loop(const QLMedia *m) { (void)m; return 0; }
 uint32_t ql_media_underruns(const QLMedia *m) { (void)m; return 0; }
 const char *ql_media_error(const QLMedia *m)
 {
@@ -97,6 +107,11 @@ const QLMediaBackend *ql_media_backend_default(void) { return NULL; }
 __attribute__((weak))
 #endif
 const QLAudioSink *ql_audio_sink_default(void) { return NULL; }
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((weak))
+#endif
+const QLAudioSink *ql_audio_sink_platform(void) { return NULL; }
+const QLAudioSink *ql_audio_sink_null(void) { return NULL; }
 
 #else /* QL_FEAT_MEDIA */
 
@@ -120,9 +135,23 @@ const QLMediaBackend *ql_media_backend_default(void)
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((weak))
 #endif
+const QLAudioSink *ql_audio_sink_platform(void)
+{
+    return NULL;   /* Android/iOS/板级可以定义强符号覆盖 */
+}
+
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((weak))
+#endif
 const QLAudioSink *ql_audio_sink_default(void)
 {
-    return ql_audio_sink_alsa();
+    const QLAudioSink *sink = ql_audio_sink_platform();
+    if (sink != NULL)
+        return sink;
+    sink = ql_audio_sink_alsa();
+    if (sink != NULL)
+        return sink;
+    return ql_audio_sink_null();
 }
 
 static const QLMediaBackend *s_backend_override;
@@ -210,6 +239,11 @@ static const QLAudioSink s_null_sink = {
     .flush = null_flush,
     .underruns = null_underruns,
 };
+
+const QLAudioSink *ql_audio_sink_null(void)
+{
+    return &s_null_sink;
+}
 
 /* ------------------------------ 结构 ------------------------------ */
 
@@ -635,6 +669,77 @@ int ql_media_has_audio(const QLMedia *m) { return (m != NULL) ? m->has_audio : 0
 int ql_media_has_video(const QLMedia *m) { return (m != NULL) ? m->has_video : 0; }
 uint32_t ql_media_underruns(const QLMedia *m) { return (m != NULL) ? m->underruns : 0; }
 const char *ql_media_error(const QLMedia *m) { return (m != NULL) ? m->err : ""; }
+
+int ql_media_volume(const QLMedia *cm)
+{
+    if (cm == NULL) return 0;
+    QLMedia *m = (QLMedia *)cm;
+    pthread_mutex_lock(&m->mu);
+    const int v = m->volume;
+    pthread_mutex_unlock(&m->mu);
+    return v;
+}
+
+int ql_media_muted(const QLMedia *cm)
+{
+    if (cm == NULL) return 0;
+    QLMedia *m = (QLMedia *)cm;
+    pthread_mutex_lock(&m->mu);
+    const int v = m->muted;
+    pthread_mutex_unlock(&m->mu);
+    return v;
+}
+
+int ql_media_loop(const QLMedia *cm)
+{
+    if (cm == NULL) return 0;
+    QLMedia *m = (QLMedia *)cm;
+    pthread_mutex_lock(&m->mu);
+    const int v = m->loop;
+    pthread_mutex_unlock(&m->mu);
+    return v;
+}
+
+int ql_media_progress(const QLMedia *m)
+{
+    if (m == NULL)
+        return 0;
+    const int64_t dur = ql_media_duration_ms(m);
+    if (dur <= 0)
+        return 0;
+    int64_t pos = ql_media_position_ms(m);
+    if (pos < 0) pos = 0;
+    if (pos > dur) pos = dur;
+    return (int)((pos * 1000 + dur / 2) / dur);
+}
+
+QLErr ql_media_seek_progress(QLMedia *m, int permille)
+{
+    if (m == NULL)
+        return QL_ERR_INVAL;
+    if (permille < 0) permille = 0;
+    if (permille > 1000) permille = 1000;
+    const int64_t dur = ql_media_duration_ms(m);
+    if (dur <= 0)
+        return QL_ERR_INVAL;
+    return ql_media_seek(m, (int64_t)((dur * permille + 500) / 1000));
+}
+
+QLErr ql_media_toggle_pause(QLMedia *m)
+{
+    if (m == NULL)
+        return QL_ERR_INVAL;
+    switch (ql_media_state(m)) {
+    case QL_MEDIA_PLAYING:
+        return ql_media_pause(m);
+    case QL_MEDIA_READY:
+    case QL_MEDIA_PAUSED:
+    case QL_MEDIA_ENDED:
+        return ql_media_play(m);
+    default:
+        return QL_ERR_UNSUPPORTED;
+    }
+}
 
 /* ------------------------------ 工作线程 ------------------------------ */
 

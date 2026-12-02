@@ -3,8 +3,6 @@
  * @brief   `calc()` / `min()` / `max()` / `clamp()`：布局期才求值的算术。
  *
  *   ./build/example/example_23_calc                       # 打开窗口，拖边缘缩放
- *   ./build/example/example_23_calc --size 760x420 --dump wide.ppm
- *   ./build/example/example_23_calc --size 420x460 --dump narrow.ppm
  *
  * 为什么不能像别的长度那样在构建期算成一个数：表达式里有 `%` / `vw` / `vh`，
  * 它们的基准（父内容盒、视口）只有布局时才知道。所以构建期把公式编译成一段
@@ -19,7 +17,7 @@
 #define W 760
 #define H 420
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -40,7 +38,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

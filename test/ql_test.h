@@ -14,6 +14,19 @@
 static int ql_test_checks;
 static int ql_test_failures;
 
+#if defined(QLGL_ENABLE_DWRITE)
+/* Windows：默认字体是 DirectWrite，测试统一关掉，改用确定性的内置位图字体。 */
+#define QL_TEST_FONT_SETUP()                                                 \
+    do {                                                                     \
+        ql_font_set_default_factory(NULL);                                    \
+        ql_font_set_mono_factory(NULL);                                       \
+    } while (0)
+#elif defined(QLGL_ENABLE_FREETYPE) && QLGL_ENABLE_FREETYPE
+#define QL_TEST_FONT_SETUP() ql_font_set_default_file(NULL, -1)
+#else
+#define QL_TEST_FONT_SETUP() ((void)0)
+#endif
+
 #define QL_TEST_BEGIN(name)                                                  \
     int main(void)                                                           \
     {                                                                        \
@@ -25,11 +38,14 @@ static int ql_test_failures;
             return 1;                                                        \
         }                                                                    \
         /* 测试固定用内置位图字体：桌面构建的 qlgl_init() 会自动找系统字体，    \
-         * 文本度量会依赖机器上装了什么字体，也会在退出前留一份字体缓存。 */  \
-        ql_font_set_default_file(NULL, -1);
+         * 文本度量会依赖机器上装了什么字体，也会在退出前留一份字体缓存。      \
+         * 没有 FreeType 的构建（如 Windows 最小档）没有这个 API，跳过即可。 */ \
+        QL_TEST_FONT_SETUP();
 
 #define QL_TEST_END()                                                        \
         {                                                                    \
+            /* 默认字体缓存归 qlgl_shutdown 释放；内存断言在它之前，主动清一次 */ \
+            ql_font_reset_defaults();                                        \
             QLMemStats stats;                                                \
             ql_mem_stats(&stats);                                            \
             QL_CHECK_EQ(stats.bytes_live, 0);                                \
@@ -79,8 +95,13 @@ static int ql_test_failures;
  */
 static inline int ql_test_gl_required(void)
 {
+#if !defined(QLGL_ENABLE_GL)
+    /* 这份构建根本没编 GL 后端（例如 Windows W1）：SKIP 是预期，不是回归。 */
+    return 0;
+#else
     const char *v = getenv("QLGL_SKIP_GL");
     return !(v != NULL && v[0] != '\0' && v[0] != '0');
+#endif
 }
 
 #define QL_TEST_GL_SKIP(what)                                                \

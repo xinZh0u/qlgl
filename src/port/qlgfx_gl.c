@@ -42,6 +42,7 @@
 #include <unistd.h>
 
 #define QL_GL_MAX_VERTS     65536
+#define QL_GL_INITIAL_VERTS 4096     /* 初始顶点池：小界面够用，满了再翻倍 */
 #define QL_GL_ATLAS_SIZE    1024     /* 1 MB R8：够放几百个 CJK 字形 */
 #define QL_GL_UV_SLOTS      2048     /* (字体, 字形) → UV 哈希表容量，2 的幂 */
 
@@ -961,10 +962,30 @@ static int ensure_glyph_uv(QLGfxGL *g, const QLFont *font, const QLGlyph *glyph,
 
 /* ------------------------------ 顶点发射 ------------------------------ */
 
+/* 顶点池按需翻倍：hello 这类小界面只占几百 KB，大场景再涨到硬上限 */
+static int vert_grow(QLGfxGL *g)
+{
+    if (g->vert_capacity >= QL_GL_MAX_VERTS)
+        return 0;
+
+    uint32_t cap = g->vert_capacity * 2u;
+    if (cap > QL_GL_MAX_VERTS)
+        cap = QL_GL_MAX_VERTS;
+
+    QLGLVertex *nv = (QLGLVertex *)ql_mem_realloc(
+        g->verts, (size_t)cap * sizeof(QLGLVertex));
+    if (nv == NULL)
+        return 0;
+
+    g->verts = nv;
+    g->vert_capacity = cap;
+    return 1;
+}
+
 static void emit_vertex(QLGfxGL *g, const QLGLVertex *v)
 {
-    if (g->vert_count >= g->vert_capacity)
-        return;      /* 溢出就丢：宁可少画不可崩 */
+    if (g->vert_count >= g->vert_capacity && !vert_grow(g))
+        return;      /* 到硬上限或分配失败就丢：宁可少画不可崩 */
 
     /*
      * 圆遮罩在**唯一出口**统一填：所有 emit_* 都从这里进，
@@ -1412,7 +1433,8 @@ static void gl_fill_round_rect_gradient(QLDraw2D *self, QLRect rect, ql_coord_t 
                                         ql_color_t from, ql_color_t to, uint8_t dir,
                                         uint8_t a1, uint8_t a2)
 {
-    emit_quad_gradient((QLGfxGL *)self->user, rect, radius, from, to, dir, a1, a2);
+    QLGfxGL *g = (QLGfxGL *)self->user;
+    emit_quad_gradient(g, gsx(g, rect), gsl(g, radius), from, to, dir, a1, a2);
 }
 
 static void emit_inset_shadow(QLGfxGL *g, QLRect inner, ql_coord_t radius,
@@ -1457,9 +1479,10 @@ static void gl_fill_round_rect_gradient4(QLDraw2D *self, QLRect rect,
 {
     QLGfxGL *g = (QLGfxGL *)self->user;
     for (int i = 0; i < 4; i++)
-        g->cur_r4[i] = r4[i];
+        g->cur_r4[i] = gsl(g, r4[i]);
     g->use_r4 = 1;
-    emit_quad_gradient(g, rect, ql_ui_radius_max4(r4), from, to, dir, a1, a2);
+    emit_quad_gradient(g, gsx(g, rect), gsl(g, ql_ui_radius_max4(r4)),
+                       from, to, dir, a1, a2);
     g->use_r4 = 0;
 }
 
@@ -2311,7 +2334,11 @@ static void gl_draw_text(QLDraw2D *self, const QLFont *font, const char *text, i
         (ql_coord_t)((int64_t)dscale(g) * elem_len_fx_gl(g) / QL_SCALE_ONE);
     const int uniform_pos = (g->draw.elem_x_fx > 0 &&
                              g->draw.elem_x_fx == g->draw.elem_y_fx);
-    const QLFont *scaled = ql_draw2d_device_font(font, font_fx);
+    /*
+     * 非等比缩放走几何变换，不会使用 `scaled`。避免无用的默认字体缓存查询
+     * 淘汰当前 `font`；后面的 glyph layout 仍需要原字体。
+     */
+    const QLFont *scaled = uniform_pos ? ql_draw2d_device_font(font, font_fx) : font;
     const int crisp = uniform_pos && scaled != font;
     const QLFont *dev = crisp ? scaled : font;
     g->draw.text_geo = (!crisp && (g->draw.elem_x_fx != QL_SCALE_ONE ||
@@ -3235,8 +3262,8 @@ QLGfxGL *ql_gfx_gl_create(const char *title, ql_coord_t width, ql_coord_t height
     g->draw.mask_ry = -1;
     g->draw.elem_x_fx = QL_SCALE_ONE;
     g->draw.elem_y_fx = QL_SCALE_ONE;
-    g->vert_capacity = QL_GL_MAX_VERTS;
-    g->verts = (QLGLVertex *)ql_mem_calloc(QL_GL_MAX_VERTS, sizeof(QLGLVertex));
+    g->vert_capacity = QL_GL_INITIAL_VERTS;
+    g->verts = (QLGLVertex *)ql_mem_calloc(QL_GL_INITIAL_VERTS, sizeof(QLGLVertex));
     g->uv = (QLGLUVEntry *)ql_mem_calloc(QL_GL_UV_SLOTS, sizeof(QLGLUVEntry));
     if (g->verts == NULL || g->uv == NULL) {
         ql_mem_free(g->verts);

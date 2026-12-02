@@ -1,0 +1,54 @@
+#root {
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background-color: #FFFFFF;
+  color: #1F2328;
+  font-size: 12px;
+}
+
+.name {
+  font-size: 14px;
+  color: #0969DA;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+video {
+  flex: 1 1 0px;
+  width: 100%;
+  height: auto;
+  background-color: #000000;
+  margin-bottom: 8px;
+}
+
+.time {
+  color: #57606A;
+  margin-bottom: 4px;
+}
+
+progress {
+  width: 100%;
+  height: 12px;
+  margin-bottom: 8px;
+}
+
+.row {
+  display: flex;
+}
+
+button {
+  padding: 6px 14px;
+  border-radius: 6px;
+  background-color: #0969DA;
+  color: #FFFFFF;
+  border: 1px solid #0969DA;
+}
+
+button:hover {
+  background-color: #1F7FE8;
+}

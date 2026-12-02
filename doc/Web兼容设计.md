@@ -21,6 +21,9 @@
 
 > **给定一份 HTML/CSS 子集页面，QLGL 的渲染结果与 Chromium 的差异在既定阈值内；
 > 超出子集的部分在构建期报错并给出替代写法。**
+>
+> **如果为了“让浏览器原样跑”去补 DOM/CSSOM/JS，那就不是 qlgl 了，
+> 而是“自己写浏览器”。**
 
 覆盖率现状按真实语料实测（23 份 CSS / 5391 条声明）：**属性名级 38%、声明级 73.6%**，
 细节与批次见 [CSS3 覆盖与裁剪](./手册/ui/CSS3覆盖与裁剪.md)。
@@ -186,6 +189,65 @@ typedef struct QLNode {
 
 全量 114 个元素的现状（哪些已支持、哪些靠哪个能力包、MCU 怎么裁）见
 [HTML5 标签覆盖与裁剪](./手册/ui/HTML5标签覆盖与裁剪.md)。
+
+### 4.4 同一份 HTML/CSS 拿到浏览器里，会不会解析错？
+
+**不会因为“qlgl 没有 DOM”而解析错。** 浏览器解析的是 HTML 文本，
+它有自己的 DOM；qlgl 有没有 DOM 与浏览器无关。
+
+但“能解析”不等于“表现一样”：
+
+| 情况 | 浏览器行为 | qlgl 行为 |
+|---|---|---|
+| 标准标签/属性 | 正常解析 | 子集内正常解析 |
+| qlgl 扩展的 CSS 函数（如 `refract()`） | 整条声明可能被忽略 | 正常支持 |
+| qlgl 构建期替换（如 `__PHOTO_H__`、匿名 span） | 原样文本，不替换 | 构建期展开 |
+| qlgl 不支持的标签/属性 | 浏览器可能照常解析 | 构建期报错/降级 |
+| 超出 qlgl CSS 子集的写法 | 浏览器可能支持 | 构建期报错 |
+
+所以：
+
+- **qlgl 不生成 HTML 给浏览器，也不修改浏览器 DOM**；HTML/CSS 是构建期输入，
+  产物是 `.qlui` / C 表；
+- 同一份文件在浏览器里通常“不会解析失败”，但可能因为 qlgl 扩展或子集差异
+  **长得不一样**；
+- 真要“同一份 HTML/CSS 在 Web 和 qlgl 都跑”，只能使用**共同子集**，
+  不用 qlgl 扩展，并在两端都做回归；
+- 为了这层兼容去补 DOM/CSSOM/JS，那就不是 qlgl 了，而是“自己写浏览器”。
+
+### 4.5 qlgl 的私有标签 / 属性到底有哪些？
+
+结论：**私有标签 0 个，私有属性 0 个。**
+
+HTML 标签全部来自标准 HTML 子集（见 `k_tags[]` / 《HTML5 标签覆盖与裁剪》）；
+没有 `<ql-*>`、`<widget-*>` 这种私有标签。未知标签在非 lenient 模式下直接报错，
+不会偷偷变成 qlgl 私有元素。
+
+真正属于 qlgl 私有的只有 **CSS 函数**：
+
+| 项 | 是否私有 | 说明 |
+|---|---|---|
+| `backdrop-filter: refract(<N>px)` | ✅ **qlgl 扩展** | 标准 CSS 没有 `refract()`；浏览器会忽略整条声明 |
+| `blur()` / `saturate()` | ❌ 标准 | 只是 qlgl 的 `backdrop-filter` 只实现了这几个 |
+| `scrollbar-width` / `scrollbar-color` | ❌ 标准/草案 | 不是 qlgl 私有 |
+| `border-image` / `object-fit` / `clip-path` | ❌ 标准 | qlgl 做的是子集 |
+
+下面这些**不是私有语法，但语义和浏览器不同**：
+
+| 写法 | 浏览器 | qlgl |
+|---|---|---|
+| `<img src="photo">` | 相对 URL，可能 404 | `photo` 是资源名，由 `ql_ui_register_image_file()` 填像素 |
+| `background-image: url(photo)` | 相对 URL | 同上，按资源名查表 |
+| `@font-face { src: url(MyFont) }` | 相对 URL | 字体注册表里的名字/路径 |
+| `<a href="...">` / `<area href="...">` | 浏览器导航 | 只把 href 交给应用回调，不内置跳转 |
+| `data-*` / `aria-*` | 标准属性，框架/无障碍会读 | 解析期静默忽略 |
+| `--x` / `var(--x)` | 运行期 CSS 变量 | 构建期替换（不是运行期可变量） |
+| `__PHOTO_H__` | 普通文本 | 只是 example 的构建期占位，不是 qlgl 语言的一部分 |
+
+所以“私有”主要是两件事：
+
+1. **`refract()` 这个 CSS 函数**；
+2. **`src` / `url()` / `@font-face src` 的资源名语义**——语法是标准的，解析规则不是 URL。
 
 > 这样新增"控件"的方式变成了**写 UA CSS + 可能的 tag handler**，与 Web 一致；
 > 不再需要 `QL_DEFINE_WITH_PRIVATE` 一套类注册。

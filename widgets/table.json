@@ -1,0 +1,14 @@
+{
+  "id": "ql.table",
+  "name": "Table",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "table",
+  "host_class": "ql-table",
+  "behavior": "ql_kit_table",
+  "c_name": "ql_kit_table",
+  "props": [
+    { "name": "selected", "type": "int" }
+  ],
+  "events": ["change", "activate"]
+}

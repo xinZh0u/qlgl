@@ -1,0 +1,16 @@
+{
+  "id": "ql.stepper",
+  "name": "Stepper",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "stepper",
+  "host_class": "ql-stepper",
+  "behavior": "ql_kit_stepper",
+  "c_name": "ql_kit_stepper",
+  "props": [
+    { "name": "value", "type": "int" },
+    { "name": "min", "type": "int" },
+    { "name": "max", "type": "int" }
+  ],
+  "events": ["change"]
+}

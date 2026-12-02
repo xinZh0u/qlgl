@@ -3,7 +3,6 @@
  * @brief   HTML 标签与 UA 默认样式。
  *
  *   ./build/example/example_08_tags                    # 打开窗口
- *   ./build/example/example_08_tags --dump /tmp/t.ppm  # 截图模式
  *
  * 标签只影响三件事：UA 默认样式、`tag` 选择器、调试名。布局和绘制只看编译出来的
  * QLUIStyle。这个例程就是把这句话演示一遍：
@@ -24,7 +23,7 @@
 #define W 260
 #define H 500
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -59,7 +58,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

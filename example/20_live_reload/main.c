@@ -3,7 +3,6 @@
  * @brief   热重载：改 index.html / style.css，窗口自己更新（应用不重新编译）。
  *
  *   ./build/example/example_20_live_reload
- *   ./build/example/example_20_live_reload --dump /tmp/x.ppm   # CI：出一帧
  *
  * 原理只有一句：**界面是可以在运行期编译的**（`ql_ui_load_html()`）。
  * 所以"热重载"不是额外功能，而是"重新读一次文件、重新建一次树"：
@@ -131,13 +130,8 @@ static int on_frame(QLUIRoot *ui, QLWindow *win, void *user)
     return 1;                         /* 整屏重画 */
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
-    const char *dump = NULL;
-    for (int i = 1; i < argc; i++)
-        if (strcmp(argv[i], "--dump") == 0 && i + 1 < argc)
-            dump = argv[++i];
-
     if (qlgl_init() != QL_OK)
         return 1;
 
@@ -147,25 +141,14 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    if (dump != NULL) {
-        const int ok = ql_ui_dump_ppm(cur.ui, W, H, dump);
-        printf(ok ? "已写出 %s\n" : "写出 %s 失败\n", dump);
-        ql_ui_free(cur.ui);
-        ql_ui_doc_free(cur.doc);
-        qlgl_shutdown();
-        return ok ? 0 : 1;
-    }
-
     QLWindow *win = ql_window_create("QLGL · 20 live reload（改 CSS 试试）", W, H,
                                      QL_WINDOW_GL);
     if (win == NULL) {
-        printf("（没有可用窗口，改为离屏渲染一帧）\n");
-        if (ql_ui_dump_ppm(cur.ui, W, H, "live_reload.ppm"))
-            printf("已写出 live_reload.ppm\n");
+        printf("建窗口失败（需要 EGL + GLES3 + X11/Wayland）\n");
         ql_ui_free(cur.ui);
         ql_ui_doc_free(cur.doc);
         qlgl_shutdown();
-        return 0;
+        return 1;
     }
 
     ql_window_set_frame_cb(win, on_frame, &cur);

@@ -38,7 +38,7 @@ static const QLUIStyle ui_app_styles[] = {
       .clip_kind = 0, .clip_r = 0, .opacity = 255,
       .margin_unit = 0x0000, .padding_unit = 0x0000,
       .aspect_w = 0, .aspect_h = 0,
-      .letter_spacing = 0, .word_spacing = 0, .tab_size = 0, .text_indent = 0, .text_transform = 0, .text_overflow = 0, .word_break = 0,
+      .letter_spacing = 0, .word_spacing = 0, .tab_size = 0, .text_indent = 0, .text_transform = 1, .text_overflow = 1, .word_break = 1,
       .deco_style = 0x00, .deco_thickness = 0, .deco_offset = 0, .deco_alpha = 0, .deco_color = 0x000000,
       .tf_x = 0, .tf_y = 0, .sc_x = 1000, .sc_y = 1000,
       .visibility = 0, .pointer_events = 0,

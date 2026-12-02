@@ -3,8 +3,6 @@
  * @brief   `@media` 断点：同一份 HTML，窗口变窄就换布局。
  *
  *   ./build/example/example_22_media                  # 打开窗口，拖边缘缩放
- *   ./build/example/example_22_media --size 800x400 --dump wide.ppm
- *   ./build/example/example_22_media --size 420x600 --dump narrow.ppm
  *
  * 运行期**不解析任何条件**：构建期已经把宽度轴切成区间，每个区间编译一套样式；
  * 布局时只按视口宽选区间下标（线性扫一个 6 项以内的小数组）。
@@ -18,7 +16,7 @@
 #define W 820
 #define H 420
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -49,7 +47,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

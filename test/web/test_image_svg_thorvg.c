@@ -174,6 +174,29 @@ QL_TEST_BEGIN("test_image_svg_thorvg")
     check_embedded("embedded_jpg.svg");
     check_embedded("embedded_webp.svg");
 
+    /* 文件直读 API：和 ql_ui_register_image_file() 同风格 */
+    {
+        QLUIDoc *doc = ql_ui_load_html(
+            "<div id=r><img src=\"star.svg\"></div>",
+            "#r { width: 100%; height: 100%; }");
+        QL_CHECK(doc != NULL);
+        QLUIRoot *ui = (doc != NULL) ? ql_ui_build(doc) : NULL;
+        QL_CHECK(ui != NULL);
+        if (ui != NULL) {
+            char path[1024];
+            snprintf(path, sizeof(path), "%s/star.svg", QL_SVG_ASSET_DIR);
+            QL_CHECK_EQ(ql_ui_register_image_file(ui, "star.svg", path), QL_OK);
+            QLUINodeRT *node = ql_ui_find_by_tag(ui, QL_UI_TAG_IMG, 0);
+            const QLImage *im = ql_ui_node_image(ui, node);
+            QL_CHECK(im != NULL);
+            if (im != NULL)
+                QL_CHECK(im->w > 0 && im->h > 0);
+            ql_ui_free(ui);
+        }
+        if (doc != NULL)
+            ql_ui_doc_free(doc);
+    }
+
     QL_CHECK_EQ(ql_image_svg_set_backend(NULL), QL_OK);
 #else
     printf("  [SKIP] 本构建没有 ThorVG 后端\n");

@@ -221,6 +221,33 @@ QL_TEST_BEGIN("test_media_video_fake")
         ql_media_close(m);
     }
 
+    /* UI 文件绑定：open + bind + owned + unbind */
+    {
+        QLUIDoc *doc = ql_ui_load_text(
+            "<div id=r><video id=v></video></div>",
+            "#r { width: 100%; height: 100%; }"
+            "#v { width: 64px; height: 48px; }");
+        QL_CHECK(doc != NULL);
+        if (doc != NULL) {
+            QLUIRoot *ui = ql_ui_build(doc);
+            QL_CHECK(ui != NULL);
+            if (ui != NULL) {
+                ql_ui_layout(ui, 200, 100);
+                QLUINodeRT *v = ql_ui_find_by_id(ui, "v");
+                QL_CHECK(v != NULL);
+                QLMedia *bm = ql_ui_bind_media_file(ui, v, "fake://bind");
+                QL_CHECK(bm != NULL);
+                ql_ui_unbind_media(ui, v);
+
+                /* 不是 <video>：不能绑 */
+                QL_CHECK(ql_ui_bind_media_file(ui, ql_ui_root_node(ui),
+                                               "fake://bad") == NULL);
+                ql_ui_free(ui);
+            }
+            ql_ui_doc_free(doc);
+        }
+    }
+
     ql_audio_set_sink(NULL);
     ql_media_set_backend(NULL);
 

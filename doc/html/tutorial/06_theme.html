@@ -260,6 +260,7 @@ main img {
 <a href='../tutorial/11_input.html' title='输入控件'>输入控件</a>
 <a href='../tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
 <a href='../tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a href='../tutorial/29_widget_kit.html' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='../tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -326,6 +327,7 @@ main img {
 <a href='../SVG支持设计.html' title='SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）'>SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）</a>
 <a href='../媒体播放设计.html' title='媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）'>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
 <a href='../平台后端设计.html' title='平台后端设计（QLPlatform）'>平台后端设计（QLPlatform）</a>
+<a href='../Windows后端设计.html' title='Windows 后端设计（Win32 + GDI + DirectWrite）'>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
 <a href='../EMBED后端设计.html' title='EMBED 后端设计（13 个标签怎么从占位变成真渲染）'>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
 <a href='../底层实现设计.html' title='QLGL 底层实现设计（v0.1 草案）'>QLGL 底层实现设计（v0.1 草案）</a>
 <a href='../第三方依赖.html' title='第三方依赖与许可'>第三方依赖与许可</a>
@@ -335,8 +337,10 @@ main img {
 <a href='../开发规划.html' title='QLGL 开发规划'>QLGL 开发规划</a>
 <a href='../bench.html' title='性能基线（bench.md）'>性能基线（bench.md）</a>
 <a href='../性能诊断.html' title='性能诊断：怎么量、怎么判、往哪儿改'>性能诊断：怎么量、怎么判、往哪儿改</a>
-<a href='../JS宿主与框架支持.html' title='QLGL JS 宿主与前端框架支持（设计草案）'>QLGL JS 宿主与前端框架支持（设计草案）</a>
-<a href='../跨端一致性.html' title='跨端一致性：一份代码多端可跑的边界'>跨端一致性：一份代码多端可跑的边界</a>
+<a href='../Widget生态规划.html' title='QLGL Widget 生态规划'>QLGL Widget 生态规划</a>
+<a href='../Widget统一契约.html' title='QLGL Widget 统一契约'>QLGL Widget 统一契约</a>
+<a href='../应用开发体验规划.html' title='QLGL 应用开发体验规划'>QLGL 应用开发体验规划</a>
+<a href='../跨端一致性.html' title='跨端一致性：C + HTML/CSS + Widget API 的共用边界'>跨端一致性：C + HTML/CSS + Widget API 的共用边界</a>
 <a href='../命名与API风格.html' title='命名与 API 风格'>命名与 API 风格</a>
 </details>
 <p class='gen'>由 <code>tools/doc/gen_html.py</code> 生成<br>搜索快捷键：<code>/</code></p>
@@ -437,13 +441,20 @@ main img {
 <li>保持同一份 CSS，只在 <code>:root</code> 里改值（维护最省），重新跑一次 <code>qltext</code>。</li>
 </ol>
 <blockquote>
-<p><strong>运行期切主题不在支持范围</strong>：<code>QLUIDoc.styles</code> 是 <code>const QLUIStyle *</code>，
-样式表是只读的静态数据 —— 这正是"编译期定死"的前提。
-真要换主题，就准备<strong>两份 doc</strong>（各自一份 CSS），运行时 <code>ql_ui_doc_free()</code> +
-<code>ql_ui_load_file()</code> 换一份（例程 <code>example_06_theme</code> 就是把同一份 HTML 配三份
-CSS 各画一张）。</p>
-<p>想"运行期只改几个颜色"的话，最省事的是给那几处单独建节点，改它自己的
-<code>background-color</code> —— 但那也不是改样式表，是把颜色写进绘制调用。</p>
+<p><strong>没有“原地换样式表”的 API</strong>：<code>QLUIDoc.styles</code> 是 <code>const QLUIStyle *</code>，
+样式表是只读的静态数据 —— 这正是"编译期定死"的前提。</p>
+<p>但<strong>运行期换主题是支持的</strong>，方式是重新加载一份文档：</p>
+<p><code>c
+QLUIRoot *next = ql_ui_load_html_file("index.html", "user.css");
+if (next != NULL) {
+    ql_window_set_ui(win, next);   /* 摘旧 root 的输入汇 */
+    ql_ui_free(old_ui);            /* 旧 root 归你释放 */
+}</code></p>
+<p>这不是重启进程，而是重新解析 HTML/CSS、建一棵新树。
+代价是：输入框内容、滚动位置、焦点、动画状态<strong>默认会丢</strong>；
+需要保留时，应用自己按 id 迁移。</p>
+<p>想"运行期只改几个颜色"且不重建树，最省事的是给那几处单独建节点，
+改它自己的 <code>background-color</code> —— 但那也不是改样式表，是把颜色写进绘制调用。</p>
 </blockquote>
 <h2 id="css">用外部 CSS 文件</h2>
 <p>例程支持直接吃一份 CSS：</p>
@@ -452,6 +463,78 @@ CSS 各画一张）。</p>
 
 <p>试着自己改一份 <code>my.css</code>（把 <code>example/06_theme/dark.css</code> 抄一份改颜色），
 跑一下 —— 三分钟内你就能体会到"改界面不用重编译"。</p>
+<h2 id="css_1">运行期 CSS / 换主题：能做什么、不能做什么</h2>
+<table>
+<thead>
+<tr>
+<th>需求</th>
+<th>当前支持</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>启动时选主题</td>
+<td>✅</td>
+<td><code>ql_ui_load_html_file(html, theme.css)</code></td>
+</tr>
+<tr>
+<td>运行期换主题</td>
+<td>✅</td>
+<td>重新 load + <code>ql_window_set_ui()</code>，不重启进程</td>
+</tr>
+<tr>
+<td>换主题时保留滚动/焦点/输入值</td>
+<td>⚠️</td>
+<td>默认丢失，需应用按 id 迁移</td>
+</tr>
+<tr>
+<td>只换 CSS、不重建节点树</td>
+<td>❌</td>
+<td>没有原地样式表切换 API</td>
+</tr>
+<tr>
+<td>用户自己写 CSS 文件</td>
+<td>✅</td>
+<td>需要 <code>QLGL_BUILD_TEXT_PARSER=ON</code>（桌面默认）</td>
+</tr>
+<tr>
+<td>MCU / 关掉运行期解析</td>
+<td>❌</td>
+<td>只能加载构建期 <code>.qlui</code> / C 表</td>
+</tr>
+<tr>
+<td>任意网页 CSS 原样加载</td>
+<td>❌</td>
+<td>只支持 qlgl 的 CSS 子集，不支持的项构建期报错</td>
+</tr>
+<tr>
+<td>每帧改样式</td>
+<td>❌</td>
+<td>不是 CSSOM，不要按浏览器方式用</td>
+</tr>
+</tbody>
+</table>
+<p>这里的“运行期解析”指的是：</p>
+<div class="highlight"><pre><span></span><code><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_ui_load_html_file</span><span class="p">(</span><span class="n">html_path</span><span class="p">,</span><span class="w"> </span><span class="n">css_path</span><span class="p">);</span>
+</code></pre></div>
+
+<p>它会真正解析 HTML + CSS，产出一棵新的 <code>QLUIRoot</code>。
+它<strong>不是</strong> CSSOM：</p>
+<ul>
+<li>没有 <code>element.style</code>；</li>
+<li>没有 <code>getComputedStyle</code>；</li>
+<li>没有“改一个 class 立即重算所有匹配节点”；</li>
+<li>换主题 = 重新编译一份文档。</li>
+</ul>
+<p>如果你的主题只是“内置 light/dark”，更推荐：</p>
+<ol>
+<li>构建期准备多份 CSS / <code>.qlui</code>；</li>
+<li>运行时选一份加载；</li>
+<li>需要保留状态时，按 id 迁移；</li>
+<li>以后如果要做“原地换主题”，再引入预编译的 theme table / token 表，
+   而不是运行期 CSSOM。</li>
+</ol>
 <h2 id="qlui">存成 <code>.qlui</code> 缓存</h2>
 <p>编译结果可以再序列化成二进制，下次直接加载，连解析都省了：</p>
 <div class="highlight"><pre><span></span><code><span class="n">ql_ui_doc_save</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;theme-dark.qlui&quot;</span><span class="p">);</span><span class="w">   </span><span class="cm">/* 一次 */</span>
@@ -501,6 +584,7 @@ CSS 各画一张）。</p>
 <li><a href='#_1'>为什么这很便宜</a></li>
 <li><a href='#_2'>三套主题的差别只有变量</a></li>
 <li><a href='#css'>用外部 CSS 文件</a></li>
+<li><a href='#css_1'>运行期 CSS / 换主题：能做什么、不能做什么</a></li>
 <li><a href='#qlui'>存成 .qlui 缓存</a></li>
 <li><a href='#_3'>皮肤与&quot;构建期编译&quot;怎么配合</a></li>
 </ul></aside>

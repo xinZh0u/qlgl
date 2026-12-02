@@ -46,15 +46,15 @@
 }
 
 /*
- * 高度在运行期按图片比例填（CSS 里的 `__PHOTO_H__` 由 main.c 替换成具体 px）：
- * 宽度铺满窗口，`object-fit: cover` 保证不变形；高度一定大于窗口，滚得动。
+ * 高度固定为窗口的 160%，保证比窗口高、能滚动。
+ * 宽度铺满窗口，`object-fit: cover` 保证不变形。
  */
 #photo {
   position: absolute;
   left: 0px;
   top: 0px;
   width: 100%;
-  height: __PHOTO_H__;
+  height: 160%;
   object-fit: cover;
 }
 

@@ -88,6 +88,8 @@ CFLAGS="-mcpu=$CPU -mthumb -O2 -g -std=c11 -ffreestanding -fno-common
         -DQL_FEAT_CSS_FONT_STACK=${QL_FEAT_CSS_FONT_STACK:-0}
         -DQL_FEAT_CSS_TEXT_SHAPE=${QL_FEAT_CSS_TEXT_SHAPE:-0}
         -DQL_FEAT_CSS_BIDI=${QL_FEAT_CSS_BIDI:-0}
+        -DQL_FEAT_IMG_PLATFORM=0 -DQL_FEAT_IMG_LIBJPEG=0
+        -DQL_FEAT_UI_WIDGET=0
         ${EXTRA_CFLAGS:-}"
 
 # shellcheck disable=SC2086

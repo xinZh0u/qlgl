@@ -3,7 +3,6 @@
  * @brief   M9.4：旋转光栅 —— `transform: rotate()` / `skew()` / `matrix()`。
  *
  *   ./build/example/example_32_transform
- *   ./build/example/example_32_transform --size 760x820 --dump tr.ppm
  *
  * 这一页只讲一件事：**CSS 的 transform 作用在元素的渲染结果上**。
  * 因此实现不是"把每个图元按矩阵转一遍"（那样文字会变成马赛克、圆角会变方），
@@ -28,7 +27,7 @@
 #define W 760
 #define H 1000
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -49,7 +48,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

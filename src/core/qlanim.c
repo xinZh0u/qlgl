@@ -9,6 +9,13 @@
 #include <string.h>
 #include <time.h>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 #include <qlgl/qlgl.h>
 
 /* ------------------------------ 帧时钟 ------------------------------ */
@@ -23,9 +30,14 @@
 #if defined(__STDC_HOSTED__) && __STDC_HOSTED__
 static uint32_t mono_now_ms(void)
 {
+#if defined(_WIN32)
+    /* GetTickCount64 是自开机起的毫秒数，够动画用，且不依赖 QPC 频率。 */
+    return (uint32_t)GetTickCount64();
+#else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+#endif
 }
 static ql_anim_time_cb s_time_fn = mono_now_ms;
 #else

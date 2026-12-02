@@ -3,7 +3,6 @@
  * @brief   B9：`clip-path` 的四种形状 + 纯颜色 `filter` 的单批次 + 字体变体。
  *
  *   ./build/example/example_36_clip_filter
- *   ./build/example/example_36_clip_filter --size 848x800 --dump cf.ppm
  *
  * 这个例程想说明三件事：
  *   1. 四种 `clip-path` 形状里，`inset()` 是纯矩形求交（最便宜），
@@ -23,7 +22,7 @@
 #define W 848
 #define H 800
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -68,7 +67,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     ql_ui_doc_free(doc);

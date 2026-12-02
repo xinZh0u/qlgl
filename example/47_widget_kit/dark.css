@@ -1,0 +1,263 @@
+#root {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 18px 22px 16px 22px;
+  background-color: #0D1117;
+  color: #E6EDF3;
+  display: flex;
+  flex-direction: column;
+}
+
+.head { margin-bottom: 12px; }
+.h1 { font-size: 20px; color: #58A6FF; }
+.sub { font-size: 11px; color: #8B949E; margin-top: 2px; }
+
+/* ---------------- Tabs ---------------- */
+.ql-tabs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: #161B22;
+  border: 1px solid #30363D;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tabbar {
+  display: flex;
+  gap: 4px;
+  height: 43px;
+  box-sizing: border-box;
+  padding: 8px 10px 0 10px;
+  border-bottom: 1px solid #30363D;
+  background-color: #161B22;
+}
+
+.ql-tab {
+  width: 96px;
+  height: 34px;
+  line-height: 34px;
+  text-align: center;
+  font-size: 12px;
+  color: #8B949E;
+  border-bottom: 2px solid #161B22;
+}
+
+.ql-tab:checked {
+  color: #58A6FF;
+  border-bottom-color: #58A6FF;
+}
+
+/* 面板用 block：flex 列里嵌“自动高度 + 文本”的块时，本库的测量会偏小 */
+.ql-panel {
+  padding: 14px 16px;
+  display: block;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.label { font-size: 12px; color: #E6EDF3; }
+.note { font-size: 11px; color: #8B949E; margin-bottom: 8px; }
+
+/* ---------------- Switch ---------------- */
+.ql-switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background-color: #30363D;
+  position: relative;
+}
+
+.ql-switch:checked { background-color: #1F6FEB; }
+.ql-switch:disabled { background-color: #21262D; }
+
+.ql-switch-knob {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background-color: #E6EDF3;
+  transition: transform 120ms;
+  transform: translateX(0px);
+}
+
+.ql-switch-knob:checked { transform: translateX(20px); }
+.ql-switch-knob:disabled { background-color: #484F58; }
+
+/* ---------------- Button ---------------- */
+.footer {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ql-button {
+  padding: 8px 18px;
+  border-radius: 6px;
+  background-color: #1F6FEB;
+  color: #FFFFFF;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ql-button:disabled {
+  background-color: #21262D;
+  color: #484F58;
+}
+
+.log { font-size: 11px; color: #8B949E; }
+
+/* ---------------- Form ---------------- */
+.ql-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.ql-form-label { font-size: 11px; color: #8B949E; }
+.ql-form-help { font-size: 10px; color: #6E7681; }
+.ql-form-error { font-size: 10px; color: #F85149; }
+
+.ql-input-control,
+.ql-select-control {
+  width: 100%;
+  height: 28px;
+  box-sizing: border-box;
+  background-color: #0D1117;
+  color: #E6EDF3;
+  border: 1px solid #30363D;
+  border-radius: 6px;
+}
+
+.ql-input-control { padding: 0 8px; }
+.ql-input-control:focus { border-color: #58A6FF; }
+
+.ql-input-control:disabled,
+.ql-select-control:disabled {
+  background-color: #161B22;
+  color: #484F58;
+}
+
+/* ---------------- Dialog / Toast ---------------- */
+.ql-dialog {
+  position: fixed;
+  width: 320px;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 18px 20px;
+  box-sizing: border-box;
+  background-color: #161B22;
+  border: 1px solid #30363D;
+  border-radius: 10px;
+  display: block;
+}
+
+.ql-dialog-title { font-size: 14px; margin-bottom: 8px; color: #E6EDF3; }
+.ql-dialog-body { font-size: 12px; margin-bottom: 8px; color: #8B949E; }
+
+.dialog-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+#dlg-ok,
+#dlg-cancel {
+  width: 76px;
+  height: 32px;
+  line-height: 32px;
+  padding: 0;
+}
+
+.ghost { background-color: #21262D; color: #E6EDF3; }
+
+.ql-toast {
+  position: fixed;
+  left: 210px;
+  top: 360px;
+  display: block;
+  width: 220px;
+  height: 32px;
+  line-height: 30px;
+  padding: 0;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background-color: #E6EDF3;
+  color: #0D1117;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------------- Accordion / Stepper / Pagination ---------------- */
+.ql-accordion {
+  /* 不用 overflow:hidden：本库的 auto 高度 + 裁剪组合会把折叠区压扁 */
+  border: 1px solid #30363D;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.ql-accordion-head {
+  height: 32px;
+  line-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  background-color: #161B22;
+  border-bottom: 1px solid #30363D;
+}
+
+.ql-accordion-head:checked { color: #58A6FF; }
+
+.ql-accordion-body {
+  padding: 10px 12px;
+  font-size: 11px;
+  color: #8B949E;
+}
+
+.ql-stepper { display: flex; align-items: center; gap: 6px; }
+
+.ql-stepper-dec,
+.ql-stepper-inc {
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  border-radius: 6px;
+  background-color: #21262D;
+  border: 1px solid #30363D;
+}
+
+.ql-stepper-value { width: 40px; text-align: center; font-size: 12px; }
+
+.ql-pagination { display: flex; gap: 6px; margin-top: 4px; }
+
+.ql-page,
+.ql-page-prev,
+.ql-page-next {
+  width: 30px;
+  height: 30px;
+  line-height: 28px;
+  text-align: center;
+  border-radius: 6px;
+  border: 1px solid #30363D;
+  background-color: #21262D;
+  color: #8B949E;
+  font-size: 12px;
+}
+
+.ql-page:checked {
+  background-color: #1F6FEB;
+  border-color: #1F6FEB;
+  color: #FFFFFF;
+}

@@ -71,6 +71,18 @@ QL_TEST_BEGIN("test_node_api")
             QL_CHECK(ql_ui_find_by_class(ui, "primary", 0) == btn);
             QL_CHECK(ql_ui_find_by_class(ui, "nope", 0) == NULL);
 
+            /* 稳定句柄：JS 侧只存 handle，不存节点指针 */
+            ql_ui_node_id_t root_id = ql_ui_node_id(ui, root);
+            ql_ui_node_id_t btn_id = ql_ui_node_id(ui, btn);
+            QL_CHECK(root_id != 0);
+            QL_CHECK(btn_id != 0);
+            QL_CHECK(root_id != btn_id);
+            QL_CHECK(ql_ui_node_by_id(ui, root_id) == root);
+            QL_CHECK(ql_ui_node_by_id(ui, btn_id) == btn);
+            QL_CHECK(ql_ui_node_id(ui, NULL) == 0);
+            QL_CHECK(ql_ui_node_by_id(ui, 0) == NULL);
+            QL_CHECK(ql_ui_node_by_id(ui, 0xFFFFu) == NULL);
+
             /* ---- 节点回调：点子 span 冒泡到按钮 ---- */
             QL_CHECK_EQ(ql_ui_set_node_click_cb(ui, btn, on_node_click, NULL),
                         QL_OK);

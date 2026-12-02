@@ -2,7 +2,6 @@
  * @file    main.c
  * @brief   文本：字号、颜色、对齐、换行。
  *
- *   ./build/example/example_02_text --dump /tmp/02.ppm
  *
  * 文本的规则很简单：
  *   - 一个元素只能有一整段文本（混合内容在编译期被消解成匿名 <span>）；
@@ -16,7 +15,7 @@
 
 #include <qlgl/qlgl.h>
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -42,7 +41,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

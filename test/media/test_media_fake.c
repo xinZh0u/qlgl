@@ -274,6 +274,19 @@ QL_TEST_BEGIN("test_media_fake")
         const int half = (int)s_sink.last_sample;
         QL_CHECK(half > 3500 && half < 4500);   /* 8000 * 50% */
 
+        QL_CHECK_EQ(ql_media_volume(m), 50);
+        ql_media_set_muted(m, 1);
+        QL_CHECK_EQ(ql_media_muted(m), 1);
+        ql_media_set_loop(m, 1);
+        QL_CHECK_EQ(ql_media_loop(m), 1);
+        ql_media_set_loop(m, 0);
+
+        QL_CHECK_EQ(ql_media_seek_progress(m, 500), QL_OK);
+        const int64_t half_pos = ql_media_position_ms(m);
+        QL_CHECK(half_pos >= 90 && half_pos <= 110);   /* 200ms 的一半 */
+        const int prog = ql_media_progress(m);
+        QL_CHECK(prog >= 450 && prog <= 550);
+
         ql_media_seek(m, 0);
         ql_media_set_muted(m, 1);
         QL_CHECK_EQ(ql_media_play(m), QL_OK);

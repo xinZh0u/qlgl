@@ -2,7 +2,6 @@
  * @file    main.c
  * @brief   布局：flex 是主力，position 管叠加。
  *
- *   ./build/example/example_03_layout --dump /tmp/03.ppm
  *
  * 布局规则（和浏览器一致的部分）：
  *   - `display: flex` 的容器按 `flex-direction` 排子元素；
@@ -18,7 +17,7 @@
 
 #include <qlgl/qlgl.h>
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -46,7 +45,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

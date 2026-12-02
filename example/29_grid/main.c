@@ -3,7 +3,6 @@
  * @brief   B6：CSS Grid（具名区域 / 12 列栅格 / 跨格 / 自动放置 / 对齐）。
  *
  *   ./build/example/example_29_grid
- *   ./build/example/example_29_grid --size 760x560 --dump grid.ppm
  *
  * 拖动窗口边缘看一件事：**列宽是按容器宽度重新分配的**（fr 与百分比），
  * 而行高在 `grid-auto-rows` 定死的那些行里保持不变。
@@ -19,7 +18,7 @@
 #define W 760
 #define H 560
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -40,7 +39,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

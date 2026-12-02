@@ -3,7 +3,6 @@
  * @brief   B8 文本栈：`@font-face` / 家族列表 / 真字重与斜体 / 连字 / 双向。
  *
  *   ./build/example/example_35_text_stack
- *   ./build/example/example_35_text_stack --size 860x760 --dump text.ppm
  *
  * 这个例程把"系统里到底有哪些字体"留给运行期：启动时探测常见的 DejaVu /
  * Liberation / Noto 路径，**按找到的文件**拼出 `@font-face` 规则，再拼到
@@ -78,7 +77,7 @@ static void build_face_css(char *out, size_t cap)
                        " src: url(%s); font-weight: 400 }\n", r);
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -142,7 +141,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     ql_ui_doc_free(doc);

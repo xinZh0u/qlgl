@@ -39,7 +39,11 @@
 - **GPU 后端已完成（v0.1）** —— `QLDraw2D` 绘制接口 + GLES3/EGL 后端（SDF 圆角、字形图集、单 draw call），
   与 CPU 后端逐像素对齐（差分测试）；
 - **Linux 窗口后端已完成** —— X11（XImage 直绘零拷贝）与 Wayland（xdg-shell + wl_shm 双缓冲），
-  无桌面环境自动降级到内存显示。
+  无桌面环境自动降级到内存显示；
+- **Windows 窗口后端（W1）已完成** —— Win32 + GDI：`CreateDIBSection` 直绘 + `BitBlt` 脏区、
+  Per-Monitor V2 高 DPI、鼠标/键盘/滚轮、`WM_IME_*` 中文输入法、`CF_UNICODETEXT` 剪贴板、
+  多窗口独立输入；默认字体走 **DirectWrite 系统字体**（微软雅黑 / Segoe UI，中文开箱即用），
+  `QL_WINDOW_GL` 在没有 GPU 后端时明确告警并回退 CPU。
 
 ## 快速开始
 
@@ -47,9 +51,27 @@
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 
-# 跑第一个例程（不给 --frames 就一直跑；只给 --dump 是截图模式：一帧后退出）
-./build/example/example_01_window --dump /tmp/01.ppm
+# 跑第一个例程（开窗口；例程不解析命令行参数）
+./build/example/example_01_window
 ```
+
+Windows（PowerShell；MSVC 或 MinGW 都行）：
+
+```powershell
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+build\example\example_01_window.exe
+```
+
+> 无显示器/CI 环境用测试程序验收，不需要开窗：
+> `build\test_win32.exe`、`build\test_font_dwrite.exe`、`build\test_golden.exe`。
+
+> Windows 第一版是 **Win32 + GDI CPU 后端**；`QL_WINDOW_GL` 会告警并回退 CPU
+> （D3D11 在 W2）。窗口与默认字体都不需要第三方包：只链系统自带的
+> `user32` / `gdi32` / `imm32` / `dwrite` / `ole32`。
+> 中文和任意字号默认由 **DirectWrite** 提供（微软雅黑 / Segoe UI / Consolas）；
+> FreeType 仍是可选项，只用于 `@font-face` / 自定义 `font-family` 文本栈。
+> 详见 [Windows 后端设计](doc/Windows后端设计.md)。
 
 **想系统学？读 [教程](doc/html/index.html)**（`doc/tutorial/`，一章配一个可编译运行
 的完整程序）。也可以直接看 [`example/`](example/)：**一个例程一个文件夹**，
@@ -88,6 +110,8 @@ cmake --build build -j
 | `29_grid` | B6：CSS Grid —— 具名区域 / 12 列栅格 / `span` 跨格 / 自动放置 / `justify-self` |
 | `30_border_image` | B6：`border-image` 九宫格（`stretch` / `repeat` / `round`），一张图当边框 |
 | `31_filter` | M9.3：离屏图层 —— `filter` / 真 group `opacity` / `mix-blend-mode` / `mask` |
+| `47_widget_kit` | Widget Kit：14 个官方控件走同一套 `ql_widget_*`（需要 `widgets/` 官方包） |
+| `48_widget_data` | Widget 数据绑定：列表 / 表格 / 滑块（需要 `widgets/` 官方包） |
 
 ## 构建与测试
 
@@ -145,6 +169,8 @@ GL 相关的用例（`test_golden` / `test_gl_vs_cpu` / `test_gl_dirty` / `test_
 ./build/example_load_text --dump a.ppm    # 运行期编译 HTML+CSS 并渲染（不用重新编译程序）
 ./build/test_golden                       # golden 护栏：27 个 CSS 用例 × (blob 逐字节 + 基准图容差)
 QLGL_GOLDEN_UPDATE=1 ./build/test_golden   # 确认画面无误后重建基准
+build\test_win32.exe                 # Windows：开窗、出图、点击、滚轮、剪贴板、缩放
+build\test_font_dwrite.exe           # Windows：DirectWrite 系统字体、中文/拉丁字形
 ./build/example_flip_window               # 假翻转演示：水平翻/垂直翻/圆形硬币，错开相位
 ./build/example_showcase_window           # M5.5 效果总览（每帧整屏重绘，60fps）：过渡/滑入/圆角揭示/圆形遮罩/径向渐变/假翻转/毛玻璃
 ./build/example_window                    # 打开真实窗口（自动选 Wayland 或 X11）
@@ -159,6 +185,8 @@ QLGL_GOLDEN_UPDATE=1 ./build/test_golden   # 确认画面无误后重建基准
 | 矢量字体（中文/任意字号） | `libfreetype-dev` | `-DQLGL_BUILD_FREETYPE=OFF` |
 | X11 | `libx11-dev` | `-DQLGL_BUILD_X11=OFF` |
 | Wayland | `libwayland-dev`（`wayland-scanner`） | `-DQLGL_BUILD_WAYLAND=OFF` |
+| Windows 窗口 | 系统自带 `user32` / `gdi32` / `imm32`（零第三方） | `-DQLGL_BUILD_WIN32=OFF` |
+| Windows 字体 | 系统自带 `dwrite` / `ole32`（DirectWrite，零第三方） | `-DQLGL_BUILD_DWRITE=OFF` |
 | GPU (GLES3) | `libegl1-mesa-dev libgles2-mesa-dev` | `-DQLGL_BUILD_GL=OFF` |
 | JPEG | `libjpeg-dev`（找不到自动跳过） | `-DQLGL_BUILD_JPEG=OFF` |
 | 复杂文字整形 | `libharfbuzz0b`（**只需运行库**，没有头文件也行） | `-DQL_FEAT_CSS_TEXT_SHAPE=0` |
@@ -222,12 +250,15 @@ include/qlgl/      对外头文件（唯一安装目录）
   qldraw2d.h       绘制接口（CPU / GPU 后端共用）
   qlfont.h         字体（位图/动态）、字形查找、UTF-8、文本度量
   qlfont_ft.h      FreeType 后端（可选）
+  qlfont_dwrite.h  Windows DirectWrite 字体后端（Windows 默认）
+  qlwidget.h       Widget 统一运行时（官方 / 第三方共用）
   qlstr.h          自管理字符串（compact / amortized 双策略）
   qlinput.h        输入事件与派发
   qlimage.h        图片解码管线（BMP / QOI / PNG / GIF / JPEG 各一个开关）
   qlclipboard 由 port 层提供（`src/port/qlclipboard_x11.h`）
   qldisp_x11.h     Linux X11 窗口后端（可选）
   qldisp_wayland.h Linux Wayland 窗口后端（可选）
+  qldisp_win32.h   Windows Win32 + GDI 窗口后端（可选）
   qlui.h           HTML+CSS 编译产物格式与运行期布局/绘制
   qluitext.h       运行期 HTML/CSS 解析入口（`ql_ui_load_text`）
   qlgfx_gl.h       GLES3 + EGL GPU 后端（可选）
@@ -235,7 +266,8 @@ include/qlgl/      对外头文件（唯一安装目录）
   qltype_gen.h     自动生成的类型 id（勿手改）
 src/core/          对象系统实现
 src/draw/          几何、显示、画布、渲染器
-src/text/          字体实现、FreeType 后端、自动生成的字形数据
+src/text/          字体实现、FreeType / DirectWrite 后端、自动生成的字形数据
+src/widget/        Widget 统一运行时（manifest 校验、属性/事件、生命周期）
 src/ui/            运行期解析、物化、布局、绘制、blob 序列化
 src/port/          平台后端（X11 / Wayland 窗口）
 src/generated/     自动生成的类注册表（勿手改）
@@ -297,6 +329,7 @@ python3 tools/qlgen/qlgen.py --check  # CI 校验是否同步
 
 - 从 Web 迁过来：[迁移指南](doc/迁移指南.md)（写法对照表 + 五处默认值差异 + 检查清单）
 - 对象系统：[QLObject 阅读指南](doc/手册/object/QLObject阅读指南.md) / [QLObject API 手册](doc/手册/object/QLObject%20API手册.md)
+- 平台后端：[平台后端设计](doc/平台后端设计.md) / [Windows 后端设计](doc/Windows后端设计.md)
 - 绘制后端：[QLRender 阅读指南](doc/手册/render/QLRender阅读指南.md) / [QLRender API 手册](doc/手册/render/QLRender%20API手册.md)
 - 交互与输入：[QLInput 阅读指南](doc/手册/input/QLInput阅读指南.md) / [QLInput API 手册](doc/手册/input/QLInput%20API手册.md)
 - 字体与文本：[QLText 阅读指南](doc/手册/text/QLText阅读指南.md) / [QLText API 手册](doc/手册/text/QLText%20API手册.md)

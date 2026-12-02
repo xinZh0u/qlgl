@@ -16,6 +16,9 @@
 #include <string.h>
 
 #include "../ql_test.h"
+#if defined(QLGL_ENABLE_GL)
+#include <qlgl/qlgfx_gl.h>
+#endif
 
 #define W 300
 #define H 160
@@ -30,6 +33,25 @@ static const char *k_css =
     "  animation: flip-x 1400ms linear infinite; }"
     "@keyframes flip-x { 0% { transform: scaleX(1); }"
     "  50% { transform: scaleX(0.02); } 100% { transform: scaleX(1); } }";
+
+#if defined(QLGL_ENABLE_FREETYPE)
+static const char *find_test_font(void)
+{
+  static const char *const candidates[] = {
+      "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+      "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+  };
+  for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); i++) {
+    FILE *f = fopen(candidates[i], "rb");
+    if (f != NULL) {
+      fclose(f);
+      return candidates[i];
+    }
+  }
+  return NULL;
+}
+#endif
 
 /* 在盒子范围内找"既不是黑（背景）也不是白（元素底色）"的像素 → 文字的 y 范围 */
 static int ink_y_range(QLUIRoot *ui, QLDispDriver *d, int *out_min, int *out_max)
@@ -138,5 +160,89 @@ QL_TEST_BEGIN("test_text_scale")
         ql_disp_mem_destroy(d2);
       }
     }
+
+#if defined(QLGL_ENABLE_FREETYPE)
+    /*
+     * 非等比缩放不需要重取设备字号。填满默认字体缓存后，若仍查询字号
+     * 22，就会淘汰当前字号 16 的 QLFont；几何变换路径随后继续读该字体。
+     * DPR 2 × scaleX(45/64) 正好把字号 16 映射到 22，复现此前的 UAF。
+     */
+    {
+      const char *font_path = find_test_font();
+      if (font_path != NULL && ql_font_set_default_file(font_path, -1)) {
+        const QLFont *font = ql_font_default(16);
+        QLDispDriver *d = ql_disp_mem_create(240, 80, QL_COLOR_RGB888);
+        QL_CHECK(font != NULL && ql_font_is_dynamic(font));
+        QL_CHECK(d != NULL);
+        if (font != NULL && d != NULL) {
+          ql_disp_set_scale(d, 2 * QL_SCALE_ONE);
+          QLCanvas cv;
+          QL_CHECK_EQ(ql_canvas_from_disp(&cv, d), QL_OK);
+          ql_canvas_clear(&cv, QL_COLOR_WHITE);
+          QLDraw2D d2d;
+          QL_CHECK_EQ(ql_draw2d_canvas_init(&d2d, &cv), QL_OK);
+          d2d.elem_x_fx = 45;
+          d2d.elem_y_fx = QL_SCALE_ONE;
+
+          for (int px = 17; px <= 48; px++)
+            if (px != 22)
+              (void)ql_font_default(px);
+
+          QLTextStyle ts;
+          memset(&ts, 0, sizeof(ts));
+          ts.color = QL_COLOR_BLACK;
+          ts.align = QL_TEXT_ALIGN_LEFT;
+          d2d.draw_text(&d2d, font, "cache", -1, ql_rect_make(4, 4, 120, 40), &ts);
+          QL_CHECK(ql_font_find_glyph(font, 'A') != NULL);
+
+          int ink = 0;
+          for (ql_coord_t y = 0; y < 80; y++)
+            for (ql_coord_t x = 0; x < 240; x++)
+              if (ql_disp_mem_pixel(d, x, y) != QL_COLOR_WHITE)
+                ink++;
+          QL_CHECK(ink > 0);
+
+#if defined(QLGL_ENABLE_GL)
+          /* 同一个已满缓存也覆盖 GL 文本路径（Xvfb/EGL 有上下文时）。 */
+          QLGfxGL *gfx = ql_gfx_gl_create("font-cache-scale", 240, 80,
+                                          QL_GFX_GL_OFFSCREEN);
+          if (gfx != NULL) {
+            ql_gfx_gl_set_scale(gfx, 2 * QL_SCALE_ONE);
+            ql_gfx_gl_begin(gfx, QL_COLOR_WHITE);
+            QLDraw2D *gl = ql_gfx_gl_draw(gfx);
+            gl->elem_x_fx = 45;
+            gl->elem_y_fx = QL_SCALE_ONE;
+            gl->draw_text(gl, font, "cache", -1, ql_rect_make(4, 4, 120, 40),
+                          &ts);
+            ql_gfx_gl_end(gfx);
+
+            uint8_t *rgba = (uint8_t *)ql_mem_calloc(1, 240u * 80u * 4u);
+            QL_CHECK(rgba != NULL);
+            if (rgba != NULL) {
+              QL_CHECK_EQ(ql_gfx_gl_read_pixels(gfx, rgba, 240u * 4u), QL_OK);
+              int gl_ink = 0;
+              for (size_t i = 0; i < 240u * 80u; i++)
+                if (rgba[i * 4u] < 240u || rgba[i * 4u + 1u] < 240u ||
+                    rgba[i * 4u + 2u] < 240u)
+                  gl_ink++;
+              QL_CHECK(gl_ink > 0);
+              ql_mem_free(rgba);
+            }
+            ql_gfx_gl_destroy(gfx);
+          } else {
+            printf("    跳过 GL 字体缓存用例：无法创建离屏上下文\n");
+          }
+#endif
+
+          ql_disp_mem_destroy(d);
+        } else if (d != NULL) {
+          ql_disp_mem_destroy(d);
+        }
+        ql_font_set_default_file(NULL, -1);
+      } else {
+        printf("    跳过字体缓存淘汰用例：没有可用 FreeType 字体\n");
+      }
+    }
+#endif
 
 QL_TEST_END()

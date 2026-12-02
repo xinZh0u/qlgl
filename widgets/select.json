@@ -1,0 +1,15 @@
+{
+  "id": "ql.select",
+  "name": "Select",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "select",
+  "host_class": "ql-select",
+  "behavior": "ql_kit_select",
+  "c_name": "ql_kit_select",
+  "props": [
+    { "name": "selected", "type": "int" },
+    { "name": "disabled", "type": "bool" }
+  ],
+  "events": ["change"]
+}

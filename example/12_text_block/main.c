@@ -3,7 +3,6 @@
  * @brief   TEXT 包：`<pre>` 空白保留、`<sub>`/`<sup>` 上下标。
  *
  *   ./build/example/example_12_text_block                    # 打开窗口
- *   ./build/example/example_12_text_block --dump /tmp/a.ppm   # 截图
  *
  * 这一期只加两件事，但两件都改变了"文本怎么排"：
  *
@@ -25,7 +24,7 @@
 #define W 340
 #define H 470
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -62,7 +61,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

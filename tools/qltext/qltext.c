@@ -431,10 +431,10 @@ static void fput_style(FILE *f, const QLUIStyle *s)
             (unsigned)s->aspect_w, (unsigned)s->aspect_h,
             (int)s->letter_spacing, (int)s->word_spacing, (unsigned)s->tab_size,
             (int)s->text_indent,
-            (unsigned)s->deco_style, (int)s->deco_thickness, (int)s->deco_offset,
-            (unsigned)s->deco_alpha, (unsigned)(s->deco_color & 0xFFFFFFu),
             (unsigned)s->text_transform, (unsigned)s->text_overflow,
             (unsigned)s->word_break,
+            (unsigned)s->deco_style, (int)s->deco_thickness, (int)s->deco_offset,
+            (unsigned)s->deco_alpha, (unsigned)(s->deco_color & 0xFFFFFFu),
             (int)s->tf_x, (int)s->tf_y, (int)s->sc_x, (int)s->sc_y,
             (unsigned)s->visibility, (unsigned)s->pointer_events,
             (s->align_self == QL_UI_ALIGN_SELF_AUTO)
@@ -626,7 +626,7 @@ static FILE *open_out(const char *out_dir, const char *ident, const char *ext)
 {
     char path[1024];
     snprintf(path, sizeof(path), "%s/%s%s", out_dir, ident, ext);
-    FILE *f = fopen(path, "w");
+    FILE *f = fopen(path, "wb");   /* 生成的 C 文件要逐字节可复现（Windows 不转 CRLF） */
     if (f == NULL) {
         fprintf(stderr, "qltext: 写不了 \"%s\"\n", path);
         exit(1);

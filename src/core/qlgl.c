@@ -67,9 +67,39 @@ QLErr qlgl_init(void)
     }
 
     s_initialized = 1;
+    /*
+     * 图像后端按编译能力自动挂：应用不再写
+     *     #if QL_FEAT_IMG_LIBJPEG
+     *     ql_image_set_platform_backend(ql_image_backend_libjpeg());
+     *     #endif
+     * 已有后端（应用自己指定）不会被覆盖。
+     */
+    ql_image_backend_auto_init();
+#if defined(QLGL_ENABLE_DWRITE)
+    /*
+     * Windows：DirectWrite 是默认字体实现（系统自带微软雅黑/Segoe UI）。
+     * 只有它完全不可用时才退回 FreeType（如果这份构建也带了 FreeType）。
+     */
+    if (!ql_font_dwrite_autoload()) {
+        QL_LOGW("font: DirectWrite autoload failed; trying FreeType fallback");
 #if defined(QLGL_ENABLE_FREETYPE)
+        ql_font_autoload_system();
+#endif
+    }
+#elif defined(QLGL_ENABLE_FREETYPE)
     /* 桌面：没有指定字体时找一份系统字体；MCU 构建不会进这里 */
     ql_font_autoload_system();
+#endif
+#if QL_FEAT_IMG_SVG_THORVG
+    /*
+     * SVG <text>：ThorVG 需要单独加载字体。默认字体可用时延迟挂上
+     * （第一次真正解码 SVG 才加载；没有默认字体也不影响其它 SVG）。
+     */
+    {
+        const char *font = ql_font_default_file();
+        if (font != NULL)
+            ql_image_svg_set_default_font(font);
+    }
 #endif
     QL_LOGI("QLGL %s ready, %u builtin classes", qlgl_version(),
             (unsigned)ql_builtin_class_count);
@@ -87,10 +117,15 @@ void qlgl_shutdown(void)
     ql_font_family_reset();
 #endif
     ql_font_reset_defaults();
+#if defined(QLGL_ENABLE_DWRITE)
+    ql_font_dwrite_shutdown();
+#endif
     ql_event_pool_init();
     ql_input_reset();
     ql_anim_reset();
     ql_class_reset();
+    /* 下次 qlgl_init() 重新按编译能力挂后端 */
+    ql_image_set_platform_backend(NULL);
     ql_mem_reset_stats();
     s_initialized = 0;
 }

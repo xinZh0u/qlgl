@@ -97,9 +97,9 @@ GPU 侧的模糊用一块"只增不减"复用的中间纹理：先画的那块�
 
 ```bash
 ./build/example/example_15_backdrop
-./build/example/example_15_backdrop --size 320x280   # 窄窗口
-./build/example/example_15_backdrop --frames 120 --dump /tmp/15.ppm
 ```
+
+拖动窗口边缘改尺寸，看毛玻璃在窄窗口下的表现。
 
 > 顺手记一条布局上的坑：本例把 `position: relative` 直接放在 `#root` 上，
 > 没有额外套一层 `#stage { height: 100% }`。因为**普通元素的 `height: 100%`

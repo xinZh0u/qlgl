@@ -1345,6 +1345,23 @@ const QLImageBackend *ql_image_platform_backend(void)
     return s_backend;
 }
 
+void ql_image_backend_auto_init(void)
+{
+    if (s_backend != NULL)
+        return;                     /* 应用已经指定了后端，别覆盖 */
+
+#if QL_FEAT_IMG_LIBJPEG
+    {
+        const QLImageBackend *be = ql_image_backend_libjpeg();
+        if (be != NULL) {
+            s_backend = be;
+            return;
+        }
+    }
+#endif
+    /* 以后 macOS ImageIO / Windows WIC 也按优先级加在这里 */
+}
+
 /*
  * 问平台后端，然后**把它的返回值当外来数据**：先校验、再按需要转格式。
  * 这是全库唯一一处"第三方库的结果直接进绘制层"的入口，所以宁可贵一点。

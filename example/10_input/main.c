@@ -3,8 +3,6 @@
  * @brief   输入控件：`<input>` 与 `<select>`。
  *
  *   ./build/example/example_10_input                    # 打开窗口，直接打字
- *   ./build/example/example_10_input --dump /tmp/a.ppm  # 截图模式
- *   ./build/example/example_10_input --fill             # 直接填好再截（看效果）
  *
  * 四件事：
  *   1. `<input>` 的值存在运行期池里（不是编译期静态数据），是本库唯一的可变文本；
@@ -31,7 +29,7 @@ static void on_change(QLUIRoot *ui, QLUINodeRT *node, const char *value, void *u
     printf("  [事件] %s\n", value);
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -53,17 +51,6 @@ int main(int argc, char **argv)
            role != NULL && role->text != NULL ? role->text : "",
            role != NULL ? ql_ui_select_index(ui, role) : -1);
 
-    /* --fill：把值改掉再截，说明"设备上报的真实值"是这么进来的 */
-    for (int i = 1; i < argc; i++)
-        if (strcmp(argv[i], "--fill") == 0 && role != NULL) {
-            (void)ql_ui_input_set_value(ui, user, "张三");
-            (void)ql_ui_select_set_index(ui, role, 2);
-            ql_ui_layout(ui, W, H);
-            printf("已改成 账号 = \"%s\"，角色 = \"%s\"\n",
-                   ql_ui_input_value(ui, user), role->text);
-            break;
-        }
-
     QLWindow *win = ql_window_create("QLGL · 10 input", W, H, QL_WINDOW_GL);
     if (win == NULL) {
         printf("建窗口失败（需要 EGL + GLES3 + X11/Wayland）\n");
@@ -72,7 +59,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

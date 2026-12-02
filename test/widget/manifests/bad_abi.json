@@ -1,0 +1,7 @@
+{
+  "id": "qlx.demo.badabi",
+  "name": "BadAbi",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-2",
+  "implements": "badabi"
+}

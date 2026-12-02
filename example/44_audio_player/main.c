@@ -3,8 +3,6 @@
  * @brief   极简音频播放器：文件名 + 进度条 + 时间 + 播放/暂停。
  *
  *   ./build/example/example_44_audio_player song.mp3
- *   ./build/example/example_44_audio_player song.wav --seconds 5
- *   ./build/example/example_44_audio_player song.mp3 --dump /tmp/player.ppm
  *
  * 演示 `<audio>` 的引擎层（QLMedia）+ 普通 HTML/CSS 控件：
  * 文件名、时间、进度条、播放/暂停全部是 DOM；进度条可点击/拖动跳转
@@ -13,7 +11,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #include <qlgl/qlgl.h>
 
@@ -148,22 +145,11 @@ static void on_play_click(QLUIRoot *ui, QLUINodeRT *node, void *user)
 
 int main(int argc, char **argv)
 {
-    const char *path = NULL;
-    const char *dump = NULL;
-    int seconds = 0;
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--seconds") == 0 && i + 1 < argc)
-            seconds = atoi(argv[++i]);
-        else if (strcmp(argv[i], "--dump") == 0 && i + 1 < argc)
-            dump = argv[++i];
-        else if (path == NULL)
-            path = argv[i];
-    }
-    if (path == NULL) {
-        fprintf(stderr, "用法: %s <音频文件> [--seconds N] [--dump out.ppm]\n",
-                argv[0]);
+    if (argc < 2) {
+        printf("用法：%s <音频文件>\n", argv[0]);
         return 2;
     }
+    const char *path = argv[1];
 
     if (qlgl_init() != QL_OK)
         return 1;
@@ -175,7 +161,8 @@ int main(int argc, char **argv)
 
     app.media = ql_media_open(path);
     if (app.media == NULL) {
-        fprintf(stderr, "打不开: %s\n", path);
+        printf("打不开：%s\n", path);
+        qlgl_shutdown();
         return 1;
     }
 
@@ -183,33 +170,12 @@ int main(int argc, char **argv)
     base = (base != NULL) ? base + 1 : path;
     snprintf(app.name_buf, sizeof(app.name_buf), "%s", base);
 
-    QLUIDoc *doc = ql_ui_load_html(
-        "<div id=root>"
-        "<div id=name class=name></div>"
-        "<div id=time class=time>0:00 / 0:00</div>"
-        "<progress id=bar value=0 max=1000></progress>"
-        "<div class=row><button id=play>暂停</button></div>"
-        "<div class=hint>点击或拖动进度条跳转，←/→ 各 5 秒</div>"
-        "</div>",
-        "#root { width: 100%; height: 100%; padding: 12px; box-sizing: border-box;"
-        " background-color: #FFFFFF; color: #1F2328; font-size: 12px; }"
-        ".name { font-size: 15px; color: #0969DA; margin-bottom: 8px;"
-        " white-space: nowrap; overflow: hidden; }"
-        ".time { color: #57606A; margin-bottom: 6px; }"
-        "progress { width: 100%; height: 12px; margin-bottom: 10px; }"
-        ".row { display: flex; }"
-        "button { padding: 6px 14px; border-radius: 6px; background-color: #0969DA;"
-        " color: #FFFFFF; border: 1px solid #0969DA; }"
-        "button:hover { background-color: #1F7FE8; }"
-        ".hint { margin-top: 10px; color: #8C959F; font-size: 11px; }");
-    if (doc == NULL) {
-        fprintf(stderr, "界面解析失败\n");
-        return 1;
-    }
-    app.ui = ql_ui_build(doc);
-    /* root 不拥有 doc：doc 必须活到 ui 释放之后（否则样式指针悬空 → 白屏） */
+    app.ui = ql_ui_load_html_file(QL_EX_DIR "/index.html",
+                                  QL_EX_DIR "/style.css");
     if (app.ui == NULL) {
-        ql_ui_doc_free(doc);
+        printf("界面编译失败：%s\n", ql_ui_text_last_error());
+        ql_media_close(app.media);
+        qlgl_shutdown();
         return 1;
     }
 
@@ -223,41 +189,24 @@ int main(int argc, char **argv)
         (void)ql_ui_set_node_click_cb(app.ui, app.play, on_play_click, &app);
 
     app.win = ql_window_create("QLGL · 音频", W, H, QL_WINDOW_GL);
-    if (app.win == NULL)
-        app.win = ql_window_create("QLGL · 音频", W, H, QL_WINDOW_CPU);
     if (app.win == NULL) {
-        fprintf(stderr, "建窗口失败（没有 GL/X11？）\n");
+        printf("建窗口失败（需要 EGL + GLES3 + X11/Wayland）\n");
         ql_ui_free(app.ui);
-        ql_ui_doc_free(doc);
+        ql_media_close(app.media);
+        qlgl_shutdown();
         return 1;
     }
+
     (void)ql_window_bind_ui(app.win, app.ui);
     ql_window_set_event_filter(app.win, on_event, &app);
-    ql_media_play(app.media);
-
-    if (dump != NULL) {
-        update_ui(&app, 1);
-        for (int i = 0; i < 3; i++)
-            (void)ql_window_poll(app.win);
-        const int ok = ql_window_dump_ppm(app.win, dump);
-        printf(ok ? "已写出 %s\n" : "写出 %s 失败\n", dump);
-        ql_media_close(app.media);
-        ql_window_destroy(app.win);
-        ql_ui_free(app.ui);
-        ql_ui_doc_free(doc);
-        qlgl_shutdown();
-        return ok ? 0 : 1;
-    }
-
-    struct timespec t0, now;
-    clock_gettime(CLOCK_MONOTONIC, &t0);
+    (void)ql_media_play(app.media);
 
     for (;;) {
         (void)ql_media_poll(app.media);
 
         if (app.drag_ms >= 0 && app.dragging) {
             (void)ql_media_seek(app.media, app.drag_ms);
-            app.drag_ms = -1;                   /* 下一帧再按新位置更新 */
+            app.drag_ms = -1;
         } else if (!app.dragging && app.drag_ms >= 0) {
             (void)ql_media_seek(app.media, app.drag_ms);
             app.drag_ms = -1;
@@ -267,18 +216,12 @@ int main(int argc, char **argv)
         update_ui(&app, 0);
         if (!ql_window_poll(app.win))
             break;
-        if (seconds > 0) {
-            clock_gettime(CLOCK_MONOTONIC, &now);
-            if (now.tv_sec - t0.tv_sec >= seconds)
-                break;
-        }
     }
 
-    printf("欠载: %u\n", (unsigned)ql_media_underruns(app.media));
-    ql_media_close(app.media);
+    printf("欠载：%u\n", (unsigned)ql_media_underruns(app.media));
     ql_window_destroy(app.win);
     ql_ui_free(app.ui);
-    ql_ui_doc_free(doc);
+    ql_media_close(app.media);
     qlgl_shutdown();
     return 0;
 }

@@ -3,8 +3,6 @@
  * @brief   滚动容器：`overflow: auto`。
  *
  *   ./build/example/example_09_scroll                    # 打开窗口（滚轮 / 拖右侧滚动条）
- *   ./build/example/example_09_scroll --dump /tmp/s.ppm  # 截图模式
- *   ./build/example/example_09_scroll --scroll 120       # 命令行直接滚到某处再截
  *
  * 三件事：
  *   1. `overflow: auto` 才滚；`overflow: hidden` 只裁不滚（两者都裁）；
@@ -21,7 +19,7 @@
 #define W 260
 #define H 220
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -48,17 +46,6 @@ int main(int argc, char **argv)
            (double)(row1 != NULL ? ql_ui_node_rect(row1).h : 0),
            (double)ql_ui_node_rect(list).h);
 
-    /* 命令行直接滚一段：方便截图对比 */
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--scroll") == 0 && i + 1 < argc) {
-            const ql_coord_t y = (ql_coord_t)strtol(argv[i + 1], NULL, 10);
-            (void)ql_ui_scroll_to(ui, list, 0, y);
-            ql_ui_layout(ui, W, H);
-            printf("已滚到 y=%d（夹紧后 %d）\n", (int)y, (int)list->scroll_y);
-            break;
-        }
-    }
-
     QLWindow *win = ql_window_create("QLGL · 09 scroll", W, H, QL_WINDOW_GL);
     if (win == NULL) {
         printf("建窗口失败（需要 EGL + GLES3 + X11/Wayland）\n");
@@ -67,7 +54,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

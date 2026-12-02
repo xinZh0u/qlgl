@@ -1,0 +1,26 @@
+#root {
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  background-color: #0969DA;
+  color: #FFFFFF;
+  font-size: 12px;
+}
+
+.t {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+#btn {
+  height: 36px;
+  padding: 6px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.h {
+  margin-top: 10px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.75);
+}

@@ -175,9 +175,10 @@ cmake --build build -j
 ```
 
 ```bash
-./build/example/example_22_media --size 820x420 --dump wide.ppm
-./build/example/example_22_media --size 420x600 --dump narrow.ppm
+./build/example/example_22_media
 ```
+
+拖动窗口边缘改宽度，断点会自动切换。
 
 **运行期不解析任何条件**：构建期已经把宽度轴切成区间（这个例程是 `[0,620]` 与
 `[621,∞)`），每个区间编译一套样式；布局时只按视口宽选下标。拖窗口边缘就能看到
@@ -206,8 +207,7 @@ cmake --build build -j
 ```
 
 ```bash
-./build/example/example_23_calc --size 760x430 --dump wide.ppm
-./build/example/example_23_calc --size 420x560 --dump narrow.ppm
+./build/example/example_23_calc
 ```
 
 例程启动时会把文档里的字节码打出来，可以直接看到 `calc((100% - 16px) / 3)` 的形状：
@@ -250,7 +250,7 @@ calc 字节码 35 条（每条 4 字节）
 ```
 
 ```bash
-./build/example/example_24_b5 --size 720x520 --dump b5.ppm
+./build/example/example_24_b5
 ```
 
 点一下紫色按钮：装饰层是 `pointer-events: none`，点击**穿过**它落到按钮上
@@ -302,7 +302,7 @@ calc 字节码 35 条（每条 4 字节）
 ```
 
 ```bash
-./build/example/example_25_b4 --size 720x760 --dump b4.ppm
+./build/example/example_25_b4
 ```
 
 三件事值得记：

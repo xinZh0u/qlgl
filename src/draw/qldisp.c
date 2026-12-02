@@ -276,7 +276,7 @@ uint32_t ql_disp_mem_flush_count(QLDispDriver *driver)
     return ((QLDispMem *)driver)->flush_count;
 }
 
-QLErr ql_disp_mem_save_ppm(QLDispDriver *driver, const char *path)
+QLErr ql_disp_save_ppm(QLDispDriver *driver, const char *path)
 {
     if (driver == NULL || path == NULL)
         return QL_ERR_INVAL;
@@ -304,8 +304,13 @@ QLErr ql_disp_mem_save_ppm(QLDispDriver *driver, const char *path)
         ok = 0;
 
     if (!ok) {
-        QL_LOGE("ql_disp_mem_save_ppm: 写入 %s 失败（磁盘或文件系统错误）", path);
+        QL_LOGE("ql_disp_save_ppm: 写入 %s 失败（磁盘或文件系统错误）", path);
         return QL_ERR_INVAL;
     }
     return QL_OK;
+}
+
+QLErr ql_disp_mem_save_ppm(QLDispDriver *driver, const char *path)
+{
+    return ql_disp_save_ppm(driver, path);
 }

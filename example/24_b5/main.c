@@ -3,7 +3,6 @@
  * @brief   B5 小件：`visibility` / `pointer-events` / `align-self` / `order`。
  *
  *   ./build/example/example_24_b5
- *   ./build/example/example_24_b5 --size 720x520 --dump b5.ppm
  *
  * 点击"可点区域"：装饰层写的是 `pointer-events: none`，所以点击穿过它落到按钮上
  * （终端会打印命中的节点）。把那一行删掉再跑，点击就只会命中装饰层。
@@ -32,7 +31,7 @@ static void on_ok_click(QLUIRoot *ui, QLUINodeRT *node, void *user)
     printf("%s\n", buf);
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -63,7 +62,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

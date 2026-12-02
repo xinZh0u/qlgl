@@ -84,14 +84,25 @@ void apply_theme(QLWindow *win, const char *css_path)
 1. **每个主题一份 `.css`**，构建时选一份（体积最省）；
 2. 保持同一份 CSS，只在 `:root` 里改值（维护最省），重新跑一次 `qltext`。
 
-> **运行期切主题不在支持范围**：`QLUIDoc.styles` 是 `const QLUIStyle *`，
+> **没有“原地换样式表”的 API**：`QLUIDoc.styles` 是 `const QLUIStyle *`，
 > 样式表是只读的静态数据 —— 这正是"编译期定死"的前提。
-> 真要换主题，就准备**两份 doc**（各自一份 CSS），运行时 `ql_ui_doc_free()` +
-> `ql_ui_load_file()` 换一份（例程 `example_06_theme` 就是把同一份 HTML 配三份
-> CSS 各画一张）。
 >
-> 想"运行期只改几个颜色"的话，最省事的是给那几处单独建节点，改它自己的
-> `background-color` —— 但那也不是改样式表，是把颜色写进绘制调用。
+> 但**运行期换主题是支持的**，方式是重新加载一份文档：
+>
+> ```c
+> QLUIRoot *next = ql_ui_load_html_file("index.html", "user.css");
+> if (next != NULL) {
+>     ql_window_set_ui(win, next);   /* 摘旧 root 的输入汇 */
+>     ql_ui_free(old_ui);            /* 旧 root 归你释放 */
+> }
+> ```
+>
+> 这不是重启进程，而是重新解析 HTML/CSS、建一棵新树。
+> 代价是：输入框内容、滚动位置、焦点、动画状态**默认会丢**；
+> 需要保留时，应用自己按 id 迁移。
+>
+> 想"运行期只改几个颜色"且不重建树，最省事的是给那几处单独建节点，
+> 改它自己的 `background-color` —— 但那也不是改样式表，是把颜色写进绘制调用。
 
 ## 用外部 CSS 文件
 
@@ -103,6 +114,41 @@ void apply_theme(QLWindow *win, const char *css_path)
 
 试着自己改一份 `my.css`（把 `example/06_theme/dark.css` 抄一份改颜色），
 跑一下 —— 三分钟内你就能体会到"改界面不用重编译"。
+
+## 运行期 CSS / 换主题：能做什么、不能做什么
+
+| 需求 | 当前支持 | 说明 |
+|---|---|---|
+| 启动时选主题 | ✅ | `ql_ui_load_html_file(html, theme.css)` |
+| 运行期换主题 | ✅ | 重新 load + `ql_window_set_ui()`，不重启进程 |
+| 换主题时保留滚动/焦点/输入值 | ⚠️ | 默认丢失，需应用按 id 迁移 |
+| 只换 CSS、不重建节点树 | ❌ | 没有原地样式表切换 API |
+| 用户自己写 CSS 文件 | ✅ | 需要 `QLGL_BUILD_TEXT_PARSER=ON`（桌面默认） |
+| MCU / 关掉运行期解析 | ❌ | 只能加载构建期 `.qlui` / C 表 |
+| 任意网页 CSS 原样加载 | ❌ | 只支持 qlgl 的 CSS 子集，不支持的项构建期报错 |
+| 每帧改样式 | ❌ | 不是 CSSOM，不要按浏览器方式用 |
+
+这里的“运行期解析”指的是：
+
+```c
+QLUIRoot *ui = ql_ui_load_html_file(html_path, css_path);
+```
+
+它会真正解析 HTML + CSS，产出一棵新的 `QLUIRoot`。
+它**不是** CSSOM：
+
+- 没有 `element.style`；
+- 没有 `getComputedStyle`；
+- 没有“改一个 class 立即重算所有匹配节点”；
+- 换主题 = 重新编译一份文档。
+
+如果你的主题只是“内置 light/dark”，更推荐：
+
+1. 构建期准备多份 CSS / `.qlui`；
+2. 运行时选一份加载；
+3. 需要保留状态时，按 id 迁移；
+4. 以后如果要做“原地换主题”，再引入预编译的 theme table / token 表，
+   而不是运行期 CSSOM。
 
 ## 存成 `.qlui` 缓存
 

@@ -1,0 +1,14 @@
+{
+  "id": "ql.pagination",
+  "name": "Pagination",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "pagination",
+  "host_class": "ql-pagination",
+  "behavior": "ql_kit_pagination",
+  "c_name": "ql_kit_pagination",
+  "props": [
+    { "name": "page", "type": "int" }
+  ],
+  "events": ["change"]
+}

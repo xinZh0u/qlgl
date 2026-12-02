@@ -260,6 +260,7 @@ main img {
 <a href='tutorial/11_input.html' title='输入控件'>输入控件</a>
 <a href='tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
 <a href='tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a href='tutorial/29_widget_kit.html' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -326,6 +327,7 @@ main img {
 <a href='SVG支持设计.html' title='SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）'>SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）</a>
 <a href='媒体播放设计.html' title='媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）'>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
 <a href='平台后端设计.html' class='current' title='平台后端设计（QLPlatform）'>平台后端设计（QLPlatform）</a>
+<a href='Windows后端设计.html' title='Windows 后端设计（Win32 + GDI + DirectWrite）'>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
 <a href='EMBED后端设计.html' title='EMBED 后端设计（13 个标签怎么从占位变成真渲染）'>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
 <a href='底层实现设计.html' title='QLGL 底层实现设计（v0.1 草案）'>QLGL 底层实现设计（v0.1 草案）</a>
 <a href='第三方依赖.html' title='第三方依赖与许可'>第三方依赖与许可</a>
@@ -335,8 +337,10 @@ main img {
 <a href='开发规划.html' title='QLGL 开发规划'>QLGL 开发规划</a>
 <a href='bench.html' title='性能基线（bench.md）'>性能基线（bench.md）</a>
 <a href='性能诊断.html' title='性能诊断：怎么量、怎么判、往哪儿改'>性能诊断：怎么量、怎么判、往哪儿改</a>
-<a href='JS宿主与框架支持.html' title='QLGL JS 宿主与前端框架支持（设计草案）'>QLGL JS 宿主与前端框架支持（设计草案）</a>
-<a href='跨端一致性.html' title='跨端一致性：一份代码多端可跑的边界'>跨端一致性：一份代码多端可跑的边界</a>
+<a href='Widget生态规划.html' title='QLGL Widget 生态规划'>QLGL Widget 生态规划</a>
+<a href='Widget统一契约.html' title='QLGL Widget 统一契约'>QLGL Widget 统一契约</a>
+<a href='应用开发体验规划.html' title='QLGL 应用开发体验规划'>QLGL 应用开发体验规划</a>
+<a href='跨端一致性.html' title='跨端一致性：C + HTML/CSS + Widget API 的共用边界'>跨端一致性：C + HTML/CSS + Widget API 的共用边界</a>
 <a href='命名与API风格.html' title='命名与 API 风格'>命名与 API 风格</a>
 </details>
 <p class='gen'>由 <code>tools/doc/gen_html.py</code> 生成<br>搜索快捷键：<code>/</code></p>
@@ -344,7 +348,7 @@ main img {
 <main><div class='inner'>
 <p class='eyebrow'>设计文档</p>
 <h1>平台后端设计（QLPlatform）</h1>
-<p class='lead'>目标：应用只写 qlglinit() + qlwindow，平台差异（X11 / Wayland / MCU 板级） 全部收在一张回调表里。QLWindow 不知道底下是什么，只调 QLPlatform。</p>
+<p class='lead'>目标：应用只写 qlglinit() + qlwindow，平台差异（X11 / Wayland / Win32 / MCU 板级） 全部收在一张回调表里。QLWindow 不知道底下是什么，只调 QLPlatform。</p>
 <div class="highlight"><pre><span></span><code>应用
  └─ QLWindow（主循环、输入汇、IME/剪贴板、脏区重绘）
      └─ QLPlatform（窗口/显示、事件泵、绘制呈现）
@@ -492,7 +496,21 @@ flush 在真板子上是 SPI/DMA，测试里是拷进另一块内存（模拟"�
   Display/Window，不会互相覆盖。</li>
 </ul>
 <p>调试：<code>QLGL_WINDOW_CPU=1 ./example_00_hello</code> 强制走 CPU 路径，用来和 GL 对照。</p>
-<h2 id="5">5. 测试</h2>
+<h2 id="5-windowswin32-gdi-directwrite">5. Windows（Win32 + GDI + DirectWrite）</h2>
+<p><code>ql_platform_desktop()</code> 在 Windows 构建里多一个 <code>cpu_kind = 3</code>：
+<code>ql_disp_win32_create()</code>。它和 X11/Wayland 后端同构：</p>
+<ul>
+<li>帧缓冲是 <code>CreateDIBSection</code> 的像素内存，<code>flush</code> 用 <code>BitBlt</code> 推脏矩形；</li>
+<li>Per-Monitor V2 高 DPI；设备像素 = CSS px × <code>scale_fx</code>；</li>
+<li>鼠标/滚轮/键盘 → <code>QLInputEvent</code>；<code>WM_IME_*</code> → preedit / 文本提交；</li>
+<li>剪贴板 <code>CF_UNICODETEXT</code> ↔ UTF-8；</li>
+<li>多窗口按 <code>HWND</code> 过滤消息，每窗口独立 <code>QLInput</code>；</li>
+<li>默认字体是 <strong>DirectWrite 系统字体</strong>（微软雅黑 / Segoe UI / Consolas），
+  不依赖 FreeType；<code>@font-face</code> 文本栈仍走 FreeType。</li>
+</ul>
+<p><code>QL_WINDOW_GL</code> 在 Windows W1 没有 GPU 后端，会明确告警并回退 CPU。
+细节见 <a href="Windows后端设计.html">Windows 后端设计</a>。</p>
+<h2 id="6">6. 测试</h2>
 <p><code>test/web/test_window_fake.c</code> 用假平台（内存显示 + 脚本输入）验证桌面侧行为：</p>
 <ul>
 <li><code>qlgl_set_platform(&amp;fake)</code> 后 <code>ql_window_create()</code> 走假后端；</li>
@@ -550,7 +568,7 @@ flush 在真板子上是 SPI/DMA，测试里是拷进另一块内存（模拟"�
 </tbody>
 </table><div class='pager'>
 <a href='媒体播放设计.html'><span class='dir'>上一页</span>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
-<a class='next' href='EMBED后端设计.html'><span class='dir'>下一页</span>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
+<a class='next' href='Windows后端设计.html'><span class='dir'>下一页</span>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
 </div>
 </div></main>
 <aside class='toc'><h5>本页内容</h5><ul>
@@ -558,7 +576,8 @@ flush 在真板子上是 SPI/DMA，测试里是拷进另一块内存（模拟"�
 <li><a href='#2'>2. 选择后端</a></li>
 <li><a href='#3-mcu'>3. MCU 板级实现（已跑通）</a></li>
 <li><a href='#4-cpu'>4. 桌面 CPU 光栅</a></li>
-<li><a href='#5'>5. 测试</a></li>
+<li><a href='#5-windowswin32-gdi-directwrite'>5. Windows（Win32 + GDI + DirectWrite）</a></li>
+<li><a href='#6'>6. 测试</a></li>
 </ul></aside>
 </div>
 <script src='search-index.js'></script>

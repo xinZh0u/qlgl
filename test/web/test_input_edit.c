@@ -124,6 +124,8 @@ static void on_input(QLUIRoot *ui, QLUINodeRT *node, const char *value, void *us
 
 QL_TEST_BEGIN("test_input_edit")
 
+    QL_CHECK_EQ(ql_ui_ime_spot(NULL, NULL, NULL, NULL), 0);
+
     s_disp = ql_disp_mem_create(W, H, QL_COLOR_RGB888);
     QL_CHECK(s_disp != NULL);
 

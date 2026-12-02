@@ -232,6 +232,78 @@ QL_TEST_BEGIN("test_dpr")
         }
         ql_mem_free(cpu2);
     }
+
+    /* ---------- 5. 渐变 / clip-path 的设备坐标在 DPR 2 下仍正确 ---------- */
+    {
+        const char *html =
+            "<div id=root><div id=clip></div><div id=rad></div></div>";
+        const char *css =
+            "#root { position: relative; width: 100px; height: 50px;"
+            " background-color: #080C10; }"
+            "#clip { position: absolute; left: 8px; top: 8px; width: 24px;"
+            " height: 24px; background: linear-gradient(90deg, #FF0000, #00FF00);"
+            " clip-path: circle(50%); }"
+            "#rad { position: absolute; left: 48px; top: 8px; width: 24px;"
+            " height: 24px; background: radial-gradient(circle, #FFFFFF, #FF0000); }";
+        QLUIDoc *fx_doc = ql_ui_load_text(html, css);
+        QL_CHECK(fx_doc != NULL);
+        QLUIRoot *fx_ui = (fx_doc != NULL) ? ql_ui_build(fx_doc) : NULL;
+        QL_CHECK(fx_ui != NULL);
+        if (fx_ui != NULL) {
+            for (int dpr = 1; dpr <= 2; dpr++) {
+                const int fw = 100 * dpr, fh = 50 * dpr;
+                QLGfxGL *gfx = ql_gfx_gl_create("gradient-dpr", fw, fh,
+                                                QL_GFX_GL_OFFSCREEN);
+                if (gfx == NULL) {
+                    QL_TEST_GL_SKIP("渐变 DPR 对比：无法创建 GL 上下文");
+                    break;
+                }
+
+                ql_gfx_gl_set_scale(gfx, dpr * QL_SCALE_ONE);
+                ql_ui_layout(fx_ui, 100, 50);
+                ql_gfx_gl_begin(gfx, bg());
+                ql_ui_render(fx_ui, ql_gfx_gl_draw(gfx));
+                ql_gfx_gl_end(gfx);
+
+                uint8_t *rgba = (uint8_t *)ql_mem_calloc(
+                    1, (size_t)fw * (size_t)fh * 4u);
+                QL_CHECK(rgba != NULL);
+                if (rgba != NULL) {
+                    QL_CHECK_EQ(ql_gfx_gl_read_pixels(gfx, rgba,
+                                                       (uint32_t)fw * 4u),
+                                QL_OK);
+                    const int cx = 20 * dpr, cy = 20 * dpr;
+                    const int ox = 9 * dpr, oy = 9 * dpr;
+                    const int rx = 60 * dpr, ry = 20 * dpr;
+                    const uint8_t *clip_px =
+                        rgba + ((size_t)cy * (size_t)fw + (size_t)cx) * 4u;
+                    const uint8_t *clip_out_px =
+                        rgba + ((size_t)oy * (size_t)fw + (size_t)ox) * 4u;
+                    const uint8_t *rad_px =
+                        rgba + ((size_t)ry * (size_t)fw + (size_t)rx) * 4u;
+                    const int clip_diff =
+                        abs((int)clip_px[0] - 8) + abs((int)clip_px[1] - 12) +
+                        abs((int)clip_px[2] - 16);
+                    const int clip_out_diff =
+                        abs((int)clip_out_px[0] - 8) + abs((int)clip_out_px[1] - 12) +
+                        abs((int)clip_out_px[2] - 16);
+                    const int radial_diff =
+                        abs((int)rad_px[0] - 8) + abs((int)rad_px[1] - 12) +
+                        abs((int)rad_px[2] - 16);
+                    printf("  DPR %dx：clip diff=%d/outside=%d, radial diff=%d\n",
+                           dpr, clip_diff, clip_out_diff, radial_diff);
+                    QL_CHECK(clip_diff > 80);
+                    QL_CHECK(clip_out_diff < 24);
+                    QL_CHECK(radial_diff > 80);
+                    ql_mem_free(rgba);
+                }
+                ql_gfx_gl_destroy(gfx);
+            }
+            ql_ui_free(fx_ui);
+        }
+        if (fx_doc != NULL)
+            ql_ui_doc_free(fx_doc);
+    }
 #endif
 
     ql_ui_free(ui);

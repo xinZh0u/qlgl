@@ -1,1 +1,7 @@
-#r { width: 40px; height: 40px; }
+#r {
+    width: 40px;
+    height: 40px;
+    text-transform: uppercase;
+    text-overflow: ellipsis;
+    word-break: break-all;
+}

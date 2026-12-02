@@ -3,7 +3,6 @@
  * @brief   触摸：单指点按 / 单指拖动滚动 / 双指捏合缩放整页。
  *
  *   ./build/example/example_37_touch                      # 打开窗口（触摸屏或鼠标）
- *   ./build/example/example_37_touch --dump /tmp/t.ppm    # 截图（zoom 100%）
  *
  * 触摸是**后端原样上报、界面层认手势**：
  *
@@ -37,7 +36,9 @@ static QLUINodeRT *s_zoom_label;
 static QLUINodeRT *s_status;
 static QLUINodeRT *s_list;
 
+#if defined(QLGL_ENABLE_GL)
 static QLGfxGL  *s_gfx;
+#endif
 static ql_coord_t s_win_w = W, s_win_h = H;
 static ql_coord_t s_zoom = QL_SCALE_ONE;   /* 当前缩放（26.6） */
 static ql_coord_t s_zoom0 = QL_SCALE_ONE;  /* 捏合开始时的缩放 */
@@ -82,6 +83,11 @@ static ql_coord_t clamp_zoom(ql_coord_t z)
 /* 真的落一次缩放：告诉后端、按新基准重排、标脏、更新标签 */
 static void apply_zoom_now(ql_coord_t z)
 {
+#if !defined(QLGL_ENABLE_GL)
+    /* CPU 后端没有"页面缩放"（ql_gfx_gl_set_zoom 是 GPU 后端的能力）。 */
+    (void)z;
+    return;
+#else
     s_zoom = clamp_zoom(z);
     if (s_gfx == NULL) {
         s_pending_zoom = 1;      /* 第一帧还没到（拿不到 gfx），钩子里再落 */
@@ -94,6 +100,7 @@ static void apply_zoom_now(ql_coord_t z)
     static char pct[16];
     snprintf(pct, sizeof(pct), "%d%%", (int)((int64_t)s_zoom * 100 / QL_SCALE_ONE));
     ql_ui_set_text(s_ui, s_zoom_label, pct);
+#endif /* QLGL_ENABLE_GL */
 }
 
 static void apply_zoom(ql_coord_t z)
@@ -142,11 +149,15 @@ static void on_pinch(QLUIRoot *ui, ql_coord_t cx, ql_coord_t cy,
 static int on_frame(QLUIRoot *ui, QLWindow *win, void *user)
 {
     (void)ui; (void)user;
+#if defined(QLGL_ENABLE_GL)
     QLGfxGL *gfx = ql_window_gfx(win);
     if (gfx == NULL)
         return 0;
     s_gfx = gfx;
     ql_gfx_gl_window_size(gfx, &s_win_w, &s_win_h);
+#else
+    ql_window_size(win, &s_win_w, &s_win_h);
+#endif
     if (s_pending_zoom) {
         s_pending_zoom = 0;
         apply_zoom_now(s_zoom);   /* 值可能没变，但还没落到后端过 */
@@ -158,7 +169,7 @@ static int on_frame(QLUIRoot *ui, QLWindow *win, void *user)
     return 0;
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -193,48 +204,6 @@ int main(int argc, char **argv)
     (void)ql_ui_set_node_click_cb(ui, pad, on_pad_click, NULL);
     ql_ui_set_pinch_cb(ui, on_pinch, NULL);
 
-    /*
-     * `--zoom 150`：启动时就按 150% 布局与绘制。截图对比用，省得手上没有触摸屏
-     * 就没法验证缩放路径（缩放本身的识别仍然只在合成手势里验）。
-     */
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--zoom") == 0 && i + 1 < argc) {
-            const long pct = strtol(argv[++i], NULL, 10);
-            if (pct >= 50 && pct <= 300) {
-                s_zoom = (ql_coord_t)((int64_t)pct * QL_SCALE_ONE / 100);
-                s_pending_zoom = (s_zoom != QL_SCALE_ONE);
-            }
-        }
-    }
-
-    /*
-     * 没有窗口时（离屏 / --dump）用合成事件走一遍触摸链路，验证手势识别：
-     * 单指点按 → 1 次点击；单指拖列表 → 滚动且不算点击；双指拉开 → 放大。
-     */
-    if (argc == 1) {
-        printf("合成手势（窗口模式请用触摸屏或鼠标）\n");
-        (void)ql_input_push_touch(60, 100, QL_TOUCH_DOWN, 0, 1);
-        (void)ql_input_push_touch(60, 100, QL_TOUCH_UP, 0, 0);
-        (void)ql_input_dispatch();
-
-        (void)ql_input_push_touch(170, 400, QL_TOUCH_DOWN, 0, 1);
-        for (int i = 1; i <= 6; i++)
-            (void)ql_input_push_touch(170, 400 - i * 10, QL_TOUCH_MOVE, 0, 1);
-        (void)ql_input_push_touch(170, 340, QL_TOUCH_UP, 0, 0);
-        (void)ql_input_dispatch();
-        printf("列表拖动后 scroll_y=%d（应 > 0），点击次数仍为 %d\n",
-               (int)s_list->scroll_y, s_taps);
-
-        (void)ql_input_push_touch(120, 400, QL_TOUCH_DOWN, 0, 1);
-        (void)ql_input_push_touch(220, 400, QL_TOUCH_DOWN, 1, 2);
-        (void)ql_input_push_touch(100, 400, QL_TOUCH_MOVE, 0, 2);
-        (void)ql_input_push_touch(260, 400, QL_TOUCH_MOVE, 1, 2);
-        (void)ql_input_push_touch(100, 400, QL_TOUCH_UP, 0, 1);
-        (void)ql_input_push_touch(260, 400, QL_TOUCH_UP, 1, 0);
-        (void)ql_input_dispatch();
-        printf("捏合 100→160px：zoom=%d%%\n", (int)(s_zoom * 100 / QL_SCALE_ONE));
-    }
-
     QLWindow *win = ql_window_create("QLGL · 37 touch", W, H, QL_WINDOW_GL);
     if (win == NULL) {
         printf("建窗口失败（需要 EGL + GLES3 + X11/Wayland）\n");
@@ -244,7 +213,7 @@ int main(int argc, char **argv)
     }
     ql_window_set_frame_cb(win, on_frame, NULL);
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

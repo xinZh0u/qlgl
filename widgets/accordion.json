@@ -1,0 +1,14 @@
+{
+  "id": "ql.accordion",
+  "name": "Accordion",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "accordion",
+  "host_class": "ql-accordion",
+  "behavior": "ql_kit_accordion",
+  "c_name": "ql_kit_accordion",
+  "props": [
+    { "name": "open", "type": "int" }
+  ],
+  "events": ["change"]
+}

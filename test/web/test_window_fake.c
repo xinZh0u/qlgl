@@ -188,8 +188,8 @@ QL_TEST_BEGIN("test_window_fake")
         QL_CHECK_EQ((int)h, 60);
 
         /* 走平台 dump（不是 GL）：文件必须存在且非空 */
-        QL_CHECK_EQ(ql_window_dump_ppm(win, "/tmp/qlgl_fake.ppm"), 1);
-        FILE *f = fopen("/tmp/qlgl_fake.ppm", "rb");
+        QL_CHECK_EQ(ql_window_dump_ppm(win, "qlgl_fake.ppm"), 1);
+        FILE *f = fopen("qlgl_fake.ppm", "rb");
         QL_CHECK(f != NULL);
         if (f != NULL) {
             fseek(f, 0, SEEK_END);
@@ -215,7 +215,7 @@ QL_TEST_BEGIN("test_window_fake")
         ql_window_quit(win);
         QL_CHECK_EQ(ql_window_poll(win), 0);
         ql_window_destroy(win);
-        remove("/tmp/qlgl_fake.ppm");
+        remove("qlgl_fake.ppm");
     }
 
     ql_ui_free(ui);

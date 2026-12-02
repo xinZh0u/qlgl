@@ -984,7 +984,11 @@ static void cpu_draw_text(QLDraw2D *self, const QLFont *font, const char *text, 
         (ql_coord_t)((int64_t)self->scale_fx * elem_len_fx(self) / QL_SCALE_ONE);
     const int uniform_pos = (self->elem_x_fx > 0 &&
                              self->elem_x_fx == self->elem_y_fx);
-    const QLFont *scaled = ql_draw2d_device_font(font, font_fx);
+    /*
+     * 非等比缩放走几何变换，不会使用 `scaled`。不要为了未使用的字号查询
+     * 默认字体缓存：缓存满时可能淘汰并释放当前 `font`，后续排版仍会读取它。
+     */
+    const QLFont *scaled = uniform_pos ? ql_draw2d_device_font(font, font_fx) : font;
     /*
      * 只有"等比 + 正 + 真的拿到了另一个字号的字体"才算清晰路径。
      * 位图字体（MCU 默认）根本没有别的字号可换，只能靠几何变换缩放。

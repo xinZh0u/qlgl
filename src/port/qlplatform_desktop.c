@@ -12,15 +12,21 @@
 #include <string.h>
 #include <time.h>
 
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+
 #include <qlgl/qlgl.h>
 
 struct QLPlatformWindow {
     int backend;                 /* QLWindowBackend */
     int kind;                    /* 0 = GL, 1 = CPU */
-    int cpu_kind;                /* 0 = 内存, 1 = Wayland, 2 = X11 */
+    int cpu_kind;                /* 0 = 内存, 1 = Wayland, 2 = X11, 3 = Win32 */
     QLInput *in;                 /* 每窗口输入实例；NULL = 进程默认 */
 
+#if defined(QLGL_ENABLE_GL)
     QLGfxGL     *gl;
+#endif
     QLDispDriver *disp;
     QLCanvas     canvas;
     QLDraw2D     d2d;
@@ -77,10 +83,17 @@ static QLPlatformWindow *cpu_open(const char *title, ql_coord_t w, ql_coord_t h,
         d = ql_disp_mem_create(w, h, QL_COLOR_RGB888);
         cpu_kind = 0;
     } else {
-#if defined(QLGL_ENABLE_X11)
-        d = ql_disp_x11_create(title, w, h, QL_COLOR_FORMAT_AUTO);
+#if defined(QLGL_ENABLE_WIN32)
+        d = ql_disp_win32_create(title, w, h, QL_COLOR_FORMAT_AUTO);
         if (d != NULL)
-            cpu_kind = 2;
+            cpu_kind = 3;
+#endif
+#if defined(QLGL_ENABLE_X11)
+        if (d == NULL) {
+            d = ql_disp_x11_create(title, w, h, QL_COLOR_FORMAT_AUTO);
+            if (d != NULL)
+                cpu_kind = 2;
+        }
 #endif
 #if defined(QLGL_ENABLE_WAYLAND)
         if (d == NULL) {
@@ -105,6 +118,10 @@ static QLPlatformWindow *cpu_open(const char *title, ql_coord_t w, ql_coord_t h,
         else if (cpu_kind == 1)
             ql_disp_wayland_destroy(d);
 #endif
+#if defined(QLGL_ENABLE_WIN32)
+        else if (cpu_kind == 3)
+            ql_disp_win32_destroy(d);
+#endif
         return NULL;
     }
     pw->backend = backend;
@@ -125,8 +142,17 @@ static QLPlatformWindow *desktop_open(const char *title, ql_coord_t w, ql_coord_
 {
     if (w <= 0 || h <= 0)
         return NULL;
-    if (backend == QL_WINDOW_GL)
-        return gl_open(title, w, h, backend);
+    if (backend == QL_WINDOW_GL) {
+        QLPlatformWindow *pw = gl_open(title, w, h, backend);
+        if (pw != NULL)
+            return pw;
+        /*
+         * 没有 GPU 后端（Windows W1 / 没有 EGL 的机器）时回退 CPU：
+         * 界面仍然完整可用，但必须在日志里说清楚，不能白屏。
+         */
+        QL_LOGW("platform: GL backend unavailable; falling back to CPU raster");
+        backend = QL_WINDOW_CPU;
+    }
     return cpu_open(title, w, h, backend);
 }
 
@@ -146,6 +172,9 @@ static void desktop_close(QLPlatformWindow *pw)
 #endif
 #if defined(QLGL_ENABLE_X11)
         case 2: ql_disp_x11_destroy(pw->disp); break;
+#endif
+#if defined(QLGL_ENABLE_WIN32)
+        case 3: ql_disp_win32_destroy(pw->disp); break;
 #endif
         default: break;
         }
@@ -171,6 +200,9 @@ static int desktop_poll(QLPlatformWindow *pw)
 #if defined(QLGL_ENABLE_X11)
     case 2: return ql_disp_x11_poll(pw->disp);
 #endif
+#if defined(QLGL_ENABLE_WIN32)
+    case 3: return ql_disp_win32_poll(pw->disp);
+#endif
     default: return 1;                 /* 内存驱动永不关窗 */
     }
 }
@@ -192,6 +224,9 @@ static void desktop_set_input(QLPlatformWindow *pw, QLInput *in)
 #endif
 #if defined(QLGL_ENABLE_X11)
     case 2: ql_disp_x11_set_input(pw->disp, in); break;
+#endif
+#if defined(QLGL_ENABLE_WIN32)
+    case 3: ql_disp_win32_set_input(pw->disp, in); break;
 #endif
     default: break;
     }
@@ -216,12 +251,19 @@ static int desktop_wait(QLPlatformWindow *pw, int timeout_ms)
 #if defined(QLGL_ENABLE_X11)
     case 2: return ql_disp_x11_wait(pw->disp, timeout_ms);
 #endif
+#if defined(QLGL_ENABLE_WIN32)
+    case 3: return ql_disp_win32_wait(pw->disp, timeout_ms);
+#endif
     default:
         if (timeout_ms > 0) {
+#if defined(_WIN32)
+            Sleep((DWORD)timeout_ms);
+#else
             struct timespec ts;
             ts.tv_sec = timeout_ms / 1000;
             ts.tv_nsec = (long)(timeout_ms % 1000) * 1000000L;
             nanosleep(&ts, NULL);
+#endif
         }
         return 1;
     }
@@ -263,6 +305,9 @@ static int desktop_resize_pending(QLPlatformWindow *pw)
 #if defined(QLGL_ENABLE_X11)
     case 2: pending = ql_disp_x11_resize_pending(pw->disp); break;
 #endif
+#if defined(QLGL_ENABLE_WIN32)
+    case 3: pending = ql_disp_win32_resize_pending(pw->disp); break;
+#endif
     default: break;
     }
     /* X11/Wayland 已经重建了帧缓冲；画布是字段拷贝，必须重新取一份 */
@@ -288,6 +333,9 @@ static QLErr desktop_resize(QLPlatformWindow *pw, ql_coord_t w, ql_coord_t h)
 #endif
 #if defined(QLGL_ENABLE_WAYLAND)
     case 1: return ql_disp_wayland_resize(pw->disp, w, h);
+#endif
+#if defined(QLGL_ENABLE_WIN32)
+    case 3: return ql_disp_win32_resize(pw->disp, w, h);
 #endif
     default: return QL_ERR_UNSUPPORTED;
     }
@@ -437,7 +485,7 @@ static int desktop_dump(QLPlatformWindow *pw, QLUIRoot *ui, ql_color_t bg,
         return 0;
     ql_ui_render(ui, d2d);
     desktop_end(pw);
-    return ql_disp_mem_save_ppm(pw->disp, path) == QL_OK;
+    return ql_disp_save_ppm(pw->disp, path) == QL_OK;
 }
 
 static void desktop_attach_clipboard(QLPlatformWindow *pw, QLUIRoot *ui)
@@ -458,6 +506,10 @@ static void desktop_attach_clipboard(QLPlatformWindow *pw, QLUIRoot *ui)
     if (pw->cpu_kind == 2)
         ql_disp_x11_attach_clipboard(pw->disp, ui);
 #endif
+#if defined(QLGL_ENABLE_WIN32)
+    if (pw->cpu_kind == 3)
+        ql_disp_win32_attach_clipboard(pw->disp, ui);
+#endif
     (void)ui;
 }
 
@@ -466,11 +518,18 @@ static void desktop_attach_ime(QLPlatformWindow *pw, QLUIRoot *ui)
     if (pw == NULL || ui == NULL)
         return;
 #if defined(QLGL_ENABLE_GL)
-    if (pw->kind == 0)
+    if (pw->kind == 0) {
         ql_gfx_gl_attach_ime(pw->gl, ui);
-#else
-    (void)ui;
+        return;
+    }
 #endif
+#if defined(QLGL_ENABLE_WIN32)
+    if (pw->cpu_kind == 3) {
+        ql_disp_win32_attach_ime(pw->disp, ui);
+        return;
+    }
+#endif
+    (void)ui;
 }
 
 static void desktop_set_ime_spot(QLPlatformWindow *pw, ql_coord_t x, ql_coord_t y,
@@ -487,9 +546,12 @@ static void desktop_set_ime_spot(QLPlatformWindow *pw, ql_coord_t x, ql_coord_t 
 #if defined(QLGL_ENABLE_X11)
     if (pw->cpu_kind == 2)
         ql_disp_x11_set_ime_spot(pw->disp, x, y, h);
-#else
-    (void)x; (void)y; (void)h;
 #endif
+#if defined(QLGL_ENABLE_WIN32)
+    if (pw->cpu_kind == 3)
+        ql_disp_win32_set_ime_spot(pw->disp, x, y, h);
+#endif
+    (void)x; (void)y; (void)h;
 }
 
 static void *desktop_native(QLPlatformWindow *pw, const char *what)
@@ -498,6 +560,7 @@ static void *desktop_native(QLPlatformWindow *pw, const char *what)
     if (pw != NULL && pw->kind == 0 && what != NULL && strcmp(what, "gl") == 0)
         return pw->gl;
 #else
+    (void)pw;
     (void)what;
 #endif
     return NULL;

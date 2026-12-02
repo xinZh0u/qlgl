@@ -1432,6 +1432,21 @@ typedef struct {
 } QLUIImageInput;
 
 QLErr       ql_ui_register_image(QLUIRoot *ui, const QLUIImageInput *in);
+
+/* 文件直读：自动探测格式、自动用已装好的平台后端（JPEG 等） */
+QLErr ql_ui_register_image_file(QLUIRoot *ui, const char *name,
+                                const char *path);
+
+/* 大图自动降采样：opts == NULL 等价于上面那个（保留原尺寸） */
+typedef struct {
+    uint16_t max_w, max_h;
+    uint32_t max_pixels;
+    uint8_t  downscale;
+} QLImageLoadOpts;
+QLErr ql_ui_register_image_file_ex(QLUIRoot *ui, const char *name,
+                                   const char *path,
+                                   const QLImageLoadOpts *opts);
+
 const QLImage *ql_ui_node_image(const QLUIRoot *ui, const QLUINodeRT *node);
 ```
 
@@ -1479,6 +1494,10 @@ ThorVG 后端已编入 SVG/Lottie/PNG/JPEG/WebP/GIF/SFNT 全部 loader；`<text>
 `src_format = QL_IMAGE_SRC_AUTO` 时按魔数探测（PNG/BMP/QOI/JPEG/SVG；
 SVG 按开头是否出现 `<svg` 判断；RAW 无法探测，必须显式给）。
 
+`qlgl_init()` 会按编译能力自动挂平台后端（Linux/PC 上是 libjpeg），应用不需要再写
+`#if QL_FEAT_IMG_LIBJPEG` + `ql_image_set_platform_backend()`；需要换后端时在 init
+之后自己覆盖即可。
+
 **构建期**用同一份解码器：`qltext cc --root DIR --pixel-format rgb565` 会把
 `<img src>` 指向的文件解成目标格式嵌入 doc，运行时**零解码**。
 
@@ -1523,6 +1542,23 @@ ql_image_set_platform_backend(ql_image_backend_libjpeg());
 **CPU 与 GPU 都有 `blit_image`**，两者逐像素一致（`test_gl_vs_cpu` 里有一页专门比对，
 差异 0.00%）。GPU 侧是"图片单独成批 + 纹理缓存"，滤波默认 `GL_NEAREST` 以对齐 CPU 的
 最近邻；想要双线性就把 `QL_CFG_IMAGE_BILINEAR` 设成 1（两条后端一起变）。
+
+### 视频 / 媒体绑定
+
+```c
+QLErr    ql_ui_bind_media(QLUIRoot *ui, QLUINodeRT *node, QLMedia *media);
+QLMedia *ql_ui_bind_media_file(QLUIRoot *ui, QLUINodeRT *node,
+                               const char *path);
+void     ql_ui_unbind_media(QLUIRoot *ui, QLUINodeRT *node);
+```
+
+- `ql_ui_bind_media()`：调用方打开并拥有 `QLMedia`，只负责把帧画进 `<video>`；
+- `ql_ui_bind_media_file()`：打开文件 + 绑定，`QLMedia` 归 ui 所有，
+  `unbind` / `ql_ui_free` 会自动 close；
+- `ql_ui_unbind_media()`：解绑；只 close 由 `bind_media_file()` 创建的 media。
+
+播放控制仍用 `ql_media_play/pause/seek/set_volume/progress/...`，在主循环里
+`ql_media_poll()` 派发事件。
 
 ### 图像热区（`<map>` / `<area>`）
 

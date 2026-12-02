@@ -3,7 +3,6 @@
  * @brief   B4 收尾：`background-image: url()` + `size` / `position` / `repeat`。
  *
  *   ./build/example/example_28_bg_image
- *   ./build/example/example_28_bg_image --size 720x700 --dump bg.ppm
  *
  * 图片来自**运行期注册**（`ql_ui_register_image` 按名字填像素）——
  * 与 `<img src>` 共用一张资源表，所以同一个名字只解码一次。
@@ -33,7 +32,7 @@ static void build_checker(void)
     }
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -68,7 +67,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

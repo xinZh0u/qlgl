@@ -473,16 +473,27 @@ const char *ql_image_svg_backend_name(void)
 
 #if QL_FEAT_IMG_SVG_THORVG
 QLErr ql_svg_load_font_thorvg(const char *path);
+void  ql_svg_set_font_path_thorvg(const char *path);
 
 QLErr ql_image_svg_load_font(const char *path)
 {
     return ql_svg_load_font_thorvg(path);
+}
+
+void ql_image_svg_set_default_font(const char *path)
+{
+    ql_svg_set_font_path_thorvg(path);
 }
 #else
 QLErr ql_image_svg_load_font(const char *path)
 {
     (void)path;
     return QL_ERR_UNSUPPORTED;
+}
+
+void ql_image_svg_set_default_font(const char *path)
+{
+    (void)path;
 }
 #endif
 
@@ -653,6 +664,11 @@ QLErr ql_image_svg_load_font(const char *path)
 {
     (void)path;
     return QL_ERR_UNSUPPORTED;
+}
+
+void ql_image_svg_set_default_font(const char *path)
+{
+    (void)path;
 }
 
 QLErr ql_image_svg_set_backend(const char *name)

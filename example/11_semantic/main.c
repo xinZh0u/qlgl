@@ -3,7 +3,6 @@
  * @brief   纯语义标签：真实 HTML 片段贴进来就能画。
  *
  *   ./build/example/example_11_semantic                    # 打开窗口
- *   ./build/example/example_11_semantic --dump /tmp/a.ppm   # 截图模式
  *
  * 这些标签**不引入任何新能力** —— UA 默认样式只有 block / inline，加它们的目的是
  * "别报错"。所以这个例程的重点是：哪些能看出区别，哪些看不出。
@@ -23,7 +22,7 @@
 #define W 320
 #define H 348
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -46,7 +45,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

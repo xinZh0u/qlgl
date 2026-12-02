@@ -13,6 +13,10 @@
 #define W 64
 #define H 64
 
+#ifndef QL_PNG_ASSET_DIR
+#define QL_PNG_ASSET_DIR "test/assets/png"
+#endif
+
 static QLDispDriver *s_disp;
 static QLCanvas s_cv;
 
@@ -946,6 +950,46 @@ QL_TEST_BEGIN("test_image")
 
         ql_image_set_decode_budget(0);             /* 恢复默认 */
         QL_CHECK_EQ(ql_image_decode_budget(), (size_t)QL_CFG_IMAGE_MAX_DECODED_BYTES);
+    }
+
+    /* ---------- 22. 文件直读：ql_ui_register_image_file ---------- */
+    {
+        QLUIDoc *doc = NULL;
+        QLUIRoot *ui = mk("<div id=r><img src=\"pic\"></div>", "", &doc);
+        QL_CHECK(ui != NULL);
+        if (ui != NULL) {
+            char path[512];
+            snprintf(path, sizeof(path), "%s/rgb8_quad.png", QL_PNG_ASSET_DIR);
+            QL_CHECK_EQ(ql_ui_register_image_file(ui, "pic", path), QL_OK);
+            QLUINodeRT *img_node =
+                ql_ui_find_by_tag(ui, QL_UI_TAG_IMG, 0);
+            const QLImage *img = ql_ui_node_image(ui, img_node);
+            QL_CHECK(img != NULL);
+            if (img != NULL) {
+                QL_CHECK_EQ((int)img->w, 33);
+                QL_CHECK_EQ((int)img->h, 17);
+            }
+
+            /* 带尺寸策略：按最大宽度 16 自动降采样，保持宽高比 */
+            QLImageLoadOpts opts;
+            memset(&opts, 0, sizeof(opts));
+            opts.max_w = 16;
+            opts.downscale = 1;
+            QL_CHECK_EQ(ql_ui_register_image_file_ex(ui, "pic", path, &opts),
+                        QL_OK);
+            img = ql_ui_node_image(ui, img_node);
+            QL_CHECK(img != NULL);
+            if (img != NULL) {
+                QL_CHECK_EQ((int)img->w, 16);
+                QL_CHECK_EQ((int)img->h, 8);
+            }
+
+            /* 文件不存在：明确 IO 错误，不是静默失败 */
+            QL_CHECK_EQ(ql_ui_register_image_file(ui, "pic", "no-such.png"),
+                        QL_ERR_IO);
+            ql_ui_free(ui);
+            ql_ui_doc_free(doc);
+        }
     }
 
     ql_disp_mem_destroy(s_disp);

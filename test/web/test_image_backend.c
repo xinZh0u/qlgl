@@ -158,6 +158,14 @@ static void expect_rgba(const QLImage *img, int x, int y, int r, int g, int b, i
 
 QL_TEST_BEGIN("test_image_backend")
 
+    /* qlgl_init() 会按编译能力自动挂后端；应用自己装的才不会被覆盖 */
+#if QL_FEAT_IMG_LIBJPEG
+    QL_CHECK(ql_image_platform_backend() != NULL);
+    if (ql_image_platform_backend() != NULL)
+        QL_CHECK_STR(ql_image_platform_backend()->name, "libjpeg");
+#else
+    QL_CHECK(ql_image_platform_backend() == NULL);
+#endif
     ql_image_set_platform_backend(NULL);
     QL_CHECK(ql_image_platform_backend() == NULL);
 

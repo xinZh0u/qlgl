@@ -260,6 +260,7 @@ main img {
 <a href='../../tutorial/11_input.html' title='输入控件'>输入控件</a>
 <a href='../../tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
 <a href='../../tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a href='../../tutorial/29_widget_kit.html' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='../../tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -326,6 +327,7 @@ main img {
 <a href='../../SVG支持设计.html' title='SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）'>SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）</a>
 <a href='../../媒体播放设计.html' title='媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）'>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
 <a href='../../平台后端设计.html' title='平台后端设计（QLPlatform）'>平台后端设计（QLPlatform）</a>
+<a href='../../Windows后端设计.html' title='Windows 后端设计（Win32 + GDI + DirectWrite）'>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
 <a href='../../EMBED后端设计.html' title='EMBED 后端设计（13 个标签怎么从占位变成真渲染）'>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
 <a href='../../底层实现设计.html' title='QLGL 底层实现设计（v0.1 草案）'>QLGL 底层实现设计（v0.1 草案）</a>
 <a href='../../第三方依赖.html' title='第三方依赖与许可'>第三方依赖与许可</a>
@@ -335,8 +337,10 @@ main img {
 <a href='../../开发规划.html' title='QLGL 开发规划'>QLGL 开发规划</a>
 <a href='../../bench.html' title='性能基线（bench.md）'>性能基线（bench.md）</a>
 <a href='../../性能诊断.html' title='性能诊断：怎么量、怎么判、往哪儿改'>性能诊断：怎么量、怎么判、往哪儿改</a>
-<a href='../../JS宿主与框架支持.html' title='QLGL JS 宿主与前端框架支持（设计草案）'>QLGL JS 宿主与前端框架支持（设计草案）</a>
-<a href='../../跨端一致性.html' title='跨端一致性：一份代码多端可跑的边界'>跨端一致性：一份代码多端可跑的边界</a>
+<a href='../../Widget生态规划.html' title='QLGL Widget 生态规划'>QLGL Widget 生态规划</a>
+<a href='../../Widget统一契约.html' title='QLGL Widget 统一契约'>QLGL Widget 统一契约</a>
+<a href='../../应用开发体验规划.html' title='QLGL 应用开发体验规划'>QLGL 应用开发体验规划</a>
+<a href='../../跨端一致性.html' title='跨端一致性：C + HTML/CSS + Widget API 的共用边界'>跨端一致性：C + HTML/CSS + Widget API 的共用边界</a>
 <a href='../../命名与API风格.html' title='命名与 API 风格'>命名与 API 风格</a>
 </details>
 <p class='gen'>由 <code>tools/doc/gen_html.py</code> 生成<br>搜索快捷键：<code>/</code></p>
@@ -2603,6 +2607,21 @@ qlui: 错误：index.css:8: margin/padding 只接受构建期就能算成 px 的
 <span class="p">}</span><span class="w"> </span><span class="n">QLUIImageInput</span><span class="p">;</span>
 
 <span class="n">QLErr</span><span class="w">       </span><span class="nf">ql_ui_register_image</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">QLUIImageInput</span><span class="w"> </span><span class="o">*</span><span class="n">in</span><span class="p">);</span>
+
+<span class="cm">/* 文件直读：自动探测格式、自动用已装好的平台后端（JPEG 等） */</span>
+<span class="n">QLErr</span><span class="w"> </span><span class="nf">ql_ui_register_image_file</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">,</span>
+<span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">path</span><span class="p">);</span>
+
+<span class="cm">/* 大图自动降采样：opts == NULL 等价于上面那个（保留原尺寸） */</span>
+<span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">uint16_t</span><span class="w"> </span><span class="n">max_w</span><span class="p">,</span><span class="w"> </span><span class="n">max_h</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">max_pixels</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">uint8_t</span><span class="w">  </span><span class="n">downscale</span><span class="p">;</span>
+<span class="p">}</span><span class="w"> </span><span class="n">QLImageLoadOpts</span><span class="p">;</span>
+<span class="n">QLErr</span><span class="w"> </span><span class="nf">ql_ui_register_image_file_ex</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">,</span>
+<span class="w">                                   </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">path</span><span class="p">,</span>
+<span class="w">                                   </span><span class="k">const</span><span class="w"> </span><span class="n">QLImageLoadOpts</span><span class="w"> </span><span class="o">*</span><span class="n">opts</span><span class="p">);</span>
+
 <span class="k">const</span><span class="w"> </span><span class="n">QLImage</span><span class="w"> </span><span class="o">*</span><span class="nf">ql_ui_node_image</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">);</span>
 </code></pre></div>
 
@@ -2700,6 +2719,9 @@ SVG 里的 <code>currentColor</code> 会取元素自己的 <code>color</code>（
 <p><code>out_format</code> 默认 <strong>RGBA8888</strong>（它的枚举值就是 0，所以 <code>memset</code> 清零的请求即默认）。
 <code>src_format = QL_IMAGE_SRC_AUTO</code> 时按魔数探测（PNG/BMP/QOI/JPEG/SVG；
 SVG 按开头是否出现 <code>&lt;svg</code> 判断；RAW 无法探测，必须显式给）。</p>
+<p><code>qlgl_init()</code> 会按编译能力自动挂平台后端（Linux/PC 上是 libjpeg），应用不需要再写
+<code>#if QL_FEAT_IMG_LIBJPEG</code> + <code>ql_image_set_platform_backend()</code>；需要换后端时在 init
+之后自己覆盖即可。</p>
 <p><strong>构建期</strong>用同一份解码器：<code>qltext cc --root DIR --pixel-format rgb565</code> 会把
 <code>&lt;img src&gt;</code> 指向的文件解成目标格式嵌入 doc，运行时<strong>零解码</strong>。</p>
 <h3 id="jpeg">平台后端（JPEG 等）</h3>
@@ -2767,6 +2789,21 @@ SVG 按开头是否出现 <code>&lt;svg</code> 判断；RAW 无法探测，必�
 <p><strong>CPU 与 GPU 都有 <code>blit_image</code></strong>，两者逐像素一致（<code>test_gl_vs_cpu</code> 里有一页专门比对，
 差异 0.00%）。GPU 侧是"图片单独成批 + 纹理缓存"，滤波默认 <code>GL_NEAREST</code> 以对齐 CPU 的
 最近邻；想要双线性就把 <code>QL_CFG_IMAGE_BILINEAR</code> 设成 1（两条后端一起变）。</p>
+<h3 id="_7">视频 / 媒体绑定</h3>
+<div class="highlight"><pre><span></span><code><span class="n">QLErr</span><span class="w">    </span><span class="nf">ql_ui_bind_media</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">QLMedia</span><span class="w"> </span><span class="o">*</span><span class="n">media</span><span class="p">);</span>
+<span class="n">QLMedia</span><span class="w"> </span><span class="o">*</span><span class="nf">ql_ui_bind_media_file</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">,</span>
+<span class="w">                               </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">path</span><span class="p">);</span>
+<span class="kt">void</span><span class="w">     </span><span class="nf">ql_ui_unbind_media</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">);</span>
+</code></pre></div>
+
+<ul>
+<li><code>ql_ui_bind_media()</code>：调用方打开并拥有 <code>QLMedia</code>，只负责把帧画进 <code>&lt;video&gt;</code>；</li>
+<li><code>ql_ui_bind_media_file()</code>：打开文件 + 绑定，<code>QLMedia</code> 归 ui 所有，
+  <code>unbind</code> / <code>ql_ui_free</code> 会自动 close；</li>
+<li><code>ql_ui_unbind_media()</code>：解绑；只 close 由 <code>bind_media_file()</code> 创建的 media。</li>
+</ul>
+<p>播放控制仍用 <code>ql_media_play/pause/seek/set_volume/progress/...</code>，在主循环里
+<code>ql_media_poll()</code> 派发事件。</p>
 <h3 id="map-area">图像热区（<code>&lt;map&gt;</code> / <code>&lt;area&gt;</code>）</h3>
 <div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w">              </span><span class="nf">ql_ui_area_at</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">ql_coord_t</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">ql_coord_t</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
 <span class="kt">int</span><span class="w">              </span><span class="nf">ql_ui_area_count</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">);</span>
@@ -2847,14 +2884,14 @@ SVG 按开头是否出现 <code>&lt;svg</code> 判断；RAW 无法探测，必�
 
 <p>打开时：居中、视口压暗、点遮罩或 <code>Esc</code> 关闭。同一时刻只认<strong>最后打开</strong>的那个。
 <code>ql_ui_paint_bounds</code> 在浮层打开时返回整个视口（遮罩要盖满，脏区重绘才不会漏）。</p>
-<h3 id="_7">折叠面板</h3>
+<h3 id="_8">折叠面板</h3>
 <div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w">      </span><span class="nf">ql_ui_details_open</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">);</span>
 <span class="n">QLErr</span><span class="w"> </span><span class="nf">ql_ui_details_set_open</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">open</span><span class="p">);</span>
 </code></pre></div>
 
 <p><code>&lt;details&gt;</code> 收起时把非 <code>&lt;summary&gt;</code> 的子节点指向共享隐藏样式（<code>display:none</code>）。
 <code>set_open</code> 会重排（高度变了）；状态没变时是空操作。点 <code>&lt;summary&gt;</code> 也会切换。</p>
-<h3 id="_8">下拉框</h3>
+<h3 id="_9">下拉框</h3>
 <div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w">     </span><span class="nf">ql_ui_set_select_cb</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">ql_ui_input_cb</span><span class="w"> </span><span class="n">cb</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">user</span><span class="p">);</span>
 <span class="kt">int</span><span class="w">      </span><span class="nf">ql_ui_select_index</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">);</span>
 <span class="n">QLErr</span><span class="w"> </span><span class="nf">ql_ui_select_set_index</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="p">);</span>
@@ -2884,7 +2921,7 @@ SVG 按开头是否出现 <code>&lt;svg</code> 判断；RAW 无法探测，必�
 </table>
 <p>面板是<strong>覆盖层</strong>：不占布局、不受父级 <code>overflow</code> 裁剪、同一时刻只开一个。
 键盘：<code>↑</code>/<code>↓</code> 改选中，<code>空格</code>/<code>回车</code> 展开收起。</p>
-<h3 id="_9">滚动</h3>
+<h3 id="_10">滚动</h3>
 <div class="highlight"><pre><span></span><code><span class="n">QLErr</span><span class="w"> </span><span class="nf">ql_ui_scroll_to</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">ql_coord_t</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">ql_coord_t</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
 <span class="n">QLErr</span><span class="w"> </span><span class="nf">ql_ui_scroll_by</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">ql_coord_t</span><span class="w"> </span><span class="n">dx</span><span class="p">,</span><span class="w"> </span><span class="n">ql_coord_t</span><span class="w"> </span><span class="n">dy</span><span class="p">);</span>
 <span class="kt">int</span><span class="w">      </span><span class="nf">ql_ui_scrollable</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">);</span>
@@ -2904,7 +2941,7 @@ SVG 按开头是否出现 <code>&lt;svg</code> 判断；RAW 无法探测，必�
 与 Firefox 同量级；Chrome 是 100px）。想更快/更慢改这一个宏。</p>
 <p>滚到头之后<strong>继续往上滚父级容器</strong>（最多 8 层），与浏览器一致：
 内层列表到底了，整页接着滚。</p>
-<h3 id="_10">焦点</h3>
+<h3 id="_11">焦点</h3>
 <div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w">        </span><span class="nf">ql_ui_set_focus_node</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">node</span><span class="p">);</span>
 <span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="nf">ql_ui_focus_node</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">);</span>
 
@@ -2916,7 +2953,7 @@ SVG 按开头是否出现 <code>&lt;svg</code> 判断；RAW 无法探测，必�
 
 <p><code>Tab</code> / <code>Shift+Tab</code> 在 <code>input</code> / <code>textarea</code> / <code>select</code> / <code>button</code> 之间按树序循环。
 焦点只点亮 <code>QL_UI_RT_FOCUS</code>（<code>:focus</code> 样式靠它），<strong>不影响布局</strong>。</p>
-<h3 id="_11">剪贴板</h3>
+<h3 id="_12">剪贴板</h3>
 <div class="highlight"><pre><span></span><code><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">set_text</span><span class="p">)(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">utf8</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">user</span><span class="p">);</span>
 <span class="w">    </span><span class="kt">int</span><span class="w">  </span><span class="p">(</span><span class="o">*</span><span class="n">get_text</span><span class="p">)(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">cap</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">user</span><span class="p">);</span><span class="w">  </span><span class="cm">/* 0 = 还没到 */</span>
@@ -2934,7 +2971,7 @@ SVG 按开头是否出现 <code>&lt;svg</code> 判断；RAW 无法探测，必�
 所以第一次可能返回 0 —— 界面层会记住这次粘贴，在下一帧的 <code>ql_ui_anim_tick()</code> 里重试。
 主循环只要照常每帧调 <code>ql_ui_anim_tick()</code> 就行。</p>
 <p>X11 的后端已经接好：<code>ql_gfx_gl_attach_clipboard(gfx, ui)</code>（拿到 GL 窗口之后调一次）。</p>
-<h3 id="_12">接上输入系统</h3>
+<h3 id="_13">接上输入系统</h3>
 <div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">ql_ui_attach_input</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">);</span><span class="w">   </span><span class="cm">/* 主循环里只调 ql_input_dispatch() 即可 */</span>
 <span class="kt">void</span><span class="w"> </span><span class="nf">ql_ui_detach_input</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
 </code></pre></div>
@@ -3356,14 +3393,15 @@ MCU 上按实际页面调小，例如 256 / 256 / 8K。</p>
 <li class='lv3'><a href='#iframe-svg-script'>占位标签（&amp;lt;iframe&amp;gt; / &amp;lt;svg&amp;gt; / &amp;lt;script&amp;gt; …）</a></li>
 <li class='lv3'><a href='#img'>图片（&amp;lt;img&amp;gt;）</a></li>
 <li class='lv3'><a href='#jpeg'>平台后端（JPEG 等）</a></li>
+<li class='lv3'><a href='#_7'>视频 / 媒体绑定</a></li>
 <li class='lv3'><a href='#map-area'>图像热区（&amp;lt;map&amp;gt; / &amp;lt;area&amp;gt;）</a></li>
 <li class='lv3'><a href='#dialog'>浮层（&amp;lt;dialog&amp;gt;）</a></li>
-<li class='lv3'><a href='#_7'>折叠面板</a></li>
-<li class='lv3'><a href='#_8'>下拉框</a></li>
-<li class='lv3'><a href='#_9'>滚动</a></li>
-<li class='lv3'><a href='#_10'>焦点</a></li>
-<li class='lv3'><a href='#_11'>剪贴板</a></li>
-<li class='lv3'><a href='#_12'>接上输入系统</a></li>
+<li class='lv3'><a href='#_8'>折叠面板</a></li>
+<li class='lv3'><a href='#_9'>下拉框</a></li>
+<li class='lv3'><a href='#_10'>滚动</a></li>
+<li class='lv3'><a href='#_11'>焦点</a></li>
+<li class='lv3'><a href='#_12'>剪贴板</a></li>
+<li class='lv3'><a href='#_13'>接上输入系统</a></li>
 <li><a href='#6'>6. 完整示例</a></li>
 <li><a href='#65-qlui-blob-api'>6.5 .qlui blob API（换界面不用重编译）</a></li>
 <li class='lv3'><a href='#651'>6.5.1 最常用：一行加载</a></li>

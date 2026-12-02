@@ -1469,6 +1469,18 @@ typedef struct {
 
 typedef struct QLUIRoot QLUIRoot;
 
+/*
+ * 稳定节点句柄（JS 绑定用，P0）。
+ *
+ *   0                      = 无效
+ *   低 16 位               = nodes[] 下标 + 1
+ *   高 16 位               = 预留给运行期树的 generation
+ *
+ * P0 的树还是只读的，所以句柄就是“下标 + 1”；等 P2 打开运行期建删，
+ * 再用高 16 位区分“同一槽位被复用”，不需要改函数签名。
+ */
+typedef uint32_t ql_ui_node_id_t;
+
 typedef struct QLUINodeRT {
     struct QLUIRoot    *owner;      /* 用于解析状态变体样式 */
     struct QLUINodeRT *parent;
@@ -1584,6 +1596,17 @@ enum {
  * （静态界面下应当恒为 0，主循环可据此整帧跳过）。
  */
 uint32_t    ql_ui_anim_tick(QLUIRoot *ui, uint32_t now_ms);
+
+/*
+ * 临时关闭/开启状态过渡（`transition`）。
+ *
+ * 关掉后 `ql_ui_node_set_state()` 等**立即生效**，不会创建过渡；
+ * 已经在跑的过渡会就地结束到目标样式。用于换主题 / 批量迁移状态，
+ * 避免“重新绑定后所有开关又滑一遍”。只影响 transition，不影响 @keyframes。
+ */
+void        ql_ui_set_transitions_enabled(QLUIRoot *ui, int enabled);
+/* 返回 1/0；ui 为 NULL 返回 0 */
+int         ql_ui_transitions_enabled(const QLUIRoot *ui);
 
 /*
  * 从头重播某个节点的 @keyframes 动画（点击反馈、出错抖动之类）。
@@ -1717,6 +1740,15 @@ typedef void (*ql_ui_pinch_cb)(QLUIRoot *ui, ql_coord_t cx, ql_coord_t cy,
 
 typedef void (*ql_ui_click_cb)(QLUIRoot *ui, struct QLUINodeRT *node, void *user_data);
 
+/*
+ * 节点级按键回调：返回值 1 = 已消费（停止向父链冒泡，也不再看内置处理）。
+ *
+ * 派发起点是**焦点节点**：只有它和它的祖先能收到按键。没有焦点时收不到，
+ * 这正是键盘交互应有的语义（Dialog/Menu 打开时自己把焦点放进去）。
+ */
+typedef int (*ql_ui_key_cb)(QLUIRoot *ui, struct QLUINodeRT *node,
+                            const QLInputEvent *ev, void *user_data);
+
 /* 图像热区被点击（`<area>`）；`index` 是 doc->areas 下标 */
 typedef void (*ql_ui_area_cb)(QLUIRoot *ui, int index, void *user);
 
@@ -1751,6 +1783,56 @@ typedef struct QLUINodeClick {
     void              *user_data;
 } QLUINodeClick;
 
+/* 单个节点的按键绑定（同上） */
+typedef struct QLUINodeKey {
+    struct QLUINodeRT *node;
+    ql_ui_key_cb       cb;
+    void              *user_data;
+} QLUINodeKey;
+
+/* 指针阶段：节点级回调用 */
+typedef enum {
+    QL_UI_POINTER_DOWN = 1,
+    QL_UI_POINTER_MOVE,
+    QL_UI_POINTER_UP,
+    QL_UI_POINTER_CANCEL,
+} QLUIPointerPhase;
+
+/*
+ * 指针回调。按下时从命中节点向父链找绑定，找到就**捕获**：
+ * 之后的 MOVE/UP 都发给同一个节点，即使指针移出它的矩形。
+ * 不需要拖动语义的控件用 click 回调即可。
+ */
+typedef void (*ql_ui_pointer_cb)(QLUIRoot *ui, struct QLUINodeRT *node,
+                                 int phase, ql_coord_t x, ql_coord_t y,
+                                 void *user_data);
+
+typedef struct QLUINodePointer {
+    struct QLUINodeRT *node;
+    ql_ui_pointer_cb   cb;
+    void              *user_data;
+} QLUINodePointer;
+
+/* 单个节点的值变化绑定（input / textarea / select） */
+typedef struct QLUINodeValue {
+    struct QLUINodeRT *node;
+    ql_ui_input_cb     cb;
+    void              *user_data;
+} QLUINodeValue;
+
+/*
+ * 对话框开关变化回调：程序 `ql_ui_dialog_set_open()`、Esc、点遮罩都会触发。
+ * `open` = 1 打开 / 0 关闭。
+ */
+typedef void (*ql_ui_dialog_cb)(QLUIRoot *ui, struct QLUINodeRT *node,
+                                int open, void *user_data);
+
+typedef struct QLUINodeDialog {
+    struct QLUINodeRT *node;
+    ql_ui_dialog_cb    cb;
+    void              *user_data;
+} QLUINodeDialog;
+
 struct QLUIRoot {
     const QLUIDoc *doc;
     uint8_t        owns_doc;     /* 1 = ql_ui_free 时一并释放 doc（ql_ui_load_file 用） */
@@ -1763,6 +1845,21 @@ struct QLUIRoot {
     /* 节点级点击回调：按需分配，最多 QL_CFG_UI_CLICK_BIND_MAX 个 */
     QLUINodeClick *click_binds;
     uint8_t        click_bind_count;
+    /* 节点级按键回调：同上，最多 QL_CFG_UI_KEY_BIND_MAX 个 */
+    QLUINodeKey   *key_binds;
+    uint8_t        key_bind_count;
+    /* 节点级值变化回调：最多 QL_CFG_UI_VALUE_BIND_MAX 个 */
+    QLUINodeValue *value_binds;
+    uint8_t        value_bind_count;
+    /* 节点级指针回调 + 当前捕获节点：最多 QL_CFG_UI_POINTER_BIND_MAX 个 */
+    QLUINodePointer *pointer_binds;
+    uint8_t          pointer_bind_count;
+    QLUINodeRT      *pointer_capture;
+    /* 节点级对话框开关回调：最多 QL_CFG_UI_DIALOG_BIND_MAX 个 */
+    QLUINodeDialog *dialog_binds;
+    uint8_t         dialog_bind_count;
+    /* ql_ui_set_text_copy() 的字符串：按节点指针查，懒分配 */
+    struct QLUIOwnedText *owned_texts;
     QLRect         root_clip;    /* 调用方给定的初始裁剪（渲染器与画布 clip 对齐用） */
     uint8_t        root_clip_valid;
     QLRect         clip;         /* 当前裁剪（render_node 进出 overflow 容器时保存/恢复） */
@@ -1772,6 +1869,7 @@ struct QLUIRoot {
     QLUITrans     *trans;
     /* 关键帧动画池：只在本 doc 有 @keyframes 时才分配 */
     QLUIAnimRun   *runs;
+    uint8_t        trans_off;    /* 1 = 临时关闭状态过渡（换主题/批量迁移用） */
     ql_ui_anim_end_cb anim_end_cb;
     void             *anim_end_user;
     /* 待派发的结束事件（有界；满了丢新的并告警） */
@@ -1828,6 +1926,7 @@ struct QLUIRoot {
     /* <video> ↔ QLMedia 绑定（M2）：按节点指针查表，最多 QL_CFG_UI_MEDIA_MAX 个 */
     struct QLUINodeRT *media_nodes[QL_CFG_UI_MEDIA_MAX];
     struct QLMedia    *media_handles[QL_CFG_UI_MEDIA_MAX];
+    uint8_t            media_owned[QL_CFG_UI_MEDIA_MAX]; /* 1 = ql_ui_bind_media_file 所有 */
     uint8_t            media_count;
     uint16_t       progress_count;
     struct QLUISelectState *selects;   /* 下拉框池（没有 <select> 时为 NULL） */
@@ -1910,7 +2009,68 @@ QLRect      ql_ui_paint_bounds(const QLUIRoot *ui);
 
 /* ----- 查询 / 交互 ----- */
 QLUINodeRT *ql_ui_root_node(QLUIRoot *ui);
+
+/*
+ * 稳定句柄 ↔ 节点。JS 绑定只存句柄，不存 `QLUINodeRT *`。
+ * `ql_ui_node_id()` 对 NULL / 不属于这棵树的节点返回 0。
+ * P0 的树是只读的，句柄在 build 后一直有效；P2 打开运行期建删后再加
+ * generation 校验。
+ */
+static inline ql_ui_node_id_t ql_ui_node_id(const QLUIRoot *ui,
+                                       const QLUINodeRT *node)
+{
+    if (ui == NULL || node == NULL || ui->nodes == NULL ||
+        node->owner != ui)
+        return 0;
+    const uint32_t slot = (uint32_t)(node - ui->nodes);
+    if (slot >= ui->node_count)
+        return 0;
+    return (ql_ui_node_id_t)(slot + 1u);
+}
+
+static inline QLUINodeRT *ql_ui_node_by_id(QLUIRoot *ui, ql_ui_node_id_t id)
+{
+    if (ui == NULL || ui->nodes == NULL || id == 0)
+        return NULL;
+    const uint32_t slot = (uint32_t)(id - 1u);
+    if (slot >= ui->node_count)
+        return NULL;
+    return &ui->nodes[slot];
+}
+
+/*
+ * 只读遍历：Widget / 第三方包用它，不必直接摸 QLUINodeRT 的字段。
+ * 返回的都是借用指针，ql_ui_free() 之后失效。
+ */
+static inline QLUINodeRT *ql_ui_node_parent(const QLUINodeRT *node)
+{
+    return (node != NULL) ? node->parent : NULL;
+}
+
+static inline QLUINodeRT *ql_ui_node_first_child(const QLUINodeRT *node)
+{
+    return (node != NULL) ? node->first_child : NULL;
+}
+
+static inline QLUINodeRT *ql_ui_node_next_sibling(const QLUINodeRT *node)
+{
+    return (node != NULL) ? node->next_sibling : NULL;
+}
+
+/* 节点对应的标签（`QLUITag`）；没有源节点时返回 0 */
+static inline uint16_t ql_ui_node_tag(const QLUINodeRT *node)
+{
+    return (node != NULL && node->src != NULL) ? node->src->tag : 0u;
+}
+
 QLUINodeRT *ql_ui_find_by_tag(QLUIRoot *ui, QLUITag tag, uint16_t nth);
+
+/*
+ * 这个节点带不带有某个 class（构建期写下的 class 列表）。
+ * `ql_widget_bind()` 用它识别模板根节点；找不到/不属于这棵树返回 0。
+ */
+int         ql_ui_node_has_class(const QLUIRoot *ui, const QLUINodeRT *node,
+                                 const char *class_name);
 QLUINodeRT *ql_ui_hit_test(QLUIRoot *ui, ql_coord_t x, ql_coord_t y);
 /*
  * 当前位置该用哪个指针形状（QLUICursor）。命中节点往上找第一个写了 `cursor`
@@ -1936,6 +2096,17 @@ const char *ql_ui_tag_name(uint16_t tag);
  */
 QLErr    ql_ui_set_text(QLUIRoot *ui, QLUINodeRT *node, const char *text);
 
+/*
+ * 同上，但**拷贝一份**由 root 拥有的字符串（`ql_ui_free()` 时释放）。
+ * 运行期会变的内容用它：列表项、选中项标题、Toast 文案、计数器……
+ *
+ *   - 同一节点再次调用会替换旧字符串；之后调用 `ql_ui_set_text()` 也会
+ *     释放这份拷贝（节点改用调用方的字符串）；
+ *   - 传 NULL 等价于空串；
+ *   - 只分配一份字符串 + 一条链表节点；不用它就没有任何额外内存。
+ */
+QLErr    ql_ui_set_text_copy(QLUIRoot *ui, QLUINodeRT *node, const char *text);
+
 /* 交互状态：命中测试 + 状态位 + 点击回调 */
 void        ql_ui_set_click_cb(QLUIRoot *ui, ql_ui_click_cb cb, void *user_data);
 
@@ -1948,6 +2119,72 @@ void        ql_ui_set_click_cb(QLUIRoot *ui, ql_ui_click_cb cb, void *user_data)
  */
 QLErr       ql_ui_set_node_click_cb(QLUIRoot *ui, QLUINodeRT *node,
                                     ql_ui_click_cb cb, void *user_data);
+
+/*
+ * 给**单个节点**接按键回调：
+ *   - 从焦点节点向父链冒泡，命中绑定就调用；返回 1 表示消费；
+ *   - 消费后不再走内置处理（Tab/方向键/输入框编辑/滚动）；
+ *   - 内置的 Esc 关浮层仍在它之前，避免 Dialog 被 Widget 抢掉；
+ *   - cb == NULL 解绑；同一节点重复设置会覆盖；
+ *   - 最多 QL_CFG_UI_KEY_BIND_MAX 个，按需分配。
+ */
+QLErr       ql_ui_set_node_key_cb(QLUIRoot *ui, QLUINodeRT *node,
+                                  ql_ui_key_cb cb, void *user_data);
+
+/*
+ * 给**单个** `<input>` / `<textarea>` / `<select>` 接值变化回调：
+ *   - 输入、粘贴、回车提交、下拉选择都会触发；`value` 是当前文本，
+ *     只在下游回调期间有效（下拉框给的是选中项文字）；
+ *   - 命中节点绑定后**不再调用**全局 `ql_ui_set_input_cb()`；
+ *   - `cb == NULL` 解绑；同一节点重复设置会覆盖；
+ *   - 最多 QL_CFG_UI_VALUE_BIND_MAX 个，按需分配。
+ */
+QLErr       ql_ui_set_node_value_cb(QLUIRoot *ui, QLUINodeRT *node,
+                                    ql_ui_input_cb cb, void *user_data);
+
+/*
+ * 给单个节点接指针回调（Slider、可拖拽面板这类需要拖动语义的控件用）。
+ *   - 按下时从命中节点向上找绑定，第一个接住并捕获后续 MOVE/UP；
+ *   - 捕获期间指针移出节点仍会收到事件；
+ *   - 被接住的那次按下不会再走 click / checkbox / details 等内置处理；
+ *   - `cb == NULL` 解绑；最多 QL_CFG_UI_POINTER_BIND_MAX 个。
+ */
+QLErr       ql_ui_set_node_pointer_cb(QLUIRoot *ui, QLUINodeRT *node,
+                                      ql_ui_pointer_cb cb, void *user_data);
+
+/* ------------------------- 运行期状态 / 显隐 ------------------------- */
+
+/*
+ * 运行期只有这两类状态有构建期风格变体（`:checked` / `:disabled`），
+ * 所以这里也只暴露这两个 —— 不做通用 `set_class()`（那需要 CSS 选择器匹配）。
+ *
+ *   - CHECKED：复选/单选/选中项；
+ *   - DISABLED：不接焦点、不接输入（还会让当前焦点自动移走）。
+ *
+ * 只改**这个节点**的状态位，不沿祖先链传播（与浏览器一致）。
+ * 返回 QL_ERR_INVAL 表示节点不属于这棵树 / 状态值非法。
+ */
+typedef enum {
+    QL_UI_STATE_CHECKED = 0,
+    QL_UI_STATE_DISABLED,
+} QLUIState;
+
+QLErr ql_ui_node_set_state(QLUIRoot *ui, QLUINodeRT *node, QLUIState state,
+                           int on);
+/* 返回 1/0；节点不属于这棵树时返回 -1 */
+int   ql_ui_node_state(const QLUIRoot *ui, const QLUINodeRT *node,
+                       QLUIState state);
+
+/*
+ * 运行期显示/隐藏（等价于 `display:none`），会重新布局并标脏。
+ *
+ * 不需要构建期有对应样式，适合 Tabs 面板、Toast、占位切换。
+ * **不要**和 `<details>` / `<dialog>` 抢同一个节点：它们也用同一个隐藏指针。
+ * 再次显示时恢复到 doc 里的基础样式。
+ */
+QLErr ql_ui_node_set_hidden(QLUIRoot *ui, QLUINodeRT *node, int hidden);
+/* 返回 1/0；节点不属于这棵树时返回 -1 */
+int   ql_ui_node_hidden(const QLUIRoot *ui, const QLUINodeRT *node);
 
 /*
  * 按 HTML `id` / `class` 找节点（不依赖 `&ui->nodes[i]` 的下标）。
@@ -2022,6 +2259,13 @@ QLErr    ql_ui_progress_set(QLUIRoot *ui, QLUINodeRT *node, int value, int max);
 int         ql_ui_dialog_open(const QLUIRoot *ui, const QLUINodeRT *node);
 /* 打开/关闭（内部会重排，返回脏区由调用方按 paint_bounds 处理） */
 QLErr    ql_ui_dialog_set_open(QLUIRoot *ui, QLUINodeRT *node, int open);
+
+/*
+ * 订阅某个 `<dialog>` 的开关变化（程序、Esc、点遮罩都算）。
+ * 同一节点重复设置会覆盖；`cb == NULL` 解绑。
+ */
+QLErr    ql_ui_set_node_dialog_cb(QLUIRoot *ui, QLUINodeRT *node,
+                                  ql_ui_dialog_cb cb, void *user_data);
 /* 关掉最上层那个（没有打开的返回 0） */
 int         ql_ui_dialog_close_top(QLUIRoot *ui);
 
@@ -2046,6 +2290,38 @@ typedef struct {
 
 /* 注册/替换一张图（同名覆盖）。会重排（尺寸可能变了）。 */
 QLErr    ql_ui_register_image(QLUIRoot *ui, const QLUIImageInput *in);
+
+/*
+ * 从文件直接注册（最常用的运行期入口）：
+ *   - 读文件（上限 `QL_CFG_IMAGE_MAX_ENCODED_BYTES`）；
+ *   - 自动探测 PNG/JPEG/BMP/QOI/GIF/SVG；
+ *   - 自动使用 `qlgl_init()` 装好的平台后端（JPEG 等）；
+ *   - 解码一次，之后每帧只搬像素；
+ *   - 失败原因用 `ql_image_last_error()`。
+ *
+ * 不复制文件名/文件内容；函数返回后调用方可以立刻释放源文件。
+ */
+QLErr    ql_ui_register_image_file(QLUIRoot *ui, const char *name,
+                                   const char *path);
+
+/*
+ * 带尺寸策略的文件注册：大图可以在解码后自动降采样，控制内存峰值。
+ * `opts == NULL` 等价于 `ql_ui_register_image_file()`（保留原尺寸）。
+ *
+ *   max_w/max_h   0 = 不限制
+ *   max_pixels    0 = 不限制
+ *   downscale     1 = 超过任一限制时用面积平均降采样
+ */
+typedef struct {
+    uint16_t max_w, max_h;
+    uint32_t max_pixels;
+    uint8_t  downscale;
+} QLImageLoadOpts;
+
+QLErr    ql_ui_register_image_file_ex(QLUIRoot *ui, const char *name,
+                                      const char *path,
+                                      const QLImageLoadOpts *opts);
+
 /* 节点当前的解码结果；没有/失败返回 NULL，不是 <img> 返回 NULL */
 const QLImage *ql_ui_node_image(const QLUIRoot *ui, const QLUINodeRT *node);
 
@@ -2053,8 +2329,25 @@ const QLImage *ql_ui_node_image(const QLUIRoot *ui, const QLUINodeRT *node);
  * 把 QLMedia 绑到 `<video>` 节点：之后的渲染会取"最新一帧"画进盒子
  * （object-fit: contain 的等比缩放，居中；没有帧时仍显示占位盒）。
  * `media` 必须活到 `ql_ui_free(ui)` 之后；同一个节点重复绑定会覆盖。
+ * media 的所有权仍归调用方。
  */
 QLErr       ql_ui_bind_media(QLUIRoot *ui, QLUINodeRT *node, QLMedia *media);
+
+/*
+ * 打开媒体文件并绑到 `<video>` 节点；成功返回 media（归 ui 所有，
+ * `ql_ui_unbind_media()` / `ql_ui_free()` 会关闭它）。
+ * 失败返回 NULL，具体原因用 `ql_media_error()`（如果能拿到 media 则无）。
+ *
+ * 后端自动：FFmpeg 解码 + 平台音频 sink；没有媒体能力时返回 NULL。
+ */
+QLMedia    *ql_ui_bind_media_file(QLUIRoot *ui, QLUINodeRT *node,
+                                  const char *path);
+
+/*
+ * 解绑 `<video>`：如果是 `ql_ui_bind_media_file()` 绑的，顺手 close；
+ * 如果是 `ql_ui_bind_media()` 绑的（调用方所有），只解绑不 close。
+ */
+void        ql_ui_unbind_media(QLUIRoot *ui, QLUINodeRT *node);
 
 /*
  * 把一个节点标脏（视频每来新帧调一次）。主循环随后会通过

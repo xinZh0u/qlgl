@@ -325,36 +325,6 @@ static const QLFontBackend s_ft_backend = {
     .destroy = ft_destroy,
 };
 
-/* 从内存读字体：避免 FreeType 自己持有文件句柄，退出时不需要额外管理 */
-static void *read_file(const char *path, long *out_size)
-{
-    FILE *f = fopen(path, "rb");
-    if (f == NULL)
-        return NULL;
-    if (fseek(f, 0, SEEK_END) != 0) {
-        fclose(f);
-        return NULL;
-    }
-    long size = ftell(f);
-    if (size <= 0 || fseek(f, 0, SEEK_SET) != 0) {
-        fclose(f);
-        return NULL;
-    }
-    void *data = ql_mem_alloc((size_t)size);
-    if (data == NULL) {
-        fclose(f);
-        return NULL;
-    }
-    if (fread(data, 1, (size_t)size, f) != (size_t)size) {
-        ql_mem_free(data);
-        fclose(f);
-        return NULL;
-    }
-    fclose(f);
-    *out_size = size;
-    return data;
-}
-
 /* TTC 里挑字面：优先 family 名带 "SC"（简体中文）的 */
 static int pick_face(FT_Face *faces, long count, int requested)
 {
@@ -372,58 +342,25 @@ static int pick_face(FT_Face *faces, long count, int requested)
 }
 
 /*
- * 从**内存**造一个动态字体。`owns_data` 表示这块内存是不是我们分配的
- * （路径加载时是我们读的，注册表把文件读进来时也是；调用方给的内存不是）。
+ * 把已经打开的 face 包装成 QLFont：设字号、填度量、预生成空格。
+ * `owned_data` 非空表示字体文件数据由我们分配（内存字体），销毁时随面一起释放；
+ * 路径打开的 face 由 FreeType 自己管流，这里传 NULL。
  */
-static QLFont *ft_font_from_memory(void *data, long file_size, int face_index,
-                                   int pixel_size, int owns_data)
+static QLFont *font_attach(FT_Face face, int pixel_size,
+                           void *owned_data, long owned_size)
 {
-    if (data == NULL || file_size <= 0 || pixel_size <= 0)
-        return NULL;
-
     FT_Library lib = shared_library();
-    if (lib == NULL)
+    if (face == NULL || lib == NULL || pixel_size <= 0) {
+        if (face != NULL)
+            FT_Done_Face(face);
+        ql_mem_free(owned_data);
         return NULL;
-
-    FT_Face face = NULL;
-    if (FT_New_Memory_Face(lib, (const FT_Byte *)data, file_size, 0, &face) != 0) {
-        QL_LOGE("font: not a valid font file");
-        if (owns_data)
-            ql_mem_free(data);
-        return NULL;
-    }
-
-    /* 多字面（TTC）：把每个字面都打开一次，选好后关掉其余的 */
-    long face_count = (face->num_faces > 0) ? (long)face->num_faces : 1;
-    int chosen = 0;
-    if (face_count > 1) {
-        FT_Face *faces = (FT_Face *)ql_mem_calloc((size_t)face_count, sizeof(FT_Face));
-        if (faces != NULL) {
-            for (long i = 0; i < face_count; i++) {
-                if (FT_New_Memory_Face(lib, (const FT_Byte *)data, file_size, i,
-                                       &faces[i]) != 0)
-                    faces[i] = NULL;
-            }
-            chosen = pick_face(faces, face_count, face_index);
-            for (long i = 0; i < face_count; i++) {
-                if (faces[i] != NULL && i != chosen)
-                    FT_Done_Face(faces[i]);
-            }
-            if (faces[chosen] != NULL) {
-                /* 剩下来的那个就是要用的；原来 0 号字面也要放掉 */
-                if (face != faces[chosen])
-                    FT_Done_Face(face);
-                face = faces[chosen];
-            }
-            ql_mem_free(faces);
-        }
     }
 
     if (FT_Set_Pixel_Sizes(face, 0, (FT_UInt)pixel_size) != 0) {
         QL_LOGE("font: FT_Set_Pixel_Sizes(%d) failed", pixel_size);
         FT_Done_Face(face);
-        if (owns_data)
-            ql_mem_free(data);
+        ql_mem_free(owned_data);
         return NULL;
     }
 
@@ -433,16 +370,15 @@ static QLFont *ft_font_from_memory(void *data, long file_size, int face_index,
         ql_mem_free(ft);
         ql_mem_free(font);
         FT_Done_Face(face);
-        if (owns_data)
-            ql_mem_free(data);
+        ql_mem_free(owned_data);
         return NULL;
     }
 
     ft->lib = lib;
     ft->face = face;
-    ft->file_data = data;
-    ft->file_size = file_size;
-    ft->owns_data = (uint8_t)(owns_data ? 1 : 0);
+    ft->file_data = owned_data;
+    ft->file_size = owned_size;
+    ft->owns_data = (uint8_t)(owned_data != NULL ? 1 : 0);
 
     /* 度量：用字体自己的缩放度量，保证多行基线一致 */
     ql_coord_t ascent = (ql_coord_t)((face->size->metrics.ascender + 32) >> 6);
@@ -474,6 +410,123 @@ static QLFont *ft_font_from_memory(void *data, long file_size, int face_index,
     return font;
 }
 
+/*
+ * 从**内存**造一个动态字体（注册表给的内存字体走这里）。
+ * 数据归 QLFont 所有，销毁时释放。
+ */
+static QLFont *ft_font_from_memory(void *data, long file_size, int face_index,
+                                   int pixel_size)
+{
+    if (data == NULL || file_size <= 0 || pixel_size <= 0)
+        return NULL;
+
+    FT_Library lib = shared_library();
+    if (lib == NULL) {
+        ql_mem_free(data);
+        return NULL;
+    }
+
+    FT_Face face = NULL;
+    if (FT_New_Memory_Face(lib, (const FT_Byte *)data, file_size, 0, &face) != 0) {
+        QL_LOGE("font: not a valid font file");
+        ql_mem_free(data);
+        return NULL;
+    }
+
+    /* 多字面（TTC）：把每个字面都打开一次，选好后关掉其余的 */
+    long face_count = (face->num_faces > 0) ? (long)face->num_faces : 1;
+    int chosen = 0;
+    if (face_count > 1) {
+        FT_Face *faces = (FT_Face *)ql_mem_calloc((size_t)face_count, sizeof(FT_Face));
+        if (faces != NULL) {
+            for (long i = 0; i < face_count; i++) {
+                if (FT_New_Memory_Face(lib, (const FT_Byte *)data, file_size, i,
+                                       &faces[i]) != 0)
+                    faces[i] = NULL;
+            }
+            chosen = pick_face(faces, face_count, face_index);
+            for (long i = 0; i < face_count; i++) {
+                if (faces[i] != NULL && i != chosen)
+                    FT_Done_Face(faces[i]);
+            }
+            if (faces[chosen] != NULL) {
+                /* 剩下来的那个就是要用的；原来 0 号字面也要放掉 */
+                if (face != faces[chosen])
+                    FT_Done_Face(face);
+                face = faces[chosen];
+            }
+            ql_mem_free(faces);
+        }
+    }
+
+    return font_attach(face, pixel_size, data, file_size);
+}
+
+/*
+ * 按路径打开 face：让 FreeType 自己管流、按需读页。
+ *
+ * 早先是把整个字体文件 `read_file()` 读进堆再 `FT_New_Memory_Face()`，
+ * 结果 19 MB 的 NotoSansCJK 每来一个字号就复制一遍（16/24/11 三个字号就是
+ * 57 MB 常驻），hello 的 RSS 因此能到 180 MB。改成路径打开后，多个字号共享
+ * 内核页缓存，堆里只留真正用到的字形数据。
+ */
+static FT_Face open_face_path(FT_Library lib, const char *path, int face_index)
+{
+    FT_Face first = NULL;
+    if (FT_New_Face(lib, path, 0, &first) != 0)
+        return NULL;
+
+    long count = (first->num_faces > 0) ? (long)first->num_faces : 1;
+    if (count == 1) {
+        if (face_index > 0) {
+            FT_Done_Face(first);
+            return NULL;
+        }
+        return first;
+    }
+
+    if (face_index >= 0) {
+        if (face_index >= count) {
+            FT_Done_Face(first);
+            return NULL;
+        }
+        if (face_index == 0)
+            return first;
+        FT_Done_Face(first);
+        FT_Face picked = NULL;
+        return (FT_New_Face(lib, path, face_index, &picked) == 0) ? picked : NULL;
+    }
+
+    /* face_index < 0：优先 family 名带 "SC"（简体中文）的字面 */
+    if (first->family_name != NULL && strstr(first->family_name, "SC") != NULL)
+        return first;
+    for (long i = 1; i < count; i++) {
+        FT_Face f = NULL;
+        if (FT_New_Face(lib, path, i, &f) != 0)
+            continue;
+        if (f->family_name != NULL && strstr(f->family_name, "SC") != NULL) {
+            FT_Done_Face(first);
+            return f;
+        }
+        FT_Done_Face(f);
+    }
+    return first;
+}
+
+/* 只验证文件可打开、字号可设，不读整份字体数据（用于设默认字体前的探测） */
+static int font_file_ok(const char *path, int face_index)
+{
+    FT_Library lib = shared_library();
+    if (lib == NULL)
+        return 0;
+    FT_Face face = open_face_path(lib, path, face_index);
+    if (face == NULL)
+        return 0;
+    int ok = (FT_Set_Pixel_Sizes(face, 0, 16) == 0);
+    FT_Done_Face(face);
+    return ok;
+}
+
 QLFont *ql_font_ft_load_mem(const void *data, long size, int face_index, int pixel_size)
 {
     if (data == NULL || size <= 0)
@@ -483,7 +536,7 @@ QLFont *ql_font_ft_load_mem(const void *data, long size, int face_index, int pix
     if (copy == NULL)
         return NULL;
     memcpy(copy, data, (size_t)size);
-    return ft_font_from_memory(copy, size, face_index, pixel_size, 1);
+    return ft_font_from_memory(copy, size, face_index, pixel_size);
 }
 
 QLFont *ql_font_ft_load(const char *path, int face_index, int pixel_size)
@@ -491,13 +544,15 @@ QLFont *ql_font_ft_load(const char *path, int face_index, int pixel_size)
     if (path == NULL || pixel_size <= 0)
         return NULL;
 
-    long file_size = 0;
-    void *data = read_file(path, &file_size);
-    if (data == NULL) {
-        QL_LOGE("font: cannot read \"%s\"", path);
+    FT_Library lib = shared_library();
+    if (lib == NULL)
+        return NULL;
+    FT_Face face = open_face_path(lib, path, face_index);
+    if (face == NULL) {
+        QL_LOGE("font: cannot open \"%s\"", path);
         return NULL;
     }
-    QLFont *font = ft_font_from_memory(data, file_size, face_index, pixel_size, 1);
+    QLFont *font = font_attach(face, pixel_size, NULL, 0);
     if (font == NULL)
         QL_LOGE("font: cannot load \"%s\"", path);
     return font;
@@ -606,14 +661,12 @@ int ql_font_family_register(const char *family, const char *path, int weight, in
                 (unsigned)pn, (unsigned)(QL_FAMILY_PATH_MAX - 1));
         return 0;
     }
-    /* 再真的读一遍：坏路径/坏文件在这里就报错，不留到绘制时 */
-    long size = 0;
-    void *data = read_file(path, &size);
-    if (data == NULL) {
-        QL_LOGE("font: @font-face \"%s\": cannot read \"%s\"", family, path);
+    /* 再真的打开一遍：坏路径/坏文件在这里就报错，不留到绘制时。
+     * 只验证 face 可打开，不读整份字体（TTC 可能有几十 MB）。 */
+    if (!font_file_ok(path, -1)) {
+        QL_LOGE("font: @font-face \"%s\": cannot open \"%s\"", family, path);
         return 0;
     }
-    ql_mem_free(data);
 
     const int slot = add_entry(family, weight, italic);
     if (slot < 0)
@@ -790,11 +843,10 @@ int ql_font_set_default_file(const char *path, int face_index)
         return 0;
     }
 
-    /* 先试加载一次，别把坏路径留成默认值 */
-    QLFont *probe = ql_font_ft_load(path, face_index, 16);
-    if (probe == NULL)
+    /* 先验证一次，别把坏路径留成默认值。
+     * 只打开 face + 设字号，不把整份字体读进内存。 */
+    if (!font_file_ok(path, face_index))
         return 0;
-    ql_font_destroy(probe);
 
     size_t n = strlen(path);
     if (n + 1 > sizeof(s_default_path)) {

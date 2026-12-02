@@ -14,8 +14,9 @@
 
 #include "../ql_test.h"
 
-#define HTML_PATH "/tmp/qlgl_test_load.html"
-#define CSS_PATH  "/tmp/qlgl_test_load.css"
+/* 用当前目录（ctest 在 build 目录跑），Windows 没有 /tmp */
+#define HTML_PATH "qlgl_test_load.html"
+#define CSS_PATH  "qlgl_test_load.css"
 
 static int write_file(const char *path, const char *text)
 {
@@ -53,7 +54,7 @@ QL_TEST_BEGIN("test_ui_load")
     }
 
     /* 2. 文件不存在 → NULL */
-    QL_CHECK(ql_ui_load_html_file("/tmp/qlgl_no_such_file.html", CSS_PATH) == NULL);
+    QL_CHECK(ql_ui_load_html_file("qlgl_no_such_file.html", CSS_PATH) == NULL);
 
     /* 3. CSS 语法错误 → NULL（错误信息可由 ql_ui_text_last_error 取） */
     QL_CHECK(write_file(CSS_PATH, "#root { color: }"));

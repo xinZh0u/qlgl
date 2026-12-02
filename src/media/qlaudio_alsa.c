@@ -6,14 +6,16 @@
  * 这里只用到 8 个稳定了二十年的符号，自己声明原型/枚举比引一个构建依赖划算：
  * 没有 ALSA 的机器上 `open()` 直接失败，`QLMedia` 自动退化成静音 + 系统时钟。
  */
+#if defined(__linux__)
 #include <dlfcn.h>
+#endif
 #include <string.h>
 
 #include <qlgl/qlgl.h>
 
 #include "qlmedia_internal.h"
 
-#if QL_FEAT_MEDIA
+#if QL_FEAT_MEDIA && defined(__linux__)
 
 /* ALSA 的公开常量（stable ABI） */
 enum {

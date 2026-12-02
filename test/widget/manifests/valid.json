@@ -1,0 +1,15 @@
+{
+  "id": "qlx.demo.badge",
+  "name": "Badge",
+  "version": "0.1.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "badge",
+  "host_class": "qlx-badge",
+  "props": [
+    { "name": "label", "type": "text" },
+    { "name": "count", "type": "int" },
+    { "name": "dot", "type": "bool" }
+  ],
+  "events": ["click", { "name": "dismiss" }],
+  "slots": [{ "name": "icon" }]
+}

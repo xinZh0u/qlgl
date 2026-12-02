@@ -207,7 +207,23 @@
 #endif
 /* 一个界面最多绑多少个"节点级点击回调"（按需分配，不绑就不占内存） */
 #ifndef QL_CFG_UI_CLICK_BIND_MAX
-#define QL_CFG_UI_CLICK_BIND_MAX    16
+#define QL_CFG_UI_CLICK_BIND_MAX    32
+#endif
+/* 同上，节点级按键回调 */
+#ifndef QL_CFG_UI_KEY_BIND_MAX
+#define QL_CFG_UI_KEY_BIND_MAX      16
+#endif
+/* 同上，节点级“值变化”回调（input/select） */
+#ifndef QL_CFG_UI_VALUE_BIND_MAX
+#define QL_CFG_UI_VALUE_BIND_MAX    16
+#endif
+/* 同上，节点级指针回调（按下/移动/抬起） */
+#ifndef QL_CFG_UI_POINTER_BIND_MAX
+#define QL_CFG_UI_POINTER_BIND_MAX  8
+#endif
+/* 同上，节点级对话框开关回调 */
+#ifndef QL_CFG_UI_DIALOG_BIND_MAX
+#define QL_CFG_UI_DIALOG_BIND_MAX   8
 #endif
 /* 一份文档里 clip-path 点池的总容量（多边形顶点总数，同形状去重后计数） */
 #ifndef QL_CFG_UI_CLIP_PTS_TOTAL
@@ -493,6 +509,10 @@
 #endif
 #ifndef QL_FEAT_UI_MEDIA
 #define QL_FEAT_UI_MEDIA            QL_FEAT_MEDIA
+#endif
+/* Widget 统一运行时（qlwidget.h）：官方/第三方共用。MCU 子集可以关掉 */
+#ifndef QL_FEAT_UI_WIDGET
+#define QL_FEAT_UI_WIDGET           1
 #endif
 /* 一次解码/写设备多少帧（48kHz 下 1024 ≈ 21ms；有视频时内部用一半） */
 #ifndef QL_CFG_MEDIA_FRAMES

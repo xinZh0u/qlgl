@@ -260,6 +260,7 @@ main img {
 <a href='tutorial/11_input.html' title='输入控件'>输入控件</a>
 <a href='tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
 <a href='tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a href='tutorial/29_widget_kit.html' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -326,6 +327,7 @@ main img {
 <a href='SVG支持设计.html' title='SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）'>SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）</a>
 <a href='媒体播放设计.html' title='媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）'>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
 <a href='平台后端设计.html' title='平台后端设计（QLPlatform）'>平台后端设计（QLPlatform）</a>
+<a href='Windows后端设计.html' title='Windows 后端设计（Win32 + GDI + DirectWrite）'>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
 <a href='EMBED后端设计.html' title='EMBED 后端设计（13 个标签怎么从占位变成真渲染）'>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
 <a href='底层实现设计.html' title='QLGL 底层实现设计（v0.1 草案）'>QLGL 底层实现设计（v0.1 草案）</a>
 <a href='第三方依赖.html' title='第三方依赖与许可'>第三方依赖与许可</a>
@@ -335,8 +337,10 @@ main img {
 <a href='开发规划.html' title='QLGL 开发规划'>QLGL 开发规划</a>
 <a href='bench.html' title='性能基线（bench.md）'>性能基线（bench.md）</a>
 <a href='性能诊断.html' title='性能诊断：怎么量、怎么判、往哪儿改'>性能诊断：怎么量、怎么判、往哪儿改</a>
-<a href='JS宿主与框架支持.html' title='QLGL JS 宿主与前端框架支持（设计草案）'>QLGL JS 宿主与前端框架支持（设计草案）</a>
-<a href='跨端一致性.html' title='跨端一致性：一份代码多端可跑的边界'>跨端一致性：一份代码多端可跑的边界</a>
+<a href='Widget生态规划.html' title='QLGL Widget 生态规划'>QLGL Widget 生态规划</a>
+<a href='Widget统一契约.html' title='QLGL Widget 统一契约'>QLGL Widget 统一契约</a>
+<a href='应用开发体验规划.html' title='QLGL 应用开发体验规划'>QLGL 应用开发体验规划</a>
+<a href='跨端一致性.html' title='跨端一致性：C + HTML/CSS + Widget API 的共用边界'>跨端一致性：C + HTML/CSS + Widget API 的共用边界</a>
 <a href='命名与API风格.html' title='命名与 API 风格'>命名与 API 风格</a>
 </details>
 <p class='gen'>由 <code>tools/doc/gen_html.py</code> 生成<br>搜索快捷键：<code>/</code></p>
@@ -486,7 +490,7 @@ main img {
 </tr>
 <tr>
 <td>常驻内存</td>
-<td><strong>3.2 MB</strong>（最小构建实测）；PC 全量 140 MB，其中 19 MB 是 CJK 字体、其余是 Mesa 软件光栅</td>
+<td><strong>3.2 MB</strong>（最小构建实测）；PC 全量 GL 约 121 MB（PSS 约 44 MB，大头是 Mesa/LLVM 共享代码页），CPU 后端约 42 MB</td>
 <td>150~300 MB 起</td>
 </tr>
 <tr>
@@ -834,7 +838,7 @@ qlgl 都没有。qlgl 的战场是"这块屏幕上只有我自己画的界面"�
 <tr>
 <td>设计器</td>
 <td>SquareLine Studio（商业+社区版）</td>
-<td>❌ 无</td>
+<td>⏳ 未来规划</td>
 </tr>
 <tr>
 <td>生态</td>
@@ -1144,8 +1148,8 @@ qlgl 的赌注是"<strong>PC 上的原型和板子上是同一份 HTML/CSS</stro
 </tr>
 <tr>
 <td>设计器 / 可视化编辑</td>
-<td>无</td>
-<td>设计师交付物只能是 HTML/CSS</td>
+<td>未来规划（当前无）</td>
+<td>设计师交付物暂时只能是 HTML/CSS</td>
 </tr>
 </tbody>
 </table>
@@ -1222,38 +1226,62 @@ cmake<span class="w"> </span>--build<span class="w"> </span>/tmp/qlrel<span clas
 <blockquote>
 <p>FreeType / libjpeg / Mesa 都是<strong>动态库</strong>，不计入上表 —— 这台机器上
 <code>libfreetype.so</code> 一个就 600 KB 级，Mesa 的软件光栅驱动更大。
-这也是 §11.2 里 PC 全量 RSS 达 140 MB 的主因。</p>
+这也是 §11.2 里 PC 全量 RSS 上到一百多 MB 的主因（但 PSS 小得多）。</p>
 </blockquote>
 <h3 id="112">11.2 常驻内存</h3>
-<div class="highlight"><pre><span></span><code>/usr/bin/time<span class="w"> </span>-v<span class="w"> </span>/tmp/qlmin/example/example_01_window<span class="w"> </span>--frames<span class="w"> </span><span class="m">1</span><span class="w"> </span>--dump<span class="w"> </span>/tmp/x.ppm
-/usr/bin/time<span class="w"> </span>-v<span class="w"> </span>/tmp/qlrel/example/example_01_window<span class="w"> </span>--frames<span class="w"> </span><span class="m">1</span><span class="w"> </span>--dump<span class="w"> </span>/tmp/x.ppm
+<div class="highlight"><pre><span></span><code><span class="c1"># 桌面全量：GL 与 CPU 两种后端各跑一次，取进程 RSS</span>
+./build/qlperf<span class="w"> </span>run<span class="w"> </span>--seconds<span class="w"> </span><span class="m">3</span><span class="w"> </span>--<span class="w"> </span>./build/example/example_00_hello
+<span class="nv">QLGL_WINDOW_CPU</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>./build/qlperf<span class="w"> </span>run<span class="w"> </span>--seconds<span class="w"> </span><span class="m">3</span><span class="w"> </span>--<span class="w"> </span>./build/example/example_00_hello
+
+<span class="c1"># 分摊后的真实占用（RSS 会把共享库页重复计给每个进程）</span>
+grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">&#39;^(Rss|Pss):&#39;</span><span class="w"> </span>/proc/&lt;pid&gt;/smaps_rollup
 </code></pre></div>
 
 <table>
 <thead>
 <tr>
-<th>构建</th>
-<th>峰值 RSS</th>
+<th>构建 / 后端</th>
+<th>RSS</th>
+<th>PSS</th>
 <th>里面都是什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>最小</td>
+<td>最小（位图字体、内存显示）</td>
 <td><strong>3.2 MB</strong></td>
+<td>—</td>
 <td>库 + 内置 4bpp 位图字体 + 一块 640×480 缓冲</td>
 </tr>
 <tr>
-<td>全量</td>
-<td>140 MB</td>
-<td>其中 <strong>19 MB 是 Noto Sans CJK 字体文件</strong>（mmap），其余主要是 Mesa 的软件光栅（llvmpipe）与 EGL 初始化</td>
+<td>桌面全量 + CPU 后端 + Noto CJK</td>
+<td><strong>约 42 MB</strong></td>
+<td>约 15 MB</td>
+<td>qlgl 堆约 4 MB、系统 .so、字体按需页约 4 MB</td>
+</tr>
+<tr>
+<td>桌面全量 + GL（AMD radeonsi）+ Noto CJK</td>
+<td><strong>约 121 MB</strong></td>
+<td>约 44 MB</td>
+<td>私有匿名约 29 MB（qlgl 约 0.5 MB + GL/驱动缓冲）、libLLVM 45 MB + libgallium 15 MB（共享代码页，PSS 只摊到约 15 MB）、其它 .so、字体按需页 3.6 MB</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p>换句话说：<strong>140 MB 不是这个库的体量</strong>，是"矢量中文字体 + 软件 GL 驱动"的体量。
-真要报数，报最小构建那 3.2 MB 更接近事实；但也要老实说 ——
-PC 上想要中文与 GL，就得付这两笔账（Electron 也一样要付，只是它付得更多）。</p>
+<p>换句话说：<strong>这一百多 MB 里只有约 35 MB 是进程私有内存</strong>，其余是 Mesa
+驱动（<code>libgallium</code>）和 LLVM 着色器编译器（<code>libLLVM</code>）等共享库的代码页。
+RSS 把它们整份算给每个进程，<code>Pss</code> 才按共享进程数分摊。</p>
+<p>注意：<strong>有独显/核显也会加载 <code>libLLVM</code></strong>。AMD 的 GL 驱动（radeonsi）仍然
+用 LLVM 编译/优化着色器（进程里能看到 <code>sh0</code> / <code>sh_opt0</code> 线程），这和
+llvmpipe 软件光栅不是一回事；判断有没有用上 GPU，看
+<code>glxinfo -B</code> 的 renderer（例如 <code>radeonsi, renoir</code>）或 <code>qlperf</code> 的
+<code>GPU(整机)</code> 是否有读数。</p>
+<p>中文字体也不再整份读进堆：<code>ql_font_ft_load()</code> 用 <code>FT_New_Face(path)</code> 按需
+读页，16/24/11 几个字号共享同一份页缓存（早先是每个字号复制 19 MB 的 TTC，
+hello 的匿名内存能到 100 MB）。GL 顶点池也改成按需增长（初始 4096 个顶点、
+上限 65536），小界面不再预占 6 MB。</p>
+<p>另外：htop 默认<strong>按线程展开</strong>，一个 GL 进程会有 11 行（GL 驱动/着色器编译
+线程），每行 RSS 相同 —— 那是同一个进程，不能相加。</p>
 </blockquote>
 <h3 id="113-benchmarkreadmemd800480">11.3 渲染性能（<code>benchmark/README.md</code>，800×480 离屏全速）</h3>
 <table>

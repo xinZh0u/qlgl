@@ -3,7 +3,6 @@
  * @brief   CSS 单位与尺寸的一张对照图：每个格子标了"应该是什么"。
  *
  *   ./build/example/example_16_css_units
- *   ./build/example/example_16_css_units --size 400x460   # 看 vw / vh 跟着变
  *
  * 这一页用的是"绝对定位的格子 + 块内正常流"的画法：格子位置写死，
  * 里面的示例块按 CSS 算尺寸 —— 所以哪一块不对，一眼能看出来是哪个特性。
@@ -20,7 +19,7 @@
 #define W 640
 #define H 522
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -57,7 +56,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

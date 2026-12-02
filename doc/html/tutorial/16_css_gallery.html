@@ -260,6 +260,7 @@ main img {
 <a href='../tutorial/11_input.html' title='输入控件'>输入控件</a>
 <a href='../tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
 <a href='../tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a href='../tutorial/29_widget_kit.html' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='../tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -326,6 +327,7 @@ main img {
 <a href='../SVG支持设计.html' title='SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）'>SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）</a>
 <a href='../媒体播放设计.html' title='媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）'>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
 <a href='../平台后端设计.html' title='平台后端设计（QLPlatform）'>平台后端设计（QLPlatform）</a>
+<a href='../Windows后端设计.html' title='Windows 后端设计（Win32 + GDI + DirectWrite）'>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
 <a href='../EMBED后端设计.html' title='EMBED 后端设计（13 个标签怎么从占位变成真渲染）'>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
 <a href='../底层实现设计.html' title='QLGL 底层实现设计（v0.1 草案）'>QLGL 底层实现设计（v0.1 草案）</a>
 <a href='../第三方依赖.html' title='第三方依赖与许可'>第三方依赖与许可</a>
@@ -335,8 +337,10 @@ main img {
 <a href='../开发规划.html' title='QLGL 开发规划'>QLGL 开发规划</a>
 <a href='../bench.html' title='性能基线（bench.md）'>性能基线（bench.md）</a>
 <a href='../性能诊断.html' title='性能诊断：怎么量、怎么判、往哪儿改'>性能诊断：怎么量、怎么判、往哪儿改</a>
-<a href='../JS宿主与框架支持.html' title='QLGL JS 宿主与前端框架支持（设计草案）'>QLGL JS 宿主与前端框架支持（设计草案）</a>
-<a href='../跨端一致性.html' title='跨端一致性：一份代码多端可跑的边界'>跨端一致性：一份代码多端可跑的边界</a>
+<a href='../Widget生态规划.html' title='QLGL Widget 生态规划'>QLGL Widget 生态规划</a>
+<a href='../Widget统一契约.html' title='QLGL Widget 统一契约'>QLGL Widget 统一契约</a>
+<a href='../应用开发体验规划.html' title='QLGL 应用开发体验规划'>QLGL 应用开发体验规划</a>
+<a href='../跨端一致性.html' title='跨端一致性：C + HTML/CSS + Widget API 的共用边界'>跨端一致性：C + HTML/CSS + Widget API 的共用边界</a>
 <a href='../命名与API风格.html' title='命名与 API 风格'>命名与 API 风格</a>
 </details>
 <p class='gen'>由 <code>tools/doc/gen_html.py</code> 生成<br>搜索快捷键：<code>/</code></p>
@@ -665,10 +669,10 @@ main img {
 <span class="p">}</span>
 </code></pre></div>
 
-<div class="highlight"><pre><span></span><code>./build/example/example_22_media<span class="w"> </span>--size<span class="w"> </span>820x420<span class="w"> </span>--dump<span class="w"> </span>wide.ppm
-./build/example/example_22_media<span class="w"> </span>--size<span class="w"> </span>420x600<span class="w"> </span>--dump<span class="w"> </span>narrow.ppm
+<div class="highlight"><pre><span></span><code>./build/example/example_22_media
 </code></pre></div>
 
+<p>拖动窗口边缘改宽度，断点会自动切换。</p>
 <p><strong>运行期不解析任何条件</strong>：构建期已经把宽度轴切成区间（这个例程是 <code>[0,620]</code> 与
 <code>[621,∞)</code>），每个区间编译一套样式；布局时只按视口宽选下标。拖窗口边缘就能看到
 切换（不需要重新编译，也不需要重载文件）。</p>
@@ -690,8 +694,7 @@ main img {
 <span class="p">.</span><span class="nc">mid</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">absolute</span><span class="p">;</span><span class="w"> </span><span class="k">left</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="mi">50</span><span class="kt">%</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">90</span><span class="kt">px</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w">                  </span><span class="c">/* 居中 */</span>
 </code></pre></div>
 
-<div class="highlight"><pre><span></span><code>./build/example/example_23_calc<span class="w"> </span>--size<span class="w"> </span>760x430<span class="w"> </span>--dump<span class="w"> </span>wide.ppm
-./build/example/example_23_calc<span class="w"> </span>--size<span class="w"> </span>420x560<span class="w"> </span>--dump<span class="w"> </span>narrow.ppm
+<div class="highlight"><pre><span></span><code>./build/example/example_23_calc
 </code></pre></div>
 
 <p>例程启动时会把文档里的字节码打出来，可以直接看到 <code>calc((100% - 16px) / 3)</code> 的形状：</p>
@@ -726,7 +729,7 @@ main img {
 <span class="p">.</span><span class="nc">strip</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">overflow-x</span><span class="p">:</span><span class="w"> </span><span class="kc">hidden</span><span class="p">;</span><span class="w"> </span><span class="k">overflow-y</span><span class="p">:</span><span class="w"> </span><span class="kc">visible</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="c">/* 只裁横向 */</span>
 </code></pre></div>
 
-<div class="highlight"><pre><span></span><code>./build/example/example_24_b5<span class="w"> </span>--size<span class="w"> </span>720x520<span class="w"> </span>--dump<span class="w"> </span>b5.ppm
+<div class="highlight"><pre><span></span><code>./build/example/example_24_b5
 </code></pre></div>
 
 <p>点一下紫色按钮：装饰层是 <code>pointer-events: none</code>，点击<strong>穿过</strong>它落到按钮上
@@ -771,7 +774,7 @@ main img {
 <span class="p">.</span><span class="nc">s3</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">scrollbar-width</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">            </span><span class="c">/* 干脆不画 */</span>
 </code></pre></div>
 
-<div class="highlight"><pre><span></span><code>./build/example/example_25_b4<span class="w"> </span>--size<span class="w"> </span>720x760<span class="w"> </span>--dump<span class="w"> </span>b4.ppm
+<div class="highlight"><pre><span></span><code>./build/example/example_25_b4
 </code></pre></div>
 
 <p>三件事值得记：</p>

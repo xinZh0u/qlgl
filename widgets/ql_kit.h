@@ -1,0 +1,101 @@
+/**
+ * @file    ql_kit.h
+ * @brief   官方 Widget Kit（第一方 Widget 包）：Button / Switch / Tabs。
+ *
+ * 官方和第三方走同一套 `QLWidget` 运行时与 manifest，这里没有特殊 API 层：
+ * 应用只需要 `ql_kit_register_all()`，然后 `ql_widget_bind(ui, "id")`。
+ *
+ * 模板约定（class 名）：
+ *
+ *   Button:
+ *     <div class="ql-button">保存</div>
+ *     可选：<div class="ql-button-label">…</div>（有子结构时用来放文案）
+ *
+ *   Switch:
+ *     <div class="ql-switch"><div class="ql-switch-knob"></div></div>
+ *
+ *   Tabs:
+ *     <div class="ql-tabs">
+ *       <div class="ql-tab">One</div>      ← 任意深度，按 DOM 顺序
+ *       <div class="ql-panel">…</div>     ← 与 tab 一一对应
+ *     </div>
+ *
+ * 状态样式用构建期变体（`:checked` / `:disabled`）；Tabs 面板的显隐走
+ * `ql_ui_node_set_hidden()`，不需要运行期建删。
+ */
+#ifndef QLGL_KIT_H
+#define QLGL_KIT_H
+
+#include <qlgl/qlgl.h>
+
+/* 注册 Kit 里的全部 Widget；幂等，通常在 qlgl_init() 之后调用一次 */
+QLErr ql_kit_register_all(void);
+
+#define QL_KIT_BUTTON_CLASS     "ql-button"
+#define QL_KIT_BUTTON_LABEL     "ql-button-label"
+#define QL_KIT_SWITCH_CLASS     "ql-switch"
+#define QL_KIT_SWITCH_KNOB      "ql-switch-knob"
+#define QL_KIT_TABS_CLASS       "ql-tabs"
+#define QL_KIT_TAB_CLASS        "ql-tab"
+#define QL_KIT_PANEL_CLASS      "ql-panel"
+#define QL_KIT_INPUT_CLASS      "ql-input"
+#define QL_KIT_INPUT_CONTROL    "ql-input-control"
+#define QL_KIT_SELECT_CLASS     "ql-select"
+#define QL_KIT_SELECT_CONTROL   "ql-select-control"
+#define QL_KIT_FORM_CLASS       "ql-form-field"
+#define QL_KIT_FORM_LABEL       "ql-form-label"
+#define QL_KIT_FORM_HELP        "ql-form-help"
+#define QL_KIT_FORM_ERROR       "ql-form-error"
+#define QL_KIT_DIALOG_CLASS     "ql-dialog"
+#define QL_KIT_DIALOG_TITLE     "ql-dialog-title"
+#define QL_KIT_TOAST_CLASS      "ql-toast"
+#define QL_KIT_TOAST_TEXT       "ql-toast-text"
+#define QL_KIT_ACCORDION_CLASS  "ql-accordion"
+#define QL_KIT_ACCORDION_HEAD   "ql-accordion-head"
+#define QL_KIT_ACCORDION_BODY   "ql-accordion-body"
+#define QL_KIT_STEPPER_CLASS    "ql-stepper"
+#define QL_KIT_STEPPER_DEC      "ql-stepper-dec"
+#define QL_KIT_STEPPER_INC      "ql-stepper-inc"
+#define QL_KIT_STEPPER_VALUE    "ql-stepper-value"
+#define QL_KIT_PAGINATION_CLASS "ql-pagination"
+#define QL_KIT_PAGE_CLASS       "ql-page"
+#define QL_KIT_PAGE_PREV        "ql-page-prev"
+#define QL_KIT_PAGE_NEXT        "ql-page-next"
+#define QL_KIT_TABLE_CLASS      "ql-table"
+#define QL_KIT_TABLE_ROW        "ql-row"
+#define QL_KIT_MENU_CLASS       "ql-menu"
+#define QL_KIT_MENU_BUTTON      "ql-menu-button"
+#define QL_KIT_MENU_LIST        "ql-menu-list"
+#define QL_KIT_MENU_ITEM        "ql-menu-item"
+#define QL_KIT_SLIDER_CLASS     "ql-slider"
+#define QL_KIT_SLIDER_FILL      "ql-slider-fill"
+
+/* 单独注册/引用某个包（生成器就绪前，typed API 直接拿这些符号） */
+extern const QLWidgetBehavior ql_kit_button;
+extern const QLWidgetBehavior ql_kit_switch;
+extern const QLWidgetBehavior ql_kit_tabs;
+
+/* 表单三件套（ql_kit_form.c） */
+QLErr ql_kit_form_register(void);
+extern const QLWidgetBehavior ql_kit_input;
+extern const QLWidgetBehavior ql_kit_select;
+extern const QLWidgetBehavior ql_kit_formfield;
+
+/* 浮层（ql_kit_overlay.c） */
+QLErr ql_kit_overlay_register(void);
+extern const QLWidgetBehavior ql_kit_dialog;
+extern const QLWidgetBehavior ql_kit_toast;
+
+/* 补全控件（ql_kit_more.c） */
+QLErr ql_kit_more_register(void);
+extern const QLWidgetBehavior ql_kit_accordion;
+extern const QLWidgetBehavior ql_kit_stepper;
+extern const QLWidgetBehavior ql_kit_pagination;
+
+/* 数据控件（ql_kit_data.c） */
+QLErr ql_kit_data_register(void);
+extern const QLWidgetBehavior ql_kit_table;
+extern const QLWidgetBehavior ql_kit_menu;
+extern const QLWidgetBehavior ql_kit_slider;
+
+#endif /* QLGL_KIT_H */

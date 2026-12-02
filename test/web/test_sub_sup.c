@@ -178,6 +178,7 @@ QL_TEST_BEGIN("test_sub_sup")
     }
 
     /* ---------- 4. font-family：B8 起是家族**列表**，未知族名不报错 ---------- */
+#if QL_FEAT_CSS_FONT_STACK
     {
         QLUIRoot *ui = NULL;
         QLUIDoc *doc = mk("<div id=r><code>x</code><pre>y</pre></div>", "", &ui);
@@ -228,6 +229,8 @@ QL_TEST_BEGIN("test_sub_sup")
             ql_ui_doc_free(doc);
         }
     }
+
+#endif /* QL_FEAT_CSS_FONT_STACK */
 
     /* ---------- 5. 行盒高度：上标不撑高（与浏览器一致） ---------- */
     {

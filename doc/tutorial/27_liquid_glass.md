@@ -95,13 +95,12 @@ transition: background-color 220ms ease-out, transform 220ms ease-out,
 背景不再由程序生成（旧版本用 LCG 画了一张水彩图）。现在：
 
 ```bash
-./example_38_liquid_glass --image photo.jpg
-./example_38_liquid_glass --image photo.png --size 900x600
-./example_38_liquid_glass --image photo.jpg --scroll 250 --dump /tmp/g.ppm
+./build/example/example_38_liquid_glass photo.jpg
+./build/example/example_38_liquid_glass photo.png
 ```
 
-- 运行期解码（PNG / BMP / QOI；构建带 libjpeg 后端时也支持 JPEG），
-  注册成资源名 `photo`，对应 `<img src="photo">`；
+- 第一个参数就是图片文件，运行期解码后注册成资源名 `photo`，
+  对应 `<img src="photo">`；
 - **高分辨率壁纸直接支持**：解码时临时放开像素预算
   （`ql_image_set_decode_budget(256MB)`），解完按窗口需要的尺寸做一次
   box-filter 降采样（宽 ≤ 2×窗口、夹在 1280~2048，总像素 ≤ 6M），

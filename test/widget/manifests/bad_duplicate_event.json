@@ -1,0 +1,8 @@
+{
+  "id": "qlx.demo.dup",
+  "name": "Dup",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "dup",
+  "events": ["change", "change"]
+}

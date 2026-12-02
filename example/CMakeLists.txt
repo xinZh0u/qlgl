@@ -18,7 +18,8 @@
 #
 #   cmake -S . -B build && cmake --build build -j
 #   ./build/example/example_01_window                      # 打开窗口
-#   ./build/example/example_01_window --dump /tmp/a.ppm     # 无显示器也能跑
+#   ./build/example/example_38_liquid_glass photo.jpg      # 图片例程只收一个文件
+#   ./build/example/example_45_video_player clip.mp4       # 视频例程只收一个文件
 #
 # 只需要其中某个：cmake --build build --target example_01_window
 # 完全不要例程：cmake -S . -B build -DQLGL_BUILD_EXAMPLES=OFF
@@ -71,16 +72,27 @@ set(QL_EXAMPLES
     44_audio_player
     45_video_player
     46_svg_icon
+    47_widget_kit
+    48_widget_data
 )
+
+# 47/48 依赖官方 Widget 包 widgets/ql_kit.c。这份工作区没有该目录时跳过，
+# 避免一个缺失的包把整棵例程树拖成编译失败。
+if(NOT TARGET qlkit)
+    list(REMOVE_ITEM QL_EXAMPLES 47_widget_kit 48_widget_data)
+endif()
 
 foreach(e ${QL_EXAMPLES})
     add_executable(example_${e} ${CMAKE_CURRENT_SOURCE_DIR}/${e}/main.c)
     target_link_libraries(example_${e} PRIVATE qlgl)
+    if((e STREQUAL "47_widget_kit" OR e STREQUAL "48_widget_data") AND TARGET qlkit)
+        target_link_libraries(example_${e} PRIVATE qlkit)
+    endif()
     # 例程的 HTML/CSS 在源码目录里躺着（运行期读），把它编进程序当默认目录，
     # 这样 `./build/example/example_01_window` 从任何 cwd 启动都能找到 index.html。
     target_compile_definitions(example_${e} PRIVATE
         QL_EX_DIR="${CMAKE_CURRENT_SOURCE_DIR}/${e}"
-        # common.h 用 clock_gettime 做 --seconds；宏必须在任何头文件之前生效
+        # 部分例程用 POSIX 文件/时钟接口；宏必须在任何头文件之前生效
         _POSIX_C_SOURCE=200809L)
     set_target_properties(example_${e} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/example)   # build/example/example_NN_xxx

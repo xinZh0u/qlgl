@@ -1,0 +1,15 @@
+{
+  "id": "ql.dialog",
+  "name": "Dialog",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "dialog",
+  "host_class": "ql-dialog",
+  "behavior": "ql_kit_dialog",
+  "c_name": "ql_kit_dialog",
+  "props": [
+    { "name": "open", "type": "bool" },
+    { "name": "title", "type": "text" }
+  ],
+  "events": ["change"]
+}

@@ -3,8 +3,9 @@
  * @brief   性能维度表：一个维度 = 一个 `BenchScene` 条目。
  *
  * 为什么要分维度：**一个场景测不出全部**。填充率、文本排版、动画求值、
- * 增量重绘、布局重排是五条不同的路径，混在一个界面里量出来的数字
- * 只会告诉你"整体还行"，不会告诉你**哪条路径变慢了**。
+ * 增量重绘、布局重排、长列表、Grid、离屏图层、事件命中是不同路径；
+ * 混在一个界面里量出来的数字只会告诉你"整体还行"，不会告诉你
+ * **哪条路径变慢了**。
  * 所以每个维度只压一条路径，跑完一个换下一个，最后出一张表。
  *
  * 加一个新维度：写好 `build`（HTML+CSS）和可选的 `tick`（每帧要动的东西），
@@ -160,45 +161,6 @@ static QLUIDoc *scene_anim_build(const BenchOpts *o, int scale)
     }
     bh_add(&h, "</div>");
     return bh_finish(&h, k_css_anim, "anim");
-}
-
-/* -------------------- ③ move：一堆元素上下左右运动（布局+变换+脏区） -------------------- */
-
-/*
- * LVGL 那个经典场景：几十个小方块各按自己的方向/周期来回走。
- * 每帧都有元素位置变化 → 脏区多且分散，最能压住"动画必须走脏区"这条路径。
- */
-static const char *k_css_move =
-    "#root { width: 100%; height: 100%; box-sizing: border-box;"
-    "        display: flex; flex-wrap: wrap; gap: 14px;"
-    "        background-color: #FFFFFF; overflow: hidden; padding: 10px; }"
-    ".m { width: 26px; height: 26px; border-radius: 6px;"
-    "     background-color: #2FB8A6; }"
-    ".x { animation: mv-x 1400ms ease-in-out infinite alternate; }"
-    ".y { animation: mv-y 1100ms ease-in-out infinite alternate; }"
-    ".d { background-color: #3B82F6; animation: mv-d 1700ms ease-in-out infinite alternate; }"
-    ".e { background-color: #E6C34A; animation: mv-y 800ms ease-in-out infinite alternate; }"
-    "@keyframes mv-x { from { transform: translate(-120px, 0px); }"
-    "                  to   { transform: translate(120px, 0px); } }"
-    "@keyframes mv-y { from { transform: translate(0px, -80px); }"
-    "                  to   { transform: translate(0px, 80px); } }"
-    "@keyframes mv-d { from { transform: translate(-90px, -50px); }"
-    "                  to   { transform: translate(90px, 50px); } }";
-
-static QLUIDoc *scene_move_build(const BenchOpts *o, int scale)
-{
-    (void)o;   /* 摆放交给 flex 网格：本库没有 inline style，也不该为基准开这个口子 */
-    BenchHtml h;
-    bh_init(&h, (size_t)scale * 48u + 1024u);
-    bh_add(&h, "<div id=\"root\">");
-    for (int i = 0; i < scale; i++) {
-        const char *anim = (i % 4 == 1) ? "m y"
-                           : (i % 4 == 2) ? "m d"
-                           : (i % 4 == 3) ? "m e" : "m x";
-        bh_add(&h, "<div class=\"%s\"></div>", anim);
-    }
-    bh_add(&h, "</div>");
-    return bh_finish(&h, k_css_move, "move");
 }
 
 /* -------------------- ④ text：文本密排（折行 + 字形缓存） -------------------- */
@@ -386,6 +348,190 @@ static QLUIDoc *scene_dirty_build(const BenchOpts *o, int scale)
     return bh_finish(&h, k_css_dirty, "dirty");
 }
 
+/* -------------------- ③ list：长列表（行高固定 + 文本/边框） -------------------- */
+
+static const char *k_css_list =
+    "#root { width: 100%; height: 100%; box-sizing: border-box;"
+    "        background-color: #FFFFFF; padding: 10px;"
+    "        font-size: 12px; color: #1F2328; }"
+    ".list { width: 100%; height: 100%; background-color: #F6F8FA;"
+    "        border-radius: 8px; }"
+    ".row { display: flex; height: 30px; padding: 0px 10px; align-items: center;"
+    "       border-width: 0px 0px 1px 0px; border-style: solid;"
+    "       border-color: #E5E7EB; }"
+    ".idx { width: 52px; color: #6E7781; }"
+    ".title { flex: 1 1 0px; white-space: nowrap; overflow: hidden; }"
+    ".meta { color: #57606A; }";
+
+static QLUIDoc *scene_list_build(const BenchOpts *o, int scale)
+{
+    (void)o;
+    BenchHtml h;
+    bh_init(&h, (size_t)scale * 140u + 2048u);
+    bh_add(&h, "<div id=\"root\"><div class=\"list\">");
+    for (int i = 0; i < scale; i++)
+        bh_add(&h, "<div class=\"row\"><span class=\"idx\">%04d</span>"
+                   "<span class=\"title\">Item %d — list row</span>"
+                   "<span class=\"meta\">%d KB</span></div>",
+               i, i, (i * 17) % 900);
+    bh_add(&h, "</div></div>");
+    return bh_finish(&h, k_css_list, "list");
+}
+
+/* -------------------- ④ grid：8 列 Grid 自动放置 -------------------- */
+
+static const char *k_css_grid =
+    "#root { width: 100%; height: 100%; box-sizing: border-box;"
+    "        display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px;"
+    "        background-color: #FFFFFF; padding: 10px; }"
+    ".cell { height: 44px; border-radius: 8px; background-color: #F6F8FA;"
+    "        border-width: 1px; border-color: #D0D7DE; }"
+    ".c2 { background-color: #EEF3FB; }"
+    ".c3 { background-image: linear-gradient(to bottom, #F4F6F9, #E8EDF3); }";
+
+static QLUIDoc *scene_grid_build(const BenchOpts *o, int scale)
+{
+    (void)o;
+    BenchHtml h;
+    bh_init(&h, (size_t)scale * 48u + 1024u);
+    bh_add(&h, "<div id=\"root\">");
+    for (int i = 0; i < scale; i++) {
+        const char *cls = (i % 3 == 1) ? "cell c2"
+                        : (i % 3 == 2) ? "cell c3" : "cell";
+        bh_add(&h, "<div class=\"%s\"></div>", cls);
+    }
+    bh_add(&h, "</div>");
+    return bh_finish(&h, k_css_grid, "grid");
+}
+
+/* -------------------- ⑤ layers：离屏图层（filter blur + opacity） -------------------- */
+
+static const char *k_css_layers =
+    "#root { width: 100%; height: 100%; box-sizing: border-box;"
+    "        display: flex; flex-wrap: wrap; gap: 12px; align-items: center;"
+    "        background-color: #FFFFFF; padding: 14px; }"
+    ".card { width: 142px; height: 82px; border-radius: 12px;"
+    "        background-image: linear-gradient(to bottom, #2E6BE6, #7A5AF8);"
+    "        box-shadow: 0px 6px 16px #B6BEC8;"
+    "        filter: blur(4px); opacity: 0.86; }"
+    ".alt { background-image: linear-gradient(to right, #2FB8A6, #E6C34A); }";
+
+static QLUIDoc *scene_layers_build(const BenchOpts *o, int scale)
+{
+    (void)o;
+    BenchHtml h;
+    bh_init(&h, (size_t)scale * 64u + 1024u);
+    bh_add(&h, "<div id=\"root\">");
+    for (int i = 0; i < scale; i++)
+        bh_add(&h, "<div class=\"card %s\"></div>",
+               (i % 2) ? "alt" : "");
+    bh_add(&h, "</div>");
+    return bh_finish(&h, k_css_layers, "layers");
+}
+
+/* -------------------- ⑥ motion：成组 transform 动画（子树移动 + 脏区） -------------------- */
+
+static const char *k_css_motion =
+    "#root { width: 100%; height: 100%; box-sizing: border-box;"
+    "        display: flex; flex-wrap: wrap; gap: 18px;"
+    "        background-color: #FFFFFF; padding: 12px; overflow: hidden; }"
+    ".group { width: 180px; height: 120px; padding: 8px; box-sizing: border-box;"
+    "         border-radius: 10px; background-color: #F6F8FA;"
+    "         display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start;"
+    "         animation: drift 1600ms ease-in-out infinite alternate; }"
+    ".c { width: 26px; height: 26px; border-radius: 5px;"
+    "     background-color: #2FB8A6; }"
+    ".g2 .c { background-color: #3B82F6; }"
+    ".g3 .c { background-color: #E6C34A; }"
+    "@keyframes drift { from { transform: translate(-40px, 0px); }"
+    "                   to   { transform: translate(40px, 0px); } }";
+
+static QLUIDoc *scene_motion_build(const BenchOpts *o, int scale)
+{
+    (void)o;
+    BenchHtml h;
+    bh_init(&h, (size_t)scale * 26u * 48u + 2048u);
+    bh_add(&h, "<div id=\"root\">");
+    for (int i = 0; i < scale; i++) {
+        bh_add(&h, "<div class=\"group g%d\">", (i % 3) + 1);
+        for (int j = 0; j < 24; j++)
+            bh_add(&h, "<div class=\"c\"></div>");
+        bh_add(&h, "</div>");
+    }
+    bh_add(&h, "</div>");
+    return bh_finish(&h, k_css_motion, "motion");
+}
+
+/* -------------------- ⑦ live：应用每帧更新进度（状态 + 脏区） -------------------- */
+
+static const char *k_css_live =
+    "#root { width: 100%; height: 100%; box-sizing: border-box;"
+    "        display: flex; flex-wrap: wrap; gap: 8px;"
+    "        background-color: #FFFFFF; padding: 10px;"
+    "        font-size: 11px; color: #1F2328; }"
+    ".item { width: 236px; height: 54px; box-sizing: border-box;"
+    "        padding: 6px; border-radius: 8px; background-color: #F6F8FA;"
+    "        border-width: 1px; border-color: #D0D7DE; }"
+    ".lbl { color: #57606A; margin-bottom: 4px; }"
+    "progress { width: 100%; height: 8px; }";
+
+static QLUIDoc *scene_live_build(const BenchOpts *o, int scale)
+{
+    (void)o;
+    BenchHtml h;
+    bh_init(&h, (size_t)scale * 140u + 2048u);
+    bh_add(&h, "<div id=\"root\">");
+    for (int i = 0; i < scale; i++)
+        bh_add(&h, "<div class=\"item\"><div class=\"lbl\">Task %d</div>"
+                   "<progress value=\"%d\" max=\"100\"></progress></div>",
+               i, (i * 13) % 100);
+    bh_add(&h, "</div>");
+    return bh_finish(&h, k_css_live, "live");
+}
+
+static void scene_live_tick(QLUIRoot *ui, uint32_t frame)
+{
+    /* 每帧改 8 个进度条：模拟真实应用的状态推送 */
+    for (int i = 0; i < 8; i++) {
+        QLUINodeRT *p = ql_ui_find_by_tag(ui, QL_UI_TAG_PROGRESS, (uint16_t)i);
+        if (p != NULL)
+            (void)ql_ui_progress_set(ui, p, (int)((frame * 7u + (uint32_t)i * 13u) % 100u), 100);
+    }
+}
+
+/* -------------------- ⑥ events：指针命中 + 状态切换 -------------------- */
+
+static const char *k_css_events =
+    "#root { width: 100%; height: 100%; box-sizing: border-box;"
+    "        display: flex; flex-wrap: wrap; gap: 10px;"
+    "        background-color: #FFFFFF; padding: 12px; }"
+    ".btn { width: 80px; height: 32px; border-radius: 6px;"
+    "        background-color: #0969DA; color: #FFFFFF; font-size: 11px; }"
+    ".btn.alt { background-color: #1A7F37; }";
+
+static QLUIDoc *scene_events_build(const BenchOpts *o, int scale)
+{
+    (void)o;
+    BenchHtml h;
+    bh_init(&h, (size_t)scale * 72u + 1024u);
+    bh_add(&h, "<div id=\"root\">");
+    for (int i = 0; i < scale; i++)
+        bh_add(&h, "<button class=\"btn %s\">%d</button>",
+               (i % 4 == 0) ? "alt" : "", i);
+    bh_add(&h, "</div>");
+    return bh_finish(&h, k_css_events, "events");
+}
+
+static void scene_events_tick(QLUIRoot *ui, uint32_t frame)
+{
+    /* 在按钮网格里来回扫：命中测试 + :hover/:active 状态链 */
+    const ql_coord_t x = (ql_coord_t)(20 + (frame % 9) * 90);
+    const ql_coord_t y = (ql_coord_t)(20 + ((frame / 9) % 5) * 52);
+    (void)ql_ui_pointer_move(ui, x, y);
+    (void)ql_ui_pointer_down(ui, x, y);
+    (void)ql_ui_pointer_up(ui, x, y);
+}
+
 /* ------------------------------ 维度表 ------------------------------ */
 
 /*
@@ -395,10 +541,8 @@ static QLUIDoc *scene_dirty_build(const BenchOpts *o, int scale)
 static const BenchScene k_scenes[] = {
     { "cards",  "填充率：圆角/边框/渐变/阴影 + 文本（静态网格）",   120, 1200,
       scene_cards_build,  NULL },
-    { "anim",   "动画求值 + 脏区：几十个元素同时跑关键帧",           80,  800,
+    { "anim",   "动画求值 + 脏区：16 个并行关键帧（库上限）",          16,   16,
       scene_anim_build,   NULL },
-    { "move",   "元素上下左右运动：分散的脏区 + transform",          64,  600,
-      scene_move_build,   NULL },
     { "text",   "文本排版：自动折行 + 字形缓存",                     40,  200,
       scene_text_build,   NULL },
     { "shapes", "几何：圆角/阴影/渐变/圆形遮罩（SDF 与混合）",       100,  900,
@@ -409,6 +553,18 @@ static const BenchScene k_scenes[] = {
       scene_form_build,   NULL },
     { "dirty",  "增量重绘：全屏静止、只有一个小块在动",              200,  900,
       scene_dirty_build,  NULL },
+    { "list",   "长列表：行高固定 + 文本/边框",                      220, 1000,
+      scene_list_build,   NULL },
+    { "grid",   "Grid：8 列自动放置 + 多行",                         160,  800,
+      scene_grid_build,   NULL },
+    { "layers", "离屏图层：filter blur + opacity + 阴影（很贵，默认 4 块）",      4,   64,
+      scene_layers_build, NULL },
+    { "events", "事件路径：指针 move/down/up + 命中/状态",            120,  600,
+      scene_events_build, scene_events_tick },
+    { "motion", "成组 transform 动画：8 组 × 24 子节点（子树移动 + 脏区）", 8, 16,
+      scene_motion_build, NULL },
+    { "live",   "应用每帧更新进度：状态推送 + 脏区",                  100,  600,
+      scene_live_build,   scene_live_tick },
 };
 
 #define BENCH_SCENE_COUNT ((int)(sizeof(k_scenes) / sizeof(k_scenes[0])))

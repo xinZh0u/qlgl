@@ -75,6 +75,11 @@ static int jpeg_decode(const uint8_t *data, size_t len, uint8_t out_format, QLIm
 {
     (void)out_format;                  /* 只产出 RGBA8888，由调用方转换 */
 
+    /* 只接 JPEG：别的格式返回 0（不认识），别把 PNG 的失败报成 JPEG 错误 */
+    if (data == NULL || len < 3u || data[0] != 0xFFu || data[1] != 0xD8u ||
+        data[2] != 0xFFu)
+        return 0;
+
     /*
      * cinfo/jerr 放在堆上而不是栈上：libjpeg 会在解码途中修改它们，
      * 而 longjmp 回到 setjmp 之后，栈上"被修改过的非 volatile 局部对象"

@@ -90,6 +90,14 @@ const char *ql_image_svg_backend_name(void);
 QLErr       ql_image_svg_load_font(const char *path);
 
 /*
+ * 只记录默认字体路径，**不立刻加载**：第一次真正解码 SVG 时才交给后端。
+ *
+ * `qlgl_init()` 用这个接口。文本 SVG 很少见，没用到就不该为它常驻一份
+ * 字体数据（NotoSansCJK 这类 TTC 有 19 MB）。没有 SVG 后端时是空操作。
+ */
+void        ql_image_svg_set_default_font(const char *path);
+
+/*
  * 校验一张图的自洽性与上界。返回 1 = 可用。
  * 检查项：format 合法、w/h 非 0、像素数 ≤ QL_CFG_IMAGE_MAX_PIXELS、
  * stride ≥ w*bpp、len == stride*h、stride 能装进 uint16。
@@ -179,6 +187,17 @@ typedef struct QLImageBackend {
 /* 安装/卸载（传 NULL）平台后端。全局唯一；不设 = 只有自有解码器。 */
 void ql_image_set_platform_backend(const QLImageBackend *be);
 const QLImageBackend *ql_image_platform_backend(void);
+
+/*
+ * 按编译进来的能力自动装一个平台后端（`qlgl_init()` 会调用）：
+ *   - 已有后端（应用自己装的）→ 不覆盖；
+ *   - 有 libjpeg → 用 libjpeg；
+ *   - 都没有 → 保持 NULL，JPEG 解码返回 `QL_ERR_UNSUPPORTED`。
+ *
+ * 应用通常不需要直接调用；需要换后端时在 `qlgl_init()` 之后
+ * `ql_image_set_platform_backend(...)` 覆盖即可。
+ */
+void ql_image_backend_auto_init(void);
 
 /* 上一次解码失败的人类可读原因（后端文案、坏块位置都在里面）；没有则返回 NULL */
 const char *ql_image_last_error(void);

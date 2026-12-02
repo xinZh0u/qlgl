@@ -1,58 +1,40 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""把 HTML + CSS 编译成 C 文件（相当于 Qt 的 uic）—— **兼容壳，不是实现**。
+ec": ["th175",    "v1.14",  "(original)"],
+        "d3073938279f991bd22185d8f341f460d411be5966a75b66871a9e49accd957a": ["th175",    "v1.15",  "(original)"],
 
-M3.5 第 4 步之后，HTML/CSS 的语义只剩一份：`src/ui/qlui_parse.c`。
-这个脚本现在只做三件事：
+        "185b3ee84de981749bafe0fb7bf9b6f61c33617ef60a86c1648d5e4e9bc2301c": ["nsml",     "v1.00",  "(original)"],
+        "2db975a408e260499d52126f25ecf2fbc529cad52d1bffc2a0b7ca2ff695f155": ["nsml",     "v1.10",  "(original)"],
 
-  1. 找到宿主工具 `qltext`（环境变量 `QLTEXT` 或常见构建目录）；
-  2. 原样转发命令行（`--html/--css/--name/--out` → `qltext cc`）；
-  3. 转发它的 stdout/stderr 与退出码。
+        "4a4749cf36c7b98f7ad9a4e73a88d13b319ffdf2b61e16230a36398eb2908380": ["megamari", "v1.00",  "(original)"],
 
-也就是说，`qlui.py` 与 `qltext`、与运行期 `ql_ui_load_text()` 产出的 doc
-**是同一段代码算出来的**，不存在两份解析器互相漂移的可能。
+        "999380a169e2aa60d54f7d9234be3cfeda877da165e4f7ec01b1ae334b4c5dd0": ["marilega", "v1.10",  "(original)"]
+    },
+    "sizes": {
+        "2961408": ["th105",    "v1.00",  "(original)"],
+        "2977792": ["th105",    "v1.02",  "(original)"],
+        "3084288": ["th105",    "v1.03",  "(original)"],
+        "3039232": ["th105",    "v1.06",  "(original)"],
+        "3129344": ["th105",    "v1.06a", "(original)"],
 
-用法（与以前完全一样）：
-    python3 tools/qlui/qlui.py --html ui/index.html --css ui/index.css --out build/
+        "4554752": ["th123",    "v1.00",  "(original)"],
+        "4583424": ["th123",    "v1.01",  "(original)"],
+        "4587520": ["th123",    "v1.03",  "(original)"],
+        "4739072": ["th123",    "v1.10",  "(original)"],
+        "4816896": ["th123",    "v1.10a", "(original)"],
 
-等价的直接写法（推荐，少一层 Python）：
-    qltext cc --html ui/index.html --css ui/index.css --out build/
-"""
+        "5261312": ["th135",    "v1.02",  "(original)"],
+        "5299712": ["th135",    "v1.03",  "(original)"],
+        "5298688": ["th135",    "v1.04",  "(original)"],
+        "5308416": ["th135",    "v1.10b", "(original)"],
+        "5313536": ["th135",    "v1.10c", "(original)"],
+        "5311488": ["th135",    "v1.21",  "(original)"],
+        "5454336": ["th135",    "v1.34b", "(original)"],
 
-import os
-import shutil
-import subprocess
-import sys
+        "5983744": ["th145",    "v1.00",  "(original)"],
+        "5996544": ["th145",    "v1.10",  "(original)"],
+        "5997056": ["th145",    "v1.22b", "(original)"],
+        "4829696": ["th145",    "v1.30",  "(original)"],
+        "4831744": ["th145",    "v1.31b", "(original)"],
+        "4876288": ["th145",    "v1.41",  "(original)"],
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-
-def find_qltext():
-    env = os.environ.get("QLTEXT")
-    if env:
-        return env
-    found = shutil.which("qltext")
-    if found:
-        return found
-    for sub in ("build", "build-rel", "build-san", "build-debug", "build/Release"):
-        cand = os.path.join(ROOT, sub, "qltext")
-        if os.path.isfile(cand) and os.access(cand, os.X_OK):
-            return cand
-    return None
-
-
-def main(argv):
-    tool = find_qltext()
-    if tool is None:
-        sys.stderr.write(
-            "qlui.py: 找不到宿主工具 qltext。\n"
-            "  先构建它：cmake --build build --target qltext\n"
-            "  或者用 QLTEXT=/path/to/qltext 指定。\n")
-        return 127
-    sys.stderr.write("qlui.py: 已降级为壳，实际由 %s 完成（HTML/CSS 语义只有一份）\n"
-                     % tool)
-    return subprocess.call([tool, "cc"] + argv)
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+        "5123760": ["th155",    "v0.01a", "(original)"],
+        "5238960": ["th15

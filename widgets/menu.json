@@ -1,0 +1,15 @@
+{
+  "id": "ql.menu",
+  "name": "Menu",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "menu",
+  "host_class": "ql-menu",
+  "behavior": "ql_kit_menu",
+  "c_name": "ql_kit_menu",
+  "props": [
+    { "name": "open", "type": "bool" },
+    { "name": "selected", "type": "int" }
+  ],
+  "events": ["select", "change"]
+}

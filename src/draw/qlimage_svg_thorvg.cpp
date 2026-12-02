@@ -35,6 +35,23 @@ void set_err(char *err, size_t cap, const char *msg)
 pthread_mutex_t g_mutex = PTHREAD_MUTEX_INITIALIZER;
 bool g_engine_ready = false;
 
+/*
+ * SVG `<text>` 的字体：**延迟加载**。
+ * 创建窗口/普通 SVG 图标都不需要字体；只有真的解码到 SVG 时才把
+ * 默认字体交给 ThorVG。否则一个 19 MB 的 CJK TTC 会白占一份常驻内存。
+ */
+char g_font_path[512];
+bool g_font_loaded = false;
+
+/* 调用方必须已经持有 g_mutex */
+void ensure_font()
+{
+    if (g_font_loaded || g_font_path[0] == '\0')
+        return;
+    g_font_loaded = true;            /* 失败也只试一次，别每帧重读 */
+    (void)tvg_font_load(g_font_path);
+}
+
 /* 调用方必须已经持有 g_mutex */
 bool ensure_engine(char *err, size_t cap)
 {
@@ -118,8 +135,9 @@ extern "C" QLErr ql_svg_render_thorvg(const uint8_t *data, size_t len, int w, in
     if (!ensure_engine(err, err_cap)) {
         pthread_mutex_unlock(&g_mutex);
         free(replaced);
-        return QL_ERR_INVAL;
+        return rc;
     }
+    ensure_font();
 
     Tvg_Canvas canvas = tvg_swcanvas_create(TVG_ENGINE_OPTION_NONE);
     if (canvas == NULL) {
@@ -201,6 +219,21 @@ extern "C" QLErr ql_svg_load_font_thorvg(const char *path)
     pthread_mutex_lock(&g_mutex);
     const bool ok = ensure_engine(NULL, 0) &&
                     tvg_font_load(path) == TVG_RESULT_SUCCESS;
+    if (ok)
+        g_font_loaded = true;        /* 已经手动加载过，别让延迟路径再读一遍 */
     pthread_mutex_unlock(&g_mutex);
     return ok ? QL_OK : QL_ERR_INVAL;
+}
+
+extern "C" void ql_svg_set_font_path_thorvg(const char *path)
+{
+    pthread_mutex_lock(&g_mutex);
+    if (path != NULL && path[0] != '\0') {
+        snprintf(g_font_path, sizeof(g_font_path), "%s", path);
+        g_font_loaded = false;
+    } else {
+        g_font_path[0] = '\0';
+        g_font_loaded = false;
+    }
+    pthread_mutex_unlock(&g_mutex);
 }

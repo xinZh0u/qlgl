@@ -45,14 +45,8 @@ cmake --build build -j --target example_01_window
 ./build/example/example_01_window
 ```
 
-只给 `--dump` 就是**截图模式**：渲染一帧、写图片、退出（不会卡住等你关窗口）。
-所以没有显示器也能跑：
-
-```bash
-./build/example/example_01_window --dump /tmp/01.ppm
-```
-
-想先看窗口、看完再截图，就显式给帧数：`--frames 120 --dump /tmp/01.ppm`。
+例程直接开窗口，不解析命令行参数；想截图/测帧时间用基准或诊断工具，
+不要把 `--dump` 之类的开关带回例程。
 
 ## 一个程序的四步
 
@@ -112,9 +106,9 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    /* ③ 跑起来（`--dump out.ppm` 可以只出一帧） */
+    /* ③ 跑起来 */
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    ql_window_run(win);
 
     /* ④ 收尾：窗口不拥有 ui，顺序是先窗口后界面 */
     ql_window_destroy(win);

@@ -1,0 +1,15 @@
+{
+  "id": "ql.switch",
+  "name": "Switch",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "switch",
+  "host_class": "ql-switch",
+  "behavior": "ql_kit_switch",
+  "c_name": "ql_kit_switch",
+  "props": [
+    { "name": "checked", "type": "bool" },
+    { "name": "disabled", "type": "bool" }
+  ],
+  "events": ["change"]
+}

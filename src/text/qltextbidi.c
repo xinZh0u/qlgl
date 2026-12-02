@@ -263,6 +263,12 @@ static int fribidi_load(void)
     void *lib = ql_dlopen("libfribidi.so.0");
     if (lib == NULL)
         lib = ql_dlopen("libfribidi.so");
+#if defined(_WIN32)
+    if (lib == NULL)
+        lib = ql_dlopen("fribidi.dll");
+    if (lib == NULL)
+        lib = ql_dlopen("libfribidi-0.dll");
+#endif
     if (lib == NULL) {
         QL_LOGI("bidi: fribidi not found, using built-in UAX#9 subset");
         s_fribidi_state = -1;

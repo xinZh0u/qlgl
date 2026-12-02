@@ -15,7 +15,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(__STDC_HOSTED__) && __STDC_HOSTED__
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#elif defined(__STDC_HOSTED__) && __STDC_HOSTED__
 #include <time.h>
 #endif
 
@@ -71,7 +76,20 @@ struct QLWindow {
  */
 static uint64_t win_now_us(void)
 {
-#if defined(__STDC_HOSTED__) && __STDC_HOSTED__
+#if defined(_WIN32)
+    static LARGE_INTEGER freq;
+    static int freq_ok;
+    if (!freq_ok) {
+        freq_ok = QueryPerformanceFrequency(&freq) ? 1 : 0;
+        if (!freq_ok)
+            return (uint64_t)GetTickCount64() * 1000u;
+    }
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return (uint64_t)(now.QuadPart / freq.QuadPart) * 1000000u +
+           (uint64_t)(now.QuadPart % freq.QuadPart) * 1000000u /
+               (uint64_t)freq.QuadPart;
+#elif defined(__STDC_HOSTED__) && __STDC_HOSTED__
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;

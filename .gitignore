@@ -3,3 +3,9 @@ build-*/
 *.o
 *.a
 Testing/
+
+# clangd / 本地工具缓存
+.cache/
+
+# 本地调试报告（另一工具生成）
+llm_debug/

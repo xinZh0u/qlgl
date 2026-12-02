@@ -3,7 +3,6 @@
  * @brief   B2：`:disabled` / `:checked` / `::placeholder`（纯 CSS 的状态）。
  *
  *   ./build/example/example_26_css_states
- *   ./build/example/example_26_css_states --size 760x520 --dump states.ppm
  *
  * 三件事都能直接玩：
  *   - 点复选框：`:checked` 变体立刻生效（构建期编好的那份样式，运行期只翻一个位）；
@@ -28,7 +27,7 @@ static void on_check_click(QLUIRoot *ui, QLUINodeRT *node, void *user)
            (node->flags & QL_UI_RT_CHECKED) ? "已勾选" : "未勾选");
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -57,7 +56,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

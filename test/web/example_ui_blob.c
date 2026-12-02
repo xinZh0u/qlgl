@@ -23,6 +23,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 #include <qlgl/qlgl.h>
 
 #include "../window_helper.h"
@@ -169,8 +176,12 @@ int main(int argc, char **argv)
         if (win.max_frames > 0 && frames >= win.max_frames)
             break;
         if (win.kind != QL_WIN_KIND_MEM) {
+#if defined(_WIN32)
+            Sleep(16);
+#else
             struct timespec ts = { 0, 16000000L };
             nanosleep(&ts, NULL);
+#endif
         }
     }
 

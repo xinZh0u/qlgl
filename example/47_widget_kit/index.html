@@ -1,0 +1,112 @@
+<div id="root">
+  <div class="head">
+    <div class="h1">Widget Kit</div>
+    <div class="sub">Button / Switch / Tabs 都走 ql_widget_bind + set + on</div>
+  </div>
+
+  <div id="tabs" class="ql-tabs">
+    <div class="tabbar">
+      <div class="ql-tab">通用</div>
+      <div class="ql-tab">外观</div>
+      <div class="ql-tab">表单</div>
+      <div class="ql-tab">更多</div>
+      <div class="ql-tab">关于</div>
+    </div>
+
+    <div class="ql-panel">
+      <div class="row">
+        <div class="label">夜间模式</div>
+        <div id="sw-night" class="ql-switch"><div class="ql-switch-knob"></div></div>
+      </div>
+      <div class="row">
+        <div class="label">自动换行</div>
+        <div id="sw-wrap" class="ql-switch"><div class="ql-switch-knob"></div></div>
+      </div>
+      <div class="note">开关点一下就切；键盘聚焦后空格/回车也能切。</div>
+      <div class="row">
+        <div class="label">Dialog</div>
+        <div id="open-dlg" class="ql-button">打开对话框</div>
+      </div>
+    </div>
+
+    <div class="ql-panel">
+      <div class="row">
+        <div class="label">禁用的开关</div>
+        <div id="sw-off" class="ql-switch"><div class="ql-switch-knob"></div></div>
+      </div>
+      <div class="note">这个面板与第一个面板的显隐由 Tabs 用 set_hidden 切换。</div>
+    </div>
+
+    <div class="ql-panel">
+      <div id="ff-name" class="ql-form-field">
+        <div class="ql-form-label">昵称</div>
+        <div id="in-name" class="ql-input">
+          <input class="ql-input-control" type="text" value="gzx">
+        </div>
+        <div class="ql-form-help">2–20 个字符；留空保存会提示错误</div>
+        <div class="ql-form-error"></div>
+      </div>
+
+      <div id="ff-theme" class="ql-form-field">
+        <div class="ql-form-label">主题色</div>
+        <div id="sel-theme" class="ql-select">
+          <select class="ql-select-control">
+            <option>蓝色</option>
+            <option>绿色</option>
+            <option>紫色</option>
+          </select>
+        </div>
+        <div class="ql-form-help">Select 与输入框都走 ql_widget_* 的同一套 API</div>
+        <div class="ql-form-error"></div>
+      </div>
+    </div>
+
+    <div class="ql-panel">
+      <div id="acc" class="ql-accordion">
+        <div class="ql-accordion-head">账号与同步</div>
+        <div class="ql-accordion-body">Accordion 用 set_hidden 切面板；展开/收起互斥。</div>
+        <div class="ql-accordion-head">通知</div>
+        <div class="ql-accordion-body">点标题切换；键盘 ↑ / ↓ / Home / End 也能切。</div>
+      </div>
+
+      <div class="row">
+        <div class="label">音量</div>
+        <div id="step" class="ql-stepper">
+          <div class="ql-stepper-dec">−</div>
+          <div class="ql-stepper-value">3</div>
+          <div class="ql-stepper-inc">+</div>
+        </div>
+      </div>
+
+      <div id="pager" class="ql-pagination">
+        <div class="ql-page-prev">‹</div>
+        <div class="ql-page"></div>
+        <div class="ql-page"></div>
+        <div class="ql-page"></div>
+        <div class="ql-page-next">›</div>
+      </div>
+    </div>
+
+    <div class="ql-panel">
+      <div class="note">Tabs：鼠标点击，或聚焦后 ← / → / Home / End。</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div id="btn-save" class="ql-button">保存</div>
+    <div id="log" class="log">就绪</div>
+  </div>
+
+  <dialog id="dlg" class="ql-dialog">
+    <div class="ql-dialog-title">确认操作</div>
+    <div class="ql-dialog-body">真正的 &lt;dialog&gt;：Esc 和点遮罩都会关闭。</div>
+    <div class="dialog-actions">
+      <div id="dlg-cancel" class="ql-button ghost">取消</div>
+      <div id="dlg-ok" class="ql-button">确定</div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="ql-toast">
+    <div class="ql-toast-text">已保存</div>
+  </div>
+</div>

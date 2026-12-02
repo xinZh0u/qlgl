@@ -31,7 +31,7 @@ static void on_btn_click(QLUIRoot *ui, QLUINodeRT *btn, void *user)
     printf("%s\n", buf);
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -60,15 +60,6 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    /* 没有窗口时，用合成事件走一遍，验证交互链路 */
-    if (argc == 1) {
-        ql_ui_layout(ui, 260, 140);
-        printf("合成一次点击（窗口模式请用鼠标点按钮）\n");
-        (void)ql_ui_pointer_move(ui, 84, 48);
-        (void)ql_ui_pointer_down(ui, 84, 48);
-        (void)ql_ui_pointer_up(ui, 84, 48);
-    }
-
     QLWindow *win = ql_window_create("QLGL · 04 interaction", 260, 140, QL_WINDOW_GL);
     if (win == NULL) {
         printf("建窗口失败（需要 EGL + GLES3 + X11/Wayland）\n");
@@ -77,7 +68,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

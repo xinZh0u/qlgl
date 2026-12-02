@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang='zh-CN'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>QLGL Widget 生态规划 · QLGL</title>
+<style>
+:root {
+  --text: #333;
+  --text-muted: rgba(51, 51, 51, .65);
+  --primary: #1c76e4;
+  --bg: #fff;
+  --side-bg: #151515;
+  --side-fg: #fafafa;
+  --side-primary: rgb(144, 194, 255);
+  --side-hover: rgba(127, 127, 127, .2);
+  --side-sel: #1c76e4;
+  --side-search: rgba(127, 127, 127, .25);
+  --side-search-focus: rgba(127, 127, 127, .38);
+  --box-bg: rgba(135, 135, 135, .085);
+  --box-radius: .35rem;
+  --line: rgba(51, 51, 51, .12);
+  --side-w: 17.5rem;
+  --toc-w: 15.5rem;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans CJK SC",
+          "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: "Source Code Pro", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font: 15px/1.6 var(--font);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.shell { display: flex; align-items: flex-start; }
+
+/* ---------------- 左侧深色导航（GTK 风格） ---------------- */
+.sidebar {
+  position: sticky; top: 0;
+  flex: 0 0 var(--side-w); width: var(--side-w);
+  height: 100vh; overflow-y: auto;
+  padding: 1.2rem 1rem 3rem;
+  background: var(--side-bg);
+  color: var(--side-fg);
+  color-scheme: dark;
+  font-size: 13.5px;
+  scrollbar-width: thin;
+}
+.sidebar::-webkit-scrollbar { width: 9px; }
+.sidebar::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 9px; }
+.sidebar .brand { display: block; padding: .2rem .5rem 1rem; }
+.sidebar .brand b {
+  display: block; font-size: 1.45rem; letter-spacing: .02em; color: #fff;
+  font-weight: 900;
+}
+.sidebar .brand span { font-size: .8rem; opacity: .7; }
+.sidebar a { text-decoration: none; }
+
+.search { position: relative; margin: 0 0 1rem; }
+.search input {
+  width: 100%; border: 0; border-radius: 50px;
+  padding: 8px 14px; font-size: 13.5px; outline: 0;
+  background: var(--side-search); color: var(--side-fg);
+  transition: background-color .15s ease;
+}
+.search input::placeholder { color: rgba(250, 250, 250, .55); }
+.search input:hover, .search input:focus { background: var(--side-search-focus); }
+.results {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+  max-height: 60vh; overflow-y: auto; z-index: 50;
+  background: #232323; border: 1px solid #3a3a3a; border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .5); padding: 6px;
+}
+.results .hit {
+  display: block; padding: 7px 10px; border-radius: 7px; cursor: pointer;
+  color: var(--side-fg);
+}
+.results .hit:hover, .results .hit.sel { background: var(--side-sel); }
+.results .hit .t { display: block; font-size: 13.5px; }
+.results .hit .c { display: block; font-size: 11.5px; opacity: .62; }
+.results .hit.sel .c { opacity: .85; }
+.results .empty { padding: 10px; font-size: 12.5px; opacity: .6; }
+
+.sec { border-top: 1px solid rgba(255, 255, 255, .07); padding: .5rem 0 .2rem; }
+.sec > summary {
+  list-style: none; cursor: pointer; user-select: none;
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px; font-weight: 700; font-size: 12px;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: rgba(250, 250, 250, .55);
+}
+.sec > summary::-webkit-details-marker { display: none; }
+.sec > summary::before {
+  content: "▸"; font-size: 10px; transition: transform .15s ease; opacity: .8;
+}
+.sec[open] > summary::before { transform: rotate(90deg); }
+.sec > summary:hover { color: rgba(250, 250, 250, .85); }
+.sec a {
+  display: block; padding: .25rem .55rem; margin-bottom: .1rem;
+  border-radius: var(--box-radius); color: var(--side-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease;
+}
+.sec a:hover { background: var(--side-hover); color: var(--side-fg); }
+.sec a.current { background: var(--side-sel); color: #fff; font-weight: 600; }
+.sec .mod {
+  display: block; padding: .55rem .55rem .15rem;
+  font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+  color: rgba(250, 250, 250, .4);
+}
+.sec .mod:first-child { padding-top: .2rem; }
+.sidebar .gen {
+  margin: 1.4rem .5rem 0; font-size: 11px; opacity: .45; line-height: 1.5;
+}
+
+/* ---------------- 正文 ---------------- */
+main {
+  flex: 1 1 auto; min-width: 0;
+  padding: 3rem 3rem 6rem;
+  box-shadow: 0 0 134px rgba(0, 0, 0, .07);
+}
+main .inner { max-width: 54rem; margin: 0 auto; }
+main h1, main h2, main h3, main h4, main h5 {
+  font-weight: 800; letter-spacing: -.01em; line-height: 1.25;
+}
+main h1 { font-size: 2.05rem; margin: 0 0 .3rem; }
+main .eyebrow {
+  font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-muted); margin: 0 0 .15rem;
+}
+main .lead { color: var(--text-muted); font-size: 1rem; margin: .6rem 0 2rem; }
+main h2 {
+  font-size: 1.45rem; margin: 2.4rem 0 .7rem;
+  padding-bottom: .35rem; border-bottom: 1px solid var(--line);
+}
+main h3 { font-size: 1.18rem; margin: 1.8rem 0 .5rem; }
+main h4 { font-size: 1.02rem; margin: 1.4rem 0 .4rem; color: var(--text-muted); }
+main p { margin: .7rem 0; }
+main ul, main ol { margin: .7rem 0; padding-left: 1.5rem; }
+main li { margin: .25rem 0; }
+main hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
+main blockquote {
+  margin: 1rem 0; padding: .5rem 1rem;
+  border-left: 3px solid var(--primary);
+  background: var(--box-bg); border-radius: 0 var(--box-radius) var(--box-radius) 0;
+  color: var(--text-muted);
+}
+main blockquote p { margin: .3rem 0; }
+
+code {
+  font: .86em/1.5 var(--mono);
+  background: var(--box-bg); padding: .12em .35em;
+  border-radius: 4px;
+}
+pre {
+  margin: 1rem 0; padding: .8rem 1rem; overflow-x: auto;
+  background: var(--box-bg); border-radius: var(--box-radius);
+}
+pre code { background: none; padding: 0; font-size: .86rem; }
+
+table { border-collapse: collapse; margin: 1rem 0; width: 100%; font-size: .9rem; }
+th, td { border: 1px solid var(--line); padding: .4rem .65rem; text-align: left; }
+th { background: var(--box-bg); font-weight: 650; }
+tbody tr:nth-child(even) { background: rgba(135, 135, 135, .04); }
+
+/* 代码高亮（pygments） */
+.highlight .k, .highlight .kd, .highlight .kn { color: #a626a4; }
+.highlight .s, .highlight .s1, .highlight .s2 { color: #4078f2; }
+.highlight .c, .highlight .c1, .highlight .cm { color: #a0a1a7; font-style: italic; }
+.highlight .mi, .highlight .mf { color: #986801; }
+.highlight .nf, .highlight .n { color: #383a42; }
+.highlight .cp, .highlight .cpf { color: #a0a1a7; }
+
+main img {
+  max-width: 100%; height: auto; display: block; margin: 1.2rem 0;
+  border: 1px solid var(--line); border-radius: var(--box-radius);
+}
+
+/* ---------------- 右侧页内目录 ---------------- */
+.toc {
+  position: sticky; top: 0;
+  flex: 0 0 var(--toc-w); width: var(--toc-w);
+  max-height: 100vh; overflow-y: auto;
+  padding: 3rem .8rem 3rem .4rem;
+  font-size: 12.5px;
+}
+.toc h5 {
+  margin: 0 0 .5rem; font-size: 10.5px; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: .15rem 0; }
+.toc a {
+  display: block; padding: .16rem .4rem; border-radius: 5px;
+  color: var(--text-muted); line-height: 1.4;
+}
+.toc a:hover { background: var(--box-bg); color: var(--primary); text-decoration: none; }
+.toc .lv3 { padding-left: 1rem; font-size: 12px; }
+
+/* 翻页 */
+.pager {
+  display: flex; gap: .8rem; margin-top: 3rem; padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+.pager a {
+  flex: 1 1 0; padding: .6rem .9rem; border: 1px solid var(--line);
+  border-radius: var(--box-radius); color: var(--text);
+}
+.pager a:hover { background: var(--box-bg); text-decoration: none; }
+.pager .dir { display: block; font-size: 11px; color: var(--text-muted); }
+.pager .next { text-align: right; }
+
+/* 首页卡片 */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+         gap: .7rem; margin: 1rem 0 2rem; }
+.cards a {
+  display: block; padding: .8rem 1rem; color: var(--text);
+  background: var(--box-bg); border-radius: var(--box-radius);
+  border: 1px solid transparent;
+}
+.cards a:hover { border-color: var(--primary); text-decoration: none; }
+.cards b { display: block; font-size: .95rem; margin-bottom: .15rem; }
+.cards span { font-size: .82rem; color: var(--text-muted); }
+.sec-title { font-size: 1.2rem; font-weight: 800; margin: 2rem 0 .1rem; }
+.sec-desc { color: var(--text-muted); font-size: .88rem; margin: 0 0 .6rem; }
+
+@media (max-width: 1180px) {
+  .toc { display: none; }
+}
+@media (max-width: 820px) {
+  .shell { display: block; }
+  .sidebar { position: static; height: auto; width: auto; flex: none; }
+  main { padding: 1.6rem 1.1rem 4rem; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class='shell'>
+<aside class='sidebar'>
+<div class='brand'><a href='index.html' style='color:inherit'><b>QLGL</b><span>C11 界面库 · 文档</span></a></div>
+<div class='search'><input id='q' type='text' placeholder='搜索页面与章节…' autocomplete='off' spellcheck='false'><div id='qres' class='results' hidden></div></div>
+<details class='sec'><summary>入门</summary>
+<a href='tutorial/01_basics.html' title='基础知识'>基础知识</a>
+<a href='tutorial/02_text.html' title='文本'>文本</a>
+<a href='tutorial/03_layout.html' title='布局'>布局</a>
+<a href='tutorial/04_interaction.html' title='交互'>交互</a>
+<a href='tutorial/05_animation.html' title='动画'>动画</a>
+<a href='tutorial/06_theme.html' title='换皮肤'>换皮肤</a>
+<a href='tutorial/07_advanced.html' title='进阶'>进阶</a>
+</details>
+<details class='sec'><summary>界面与控件</summary>
+<a href='tutorial/08_tags.html' title='标签与语义'>标签与语义</a>
+<a href='tutorial/09_scroll.html' title='滚动'>滚动</a>
+<a href='tutorial/11_input.html' title='输入控件'>输入控件</a>
+<a href='tutorial/13_form.html' title='多行输入与表单'>多行输入与表单</a>
+<a href='tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
+<a href='tutorial/29_widget_kit.html' title='Widget Kit：14 个官方控件'>Widget Kit：14 个官方控件</a>
+</details>
+<details class='sec'><summary>布局与文本</summary>
+<a href='tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
+<a href='tutorial/19_grid.html' title='Grid：二维布局，以及 border-image'>Grid：二维布局，以及 border-image</a>
+<a href='tutorial/22_table.html' title='表格：display: table 全家 + colspan / rowspan'>表格：display: table 全家 + colspan / rowspan</a>
+<a href='tutorial/23_columns.html' title='多栏：column-count / column-width / column-rule'>多栏：column-count / column-width / column-rule</a>
+<a href='tutorial/24_text_stack.html' title='文本栈：@font-face / 家族列表 / 真字重 / 连字 / 双向'>文本栈：@font-face / 家族列表 / 真字重 / 连字 / 双向</a>
+</details>
+<details class='sec'><summary>视觉与动效</summary>
+<a href='tutorial/15_backdrop.html' title='毛玻璃叠在动的背景上'>毛玻璃叠在动的背景上</a>
+<a href='tutorial/20_filter.html' title='离屏图层：filter / mix-blend-mode / mask / 组透明度'>离屏图层：filter / mix-blend-mode / mask / 组透明度</a>
+<a href='tutorial/21_transform.html' title='旋转光栅：transform: rotate() / skew() / matrix()'>旋转光栅：transform: rotate() / skew() / matrix()</a>
+<a href='tutorial/25_clip_filter.html' title='clip-path 的四种形状 · 纯颜色滤镜 · 字体变体'>clip-path 的四种形状 · 纯颜色滤镜 · 字体变体</a>
+<a href='tutorial/16_css_gallery.html' title='CSS 效果检阅：十六个例程'>CSS 效果检阅：十六个例程</a>
+<a href='tutorial/27_liquid_glass.html' title='液态玻璃：blur + refract 的玻璃圆盘'>液态玻璃：blur + refract 的玻璃圆盘</a>
+</details>
+<details class='sec'><summary>语法与兼容</summary>
+<a href='tutorial/10_vs_web.html' title='与 Web 的差别'>与 Web 的差别</a>
+<a href='tutorial/14_css3.html' title='CSS3 补全：真实页面天天用的那几件'>CSS3 补全：真实页面天天用的那几件</a>
+<a href='tutorial/18_css3_more.html' title='CSS3 补全收官：状态选择器、文本细节、背景图'>CSS3 补全收官：状态选择器、文本细节、背景图</a>
+</details>
+<details class='sec'><summary>性能</summary>
+<a href='tutorial/17_perf.html' title='性能诊断与 MCU 基准'>性能诊断与 MCU 基准</a>
+</details>
+<details class='sec'><summary>集成与部署</summary>
+<a href='tutorial/28_your_project.html' title='在自己的工程里用 QLGL'>在自己的工程里用 QLGL</a>
+</details>
+<details class='sec'><summary>API 手册</summary>
+<span class='mod'>QLObject —— 对象系统：类、属性、信号</span>
+<a href='manual/object/QLObject阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='manual/object/QLObject API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLText —— 文本：字体、字形、UTF-8</span>
+<a href='manual/text/QLText阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='manual/text/QLText API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLUI —— 界面：HTML/CSS → 静态数据</span>
+<a href='manual/ui/QLUI阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='manual/ui/QLUI API手册.html' title='API 手册'>API 手册</a>
+<a href='manual/ui/QLWindow API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLUIText —— 运行期 HTML/CSS 解析</span>
+<a href='manual/uitext/QLUIText阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='manual/uitext/QLUIText API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLRender —— 渲染：画布、GPU 后端、脏区</span>
+<a href='manual/render/QLRender阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='manual/render/QLRender API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLAnim —— 动效：帧时钟、缓动、补间</span>
+<a href='manual/anim/QLAnim阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='manual/anim/QLAnim API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLInput —— 输入：事件队列、指针、键盘</span>
+<a href='manual/input/QLInput阅读指南.html' title='阅读指南'>阅读指南</a>
+<a href='manual/input/QLInput API手册.html' title='API 手册'>API 手册</a>
+<span class='mod'>QLMedia —— 媒体：状态机、解码后端、音频输出</span>
+<a href='manual/media/QLMedia API手册.html' title='API 手册'>API 手册</a>
+</details>
+<details class='sec'><summary>规范与清单</summary>
+<a href='manual/ui/CSS3覆盖与裁剪.html' title='CSS 覆盖与裁剪（全量清单）'>CSS 覆盖与裁剪（全量清单）</a>
+<a href='manual/ui/CSS3进度规划.html' title='CSS 进度规划'>CSS 进度规划</a>
+<a href='manual/ui/CSS3开发日志.html' title='CSS 开发日志'>CSS 开发日志</a>
+<a href='manual/ui/HTML5标签覆盖与裁剪.html' title='HTML5 标签覆盖与 MCU 裁剪'>HTML5 标签覆盖与 MCU 裁剪</a>
+<a href='manual/ui/HTML5标签进度规划.html' title='HTML5 标签进度规划'>HTML5 标签进度规划</a>
+<a href='manual/ui/HTML5标签开发日志.html' title='HTML5 标签开发日志'>HTML5 标签开发日志</a>
+</details>
+<details class='sec' open><summary>设计文档</summary>
+<a href='图像管线设计.html' title='图像管线设计（&lt;img&gt; / 解码 / 绘制）'>图像管线设计（&lt;img&gt; / 解码 / 绘制）</a>
+<a href='SVG支持设计.html' title='SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）'>SVG 支持（默认运行期 ThorVG + 备用 PlutoSVG + 构建期 qlsvg）</a>
+<a href='媒体播放设计.html' title='媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）'>媒体播放设计（&lt;audio&gt; / &lt;video&gt; / &lt;track&gt;）</a>
+<a href='平台后端设计.html' title='平台后端设计（QLPlatform）'>平台后端设计（QLPlatform）</a>
+<a href='Windows后端设计.html' title='Windows 后端设计（Win32 + GDI + DirectWrite）'>Windows 后端设计（Win32 + GDI + DirectWrite）</a>
+<a href='EMBED后端设计.html' title='EMBED 后端设计（13 个标签怎么从占位变成真渲染）'>EMBED 后端设计（13 个标签怎么从占位变成真渲染）</a>
+<a href='底层实现设计.html' title='QLGL 底层实现设计（v0.1 草案）'>QLGL 底层实现设计（v0.1 草案）</a>
+<a href='第三方依赖.html' title='第三方依赖与许可'>第三方依赖与许可</a>
+<a href='迁移指南.html' title='从 Web 迁到 QLGL：写法对照与坑'>从 Web 迁到 QLGL：写法对照与坑</a>
+<a href='Web兼容设计.html' title='Web 兼容设计（HTML/CSS 子集；不做 JS，不碰 WebView）'>Web 兼容设计（HTML/CSS 子集；不做 JS，不碰 WebView）</a>
+<a href='对比与取舍.html' title='与主流框架对比：qlgl 站在哪一格'>与主流框架对比：qlgl 站在哪一格</a>
+<a href='开发规划.html' title='QLGL 开发规划'>QLGL 开发规划</a>
+<a href='bench.html' title='性能基线（bench.md）'>性能基线（bench.md）</a>
+<a href='性能诊断.html' title='性能诊断：怎么量、怎么判、往哪儿改'>性能诊断：怎么量、怎么判、往哪儿改</a>
+<a href='Widget生态规划.html' class='current' title='QLGL Widget 生态规划'>QLGL Widget 生态规划</a>
+<a href='Widget统一契约.html' title='QLGL Widget 统一契约'>QLGL Widget 统一契约</a>
+<a href='应用开发体验规划.html' title='QLGL 应用开发体验规划'>QLGL 应用开发体验规划</a>
+<a href='跨端一致性.html' title='跨端一致性：C + HTML/CSS + Widget API 的共用边界'>跨端一致性：C + HTML/CSS + Widget API 的共用边界</a>
+<a href='命名与API风格.html' title='命名与 API 风格'>命名与 API 风格</a>
+</details>
+<p class='gen'>由 <code>tools/doc/gen_html.py</code> 生成<br>搜索快捷键：<code>/</code></p>
+</aside>
+<main><div class='inner'>
+<p class='eyebrow'>设计文档</p>
+<h1>QLGL Widget 生态规划</h1>
+<p class='lead'>- HTML/CSS 构建期编译； - 节点树、布局、绘制、脏区、动画； - 输入框、下拉框、&lt;details&gt;、&lt;dialog&gt;、进度条、滚动、媒体等底层能力； - C 回调、命中测试、节点点击绑定。</p>
+<blockquote>
+<p>状态：<strong>规划草案</strong>。Vue/React 兼容<strong>明确不做</strong>；主线是 qlgl 自己的组件/控件生态。</p>
+<p>一句话：<strong>不再追求“能跑 Web 框架”，先把“能像样地写一个应用”这件事补上。</strong></p>
+</blockquote>
+<hr />
+<h2 id="1-widget">1. 为什么转向 Widget 生态</h2>
+<p>qlgl 现在有：</p>
+<p>但还缺一层：</p>
+<blockquote>
+<p><strong>用户不写控件内部逻辑，只调用组件 API 就能拼出应用。</strong></p>
+</blockquote>
+<p>缺这层的后果：</p>
+<ul>
+<li>一个 Tabs、Dialog、Toast、Form、List 都要用户自己用 HTML/CSS + C 拼；</li>
+<li>每个项目都会重复造轮子，且行为不一致；</li>
+<li>复杂控件（表格、树、日期选择、虚拟列表）几乎没人愿意从零写；</li>
+<li>任何前端框架适配都救不了这件事：没有 DOM 生态，框架适配后仍然要自建组件库。</li>
+</ul>
+<p>所以结论是：</p>
+<blockquote>
+<p><strong>先把 qlgl Widget Kit 做出来；不把前端框架兼容作为目标。</strong></p>
+</blockquote>
+<hr />
+<h2 id="2">2. 设计原则</h2>
+<ol>
+<li><strong>纯 C，不引入 JS 引擎/DOM</strong>
+   - Widget 是“HTML/CSS 模板 + C 控制器”，不是浏览器组件。</li>
+<li><strong>HTML/CSS 负责结构、主题、变体</strong>
+   - 继续用构建期编译，不做运行期选择器匹配。</li>
+<li><strong>C 负责行为</strong>
+   - 状态机、键盘/焦点、校验、事件回调、数据绑定。</li>
+<li><strong>无全局状态</strong>
+   - 每个实例一个上下文；支持同页多个 Tabs/Dialog/Input。</li>
+<li><strong>可裁剪</strong>
+   - 每个 Widget 独立源文件/开关；MCU 只链用到的，不用的编掉。</li>
+<li><strong>渐进式</strong>
+   - 先做“绑定已有 HTML”的模式；再做“运行期创建”的模式。</li>
+<li><strong>可测试</strong>
+   - 每个 Widget 有示例页、golden、键盘/边界测试。</li>
+</ol>
+<hr />
+<h2 id="3">3. 两种使用模式</h2>
+<h3 id="31-bind">3.1 Bind 模式（先做）</h3>
+<p>HTML 里已经有结构，C 只绑定行为：</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;tabs&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-tabs&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-tabs__tab&quot;</span> <span class="na">data-tab</span><span class="o">=</span><span class="s">&quot;a&quot;</span><span class="p">&gt;</span>账号<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-tabs__tab&quot;</span> <span class="na">data-tab</span><span class="o">=</span><span class="s">&quot;b&quot;</span><span class="p">&gt;</span>通知<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-tabs__panel&quot;</span> <span class="na">data-tab</span><span class="o">=</span><span class="s">&quot;a&quot;</span><span class="p">&gt;</span>...<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;ql-tabs__panel&quot;</span> <span class="na">data-tab</span><span class="o">=</span><span class="s">&quot;b&quot;</span><span class="p">&gt;</span>...<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="n">QLWidgetTabs</span><span class="w"> </span><span class="o">*</span><span class="n">tabs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_widget_tabs_bind</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">ql_ui_find_by_id</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;tabs&quot;</span><span class="p">));</span>
+<span class="n">ql_widget_tabs_on_change</span><span class="p">(</span><span class="n">tabs</span><span class="p">,</span><span class="w"> </span><span class="n">on_tab_change</span><span class="p">,</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+</code></pre></div>
+
+<p>优点：</p>
+<ul>
+<li>不需要运行期建树；</li>
+<li>和现有 HTML/CSS 编译链完全兼容；</li>
+<li>MCU 也能用（状态放在静态/调用方结构里）。</li>
+</ul>
+<p>适合：设置页、表单、导航、静态布局里的控件。</p>
+<h3 id="32-create">3.2 Create 模式（后做）</h3>
+<p>C 直接创建控件子树：</p>
+<div class="highlight"><pre><span></span><code><span class="n">QLWidgetTabs</span><span class="w"> </span><span class="o">*</span><span class="n">tabs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_widget_tabs_create</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">parent</span><span class="p">);</span>
+<span class="n">ql_widget_tabs_add</span><span class="p">(</span><span class="n">tabs</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;账号&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">panel_a</span><span class="p">);</span>
+<span class="n">ql_widget_tabs_add</span><span class="p">(</span><span class="n">tabs</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;通知&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">panel_b</span><span class="p">);</span>
+</code></pre></div>
+
+<p>依赖：</p>
+<ul>
+<li>运行期节点创建/插入/销毁；</li>
+<li>运行期样式/class；</li>
+<li>布局脏标记。</li>
+</ul>
+<p>适合：动态列表、运行时弹窗、命令面板、数据驱动的界面。</p>
+<h3 id="33-template">3.3 Template 模式（可选）</h3>
+<p>构建期把 <code>&lt;ql-tabs&gt;</code> 这种自定义标签编译成普通 HTML/CSS + Widget 元数据，运行期只 <code>bind</code>。
+这条路可以避免运行期解析，但需要改 <code>qltext</code>/<code>qlui</code>，先不排期。</p>
+<hr />
+<h2 id="4">4. 目录与包格式</h2>
+<p>建议每个 Widget 一个目录：</p>
+<div class="highlight"><pre><span></span><code>widgets/
+  kit.css                 # 设计 token、reset、通用类
+  button/
+    button.h
+    button.c
+    button.css
+    button.html           # 示例/模板
+  tabs/
+    tabs.h
+    tabs.c
+    tabs.css
+    tabs.html
+  dialog/
+  toast/
+  ...
+</code></pre></div>
+
+<p>使用方：</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;qlgl/qlgl.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;qlgl/widgets/ql_kit.h&gt;</span>
+
+<span class="c1">// 链接 qlgl_widgets，样式在构建期和页面 CSS 一起编译</span>
+</code></pre></div>
+
+<p>CMake 选项建议：</p>
+<div class="highlight"><pre><span></span><code><span class="err">QLGL_BUILD_WIDGETS=ON</span>
+<span class="err">QLGL_WIDGETS_BUTTON=ON</span>
+<span class="err">QLGL_WIDGETS_TABS=ON</span>
+<span class="err">...</span>
+</code></pre></div>
+
+<p>MCU 默认全关；桌面/应用按需打开。不要用一个巨大的 <code>libqlgl_widgets.a</code> 把全部控件拖进 MCU。</p>
+<hr />
+<h2 id="5-widget">5. Widget 的共性设计</h2>
+<h3 id="51">5.1 实例与内存</h3>
+<ul>
+<li>每个控件一个不透明句柄（如 <code>QLWidgetTabs *</code>）；</li>
+<li>实例状态由<strong>调用方提供</strong>或从 root 的 widget arena 分配；</li>
+<li>不搞隐藏全局单例；</li>
+<li>提供 <code>unbind/destroy</code>，确保回调、焦点、动画槽都清掉。</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">QLWidgetTabs</span><span class="w"> </span><span class="o">*</span><span class="nf">ql_widget_tabs_bind</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">root</span><span class="p">);</span>
+<span class="kt">void</span><span class="w">           </span><span class="nf">ql_widget_tabs_unbind</span><span class="p">(</span><span class="n">QLWidgetTabs</span><span class="w"> </span><span class="o">*</span><span class="n">tabs</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="52">5.2 事件与键盘</h3>
+<ul>
+<li>点击先用现有 <code>ql_ui_set_node_click_cb</code>；</li>
+<li>键盘/焦点需要补：</li>
+<li>Tab/Shift+Tab；</li>
+<li>Enter/Space 激活；</li>
+<li>Esc 关闭；</li>
+<li>方向键在 Tabs/Menu/List 内移动；</li>
+<li>focus ring / <code>:focus-visible</code> 语义。</li>
+<li>事件 target/current 需要稳定；Widget 不直接依赖 <code>ui-&gt;nodes[i]</code>。</li>
+</ul>
+<h3 id="53">5.3 状态与样式</h3>
+<p>控件状态分两类：</p>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>例子</th>
+<th>现有能力</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSS 状态</td>
+<td>hover / active / focus / disabled / checked</td>
+<td>已有</td>
+</tr>
+<tr>
+<td>Widget 状态</td>
+<td>tab selected、menu open、toast visible、form error</td>
+<td>需要运行期 class/样式变体</td>
+</tr>
+</tbody>
+</table>
+<p>所以 Widget 生态和核心能力是互相牵引的：</p>
+<ul>
+<li>能靠 <code>:checked</code> / <code>&lt;details&gt;</code> / <code>:disabled</code> 表达的，先做；</li>
+<li>需要 <code>.is-active</code> / <code>.is-open</code> / <code>.is-error</code> 的，必须先补<strong>运行期 class 或通用状态样式变体</strong>；</li>
+<li>不能靠每个 Widget 自己拷 420B <code>QLUIStyle</code> 绕过去。</li>
+</ul>
+<h3 id="54">5.4 主题</h3>
+<ul>
+<li><code>kit.css</code> 里定义设计 token：</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">--ql-color-bg</span><span class="p">:</span><span class="w"> </span><span class="mh">#ffffff</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--ql-color-fg</span><span class="p">:</span><span class="w"> </span><span class="mh">#1f2328</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--ql-color-primary</span><span class="p">:</span><span class="w"> </span><span class="mh">#0969da</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--ql-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="kt">px</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--ql-space</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="kt">px</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>现有 CSS 变量是<strong>构建期</strong>替换；所以主题包可以是多份 CSS/多份 doc；</li>
+<li>运行期主题切换（light/dark）需要：</li>
+<li>多份编译好的主题文档切换，或</li>
+<li>运行期 token 表 + 重新选样式。</li>
+<li>先做“构建期主题包”（light/dark/高对比），运行期切换作为后续。</li>
+</ul>
+<h3 id="55">5.5 图标</h3>
+<ul>
+<li>优先 SVG（现有 ThorVG/PlutoSVG 后端）；</li>
+<li>图标作为资源注册，或构建期栅格化；</li>
+<li>提供 <code>ql_icon_*</code> 名称表，避免每个应用自己管路径。</li>
+</ul>
+<h3 id="56">5.6 可访问性/语义</h3>
+<p>qlgl 目前没有 AT-SPI/ARIA。Widget 层先保证：</p>
+<ul>
+<li>键盘可达；</li>
+<li>焦点顺序合理；</li>
+<li><code>disabled</code> / <code>checked</code> / <code>open</code> 状态正确；</li>
+<li>预留 <code>role</code>/<code>aria-*</code> 元数据字段，等未来无障碍后端接。</li>
+</ul>
+<hr />
+<h2 id="6-widget">6. Widget 路线图</h2>
+<h3 id="m0-widget">M0：核心使能（与 Widget 并行）</h3>
+<blockquote>
+<p>2026-11 进度：1 的“状态位”子集、2、3 已落地（<code>ql_ui_node_set_state</code> /
+<code>ql_ui_set_text_copy</code> / <code>ql_ui_set_node_key_cb</code> / <code>ql_ui_node_set_hidden</code>），
+通用 <code>set_class()</code> 明确不做；4 仍未做。</p>
+</blockquote>
+<ol>
+<li>运行期 class / 通用状态样式变体（Tabs/Menu/Toast 必需）；</li>
+<li>文本复制/所有权（Widget 内容经常变）；</li>
+<li>焦点/键盘事件；</li>
+<li>运行期建删（动态列表/弹窗）；</li>
+<li>布局脏标记 + 按需测量（Popover/Tooltip 定位）。</li>
+</ol>
+<p>M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。</p>
+<h3 id="m1-kit-812">M1：最小可用 Kit（先 8–12 个）</h3>
+<p>优先做“几乎每个应用都用”的：</p>
+<ol>
+<li>Button / IconButton</li>
+<li>Checkbox / Radio / Switch</li>
+<li>Input / Textarea</li>
+<li>Select</li>
+<li>Tabs</li>
+<li>Dialog / Modal</li>
+<li>Toast</li>
+<li>Card / Badge / Divider</li>
+<li>List / ListItem</li>
+<li>Progress / Spinner</li>
+<li>Tooltip</li>
+<li>FormField（label + help + error）</li>
+</ol>
+<p>验收：</p>
+<ul>
+<li>一个“设置页”示例只用 Kit 拼出来；</li>
+<li>每个控件有 golden、键盘操作、禁用/错误态；</li>
+<li>多实例、无全局状态；</li>
+<li>MCU 只开 Button/Input/Checkbox 时体积可控。</li>
+</ul>
+<h3 id="m2">M2：复杂控件</h3>
+<ul>
+<li>Menu / Dropdown / ContextMenu</li>
+<li>Accordion / Collapse</li>
+<li>Table（排序/选择/固定列，先子集）</li>
+<li>Pagination</li>
+<li>Tree</li>
+<li>Date/Time Picker</li>
+<li>Slider / Stepper</li>
+<li>Popover / Command Palette</li>
+<li>Virtual List</li>
+<li>Image Viewer</li>
+<li>Form 校验框架</li>
+</ul>
+<h3 id="m3">M3：生态</h3>
+<ul>
+<li>Widget Gallery（所有控件的可交互示例）</li>
+<li>主题包（light/dark/高对比/品牌色）</li>
+<li>图标库</li>
+<li>文档站（每个控件的 API、键盘、样式变量）</li>
+<li>测试基线（golden + 键盘 + 边界）</li>
+<li>版本/兼容策略</li>
+<li>第三方 Widget 接入规范（不要求改 core）</li>
+</ul>
+<hr />
+<h2 id="7-api">7. API 风格建议</h2>
+<h3 id="71">7.1 命名</h3>
+<p>统一 <code>ql_widget_&lt;name&gt;_*</code>：</p>
+<div class="highlight"><pre><span></span><code><span class="n">QLWidgetTabs</span><span class="w"> </span><span class="o">*</span><span class="nf">ql_widget_tabs_bind</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="n">QLUINodeRT</span><span class="w"> </span><span class="o">*</span><span class="n">root</span><span class="p">);</span>
+<span class="n">QLErr</span><span class="w">          </span><span class="nf">ql_widget_tabs_select</span><span class="p">(</span><span class="n">QLWidgetTabs</span><span class="w"> </span><span class="o">*</span><span class="n">tabs</span><span class="p">,</span><span class="w"> </span><span class="kt">uint16_t</span><span class="w"> </span><span class="n">index</span><span class="p">);</span>
+<span class="kt">uint16_t</span><span class="w">       </span><span class="nf">ql_widget_tabs_selected</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">QLWidgetTabs</span><span class="w"> </span><span class="o">*</span><span class="n">tabs</span><span class="p">);</span>
+<span class="kt">void</span><span class="w">           </span><span class="nf">ql_widget_tabs_on_change</span><span class="p">(</span><span class="n">QLWidgetTabs</span><span class="w"> </span><span class="o">*</span><span class="n">tabs</span><span class="p">,</span>
+<span class="w">                                        </span><span class="n">ql_widget_tabs_cb</span><span class="w"> </span><span class="n">cb</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">user</span><span class="p">);</span>
+</code></pre></div>
+
+<p>不要把控件 API 塞进 <code>ql_ui_*</code> 核心命名空间；Widget 是上层库。</p>
+<h3 id="72">7.2 错误与生命周期</h3>
+<ul>
+<li><code>bind</code> 失败返回 NULL，错误用 <code>ql_widget_last_error()</code> 或 <code>QLErr</code>；</li>
+<li><code>unbind</code> 幂等；</li>
+<li>回调里允许销毁控件？文档要明确；建议排队/延迟销毁，避免 use-after-free；</li>
+<li>多实例不共享可变全局。</li>
+</ul>
+<h3 id="73">7.3 数据与文本</h3>
+<ul>
+<li><code>set_text</code> 用复制版（Widget 的字符串生命周期由 Widget/root 管）；</li>
+<li>列表/表格由调用方提供数组 + 回调，不强制动态分配；</li>
+<li>大数据用虚拟列表，不一次性建满节点。</li>
+</ul>
+<hr />
+<h2 id="8">8. 和核心架构的关系</h2>
+<p>Widget 不是“再写一个 UI 框架”，而是核心之上的<strong>行为层 + 样式层</strong>：</p>
+<div class="highlight"><pre><span></span><code>应用
+  └─ Widget Kit（Tabs/Dialog/Form/...）
+       └─ qlgl core（节点树、布局、绘制、输入、动画）
+</code></pre></div>
+
+<p>需要核心补的（按优先级）：</p>
+<ol>
+<li>运行期 class/状态样式（M0）；</li>
+<li>文本复制、焦点/键盘（M0/M1）；</li>
+<li>运行期建删（M2 动态控件）；</li>
+<li>布局脏标记/测量（M2 浮层）；</li>
+<li>稳定句柄（已完成 P0 第一步）。</li>
+</ol>
+<p><strong>不要</strong>为了 Widget 把 DOM、CSSOM、JS 引擎塞进核心。</p>
+<hr />
+<h2 id="9">9. 第一个里程碑怎么开工</h2>
+<h3 id="step-1-kit">Step 1：定 Kit 规范</h3>
+<ul>
+<li><code>ql-kit.css</code> token 命名；</li>
+<li>Widget 目录/头文件/CMake 规范；</li>
+<li>每个控件的状态表（default/hover/active/focus/disabled/error/selected/open）；</li>
+<li>键盘交互表；</li>
+<li>golden/示例规范。</li>
+</ul>
+<blockquote>
+<p>2026-11 进度：Step 1 的 manifest 规范已定，<code>tools/qlwidget/qlwidget.py</code>
+能从 <code>manifest.json</code> 生成 C 表；Step 2 的 Button / Switch / Tabs 已落地
+（<code>widgets/</code> + <code>example/47_widget_kit</code>）。</p>
+</blockquote>
+<h3 id="step-2-3">Step 2：做 3 个样板控件</h3>
+<p>建议先做：</p>
+<ol>
+<li><strong>Button</strong>（最简单，验证 API/主题/状态）</li>
+<li><strong>Checkbox/Switch</strong>（验证 <code>:checked</code>/状态样式）</li>
+<li><strong>Tabs</strong>（验证运行期 class 或状态变体，这是第一个真正的 Widget）</li>
+</ol>
+<p>三个都跑通后，再批量做 Input/Select/Dialog/Toast。</p>
+<h3 id="step-3">Step 3：设置页示例</h3>
+<p>用 Kit 拼一个完整页面：</p>
+<ul>
+<li>Tabs + Form + Input + Select + Switch + Dialog + Toast</li>
+<li>所有交互只用 Widget API</li>
+<li>作为文档首页和 golden 基线</li>
+</ul>
+<h3 id="step-4">Step 4：再决定动态能力</h3>
+<p>如果 Tabs/Dialog 用 Bind 模式足够，就先不急着做运行期建树；
+等 Table/Virtual List/Command Palette 真正需要时，再开 P2 运行期树。</p>
+<hr />
+<h2 id="10">10. 结论</h2>
+<ul>
+<li><strong>Widget 生态是主线</strong>：先让用户能像样地拼应用，再谈框架适配。</li>
+<li>先做 Bind 模式 + 8–12 个基础控件；用 Tabs 验证运行期 class/状态样式这条关键路径。</li>
+<li>每个控件都要有示例、golden、键盘/边界测试；否则会变成“看起来有，实际不能用”的控件堆。</li>
+</ul>
+<hr />
+<h2 id="11-catalog">11. 第三方生态：源码 Catalog（明确不做包管理）</h2>
+<blockquote>
+<p><strong>2026-11 最终决策：qlgl 完全不做包管理器。</strong></p>
+<p>不做依赖求解、不做二进制包、不做 apt/rpm/pacman 的 Widget 包、
+不做运行期插件。只维护一个<strong>第三方 Widget 源码目录</strong>，顶多配一个
+CLI/GUI 客户端帮开发者下载源码。</p>
+</blockquote>
+<h3 id="111">11.1 做什么</h3>
+<ul>
+<li>一个开源网站 / 静态站点，列出第三方 Widget；</li>
+<li>一份 <code>index.json</code>：包名、仓库、版本、契约、许可证、平台、构建方式；</li>
+<li>每个条目直接链到源码仓库；</li>
+<li>可选一个 CLI/GUI 客户端：</li>
+<li>搜索、下载源码；</li>
+<li>校验 hash；</li>
+<li>生成 CMake <code>FetchContent</code> 片段；</li>
+<li>不做依赖求解、不装二进制、不维护系统包。</li>
+</ul>
+<p>开发者使用：</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/acme/qlgl-viewpager
+</code></pre></div>
+
+<p>或：</p>
+<div class="highlight"><pre><span></span><code><span class="nb">FetchContent_Declare</span><span class="p">(</span><span class="s">qlx_viewpager</span>
+<span class="w">    </span><span class="s">GIT_REPOSITORY</span><span class="w"> </span><span class="s">https://github.com/acme/qlgl-viewpager</span>
+<span class="w">    </span><span class="s">GIT_TAG</span><span class="w"> </span><span class="s">v1.0.0</span><span class="p">)</span>
+<span class="nb">FetchContent_MakeAvailable</span><span class="p">(</span><span class="s">qlx_viewpager</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="112">11.2 明确不做</h3>
+<table>
+<thead>
+<tr>
+<th>不做</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>包管理器/依赖求解器</td>
+<td>维护成本、平台矩阵、安全审核都是独立产品</td>
+</tr>
+<tr>
+<td>二进制 Widget 仓库</td>
+<td>qlgl ABI 未冻结，跨平台二进制很难长期兼容</td>
+</tr>
+<tr>
+<td>apt/rpm/pacman 的 Widget 包</td>
+<td>由发行版自行决定；不是 qlgl 的路线</td>
+</tr>
+<tr>
+<td>soname/ABI 运行时兼容层</td>
+<td>源码随应用构建，不需要</td>
+</tr>
+<tr>
+<td>运行期插件/<code>dlopen</code></td>
+<td>与构建期 HTML/CSS、静态裁剪冲突</td>
+</tr>
+<tr>
+<td>自动“装完多一个控件”</td>
+<td>qlgl 的界面是构建期编译的，装包不会改已编译的 <code>.qlui</code></td>
+</tr>
+</tbody>
+</table>
+<p>如果第三方自己发布 <code>.so</code>，那是它的自由；官方 Catalog 不托管、不承诺 ABI，
+也不把它作为推荐路径。</p>
+<h3 id="113">11.3 源码包格式</h3>
+<div class="highlight"><pre><span></span><code>widgets/viewpager/
+  manifest.json
+  viewpager.html
+  viewpager.css
+  viewpager.c          # 可选：行为
+  example/
+  test/
+</code></pre></div>
+
+<h3 id="114">11.4 索引条目</h3>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qlx.acme.viewpager&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ViewPager&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;repo&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/acme/qlgl-viewpager&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;versions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;1.0.0&quot;</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;contract&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;viewpager@1&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;qlgl&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&gt;=0.1&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;license&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MIT&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;platforms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;linux&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;windows&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;macos&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;android&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ios&quot;</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;build&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;cmake&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;manifest&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;manifest.json&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;screenshots&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;docs/viewpager.png&quot;</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="115">11.5 提交流程</h3>
+<ol>
+<li>第三方仓库里放 manifest、模板、CSS、可选 C 行为、示例、测试；</li>
+<li>向 Catalog 仓库提 PR，加一条 <code>index.json</code>；</li>
+<li>CI 校验：
+   - manifest schema；
+   - Linux 上能否构建；
+   - 示例能否编译；
+   - 契约测试；
+   - 许可证/命名空间；</li>
+<li>合并后网站自动生成展示页。</li>
+</ol>
+<h3 id="116">11.6 各平台怎么用</h3>
+<table>
+<thead>
+<tr>
+<th>平台</th>
+<th>方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Linux</strong></td>
+<td>系统包管理装 qlgl/系统依赖；Widget 从 Catalog 拉源码，随应用构建</td>
+</tr>
+<tr>
+<td><strong>Windows</strong></td>
+<td>源码/vendor + CMake/MSVC，静态链接</td>
+</tr>
+<tr>
+<td><strong>macOS</strong></td>
+<td>源码/vendor + CMake/Clang，静态链接</td>
+</tr>
+<tr>
+<td><strong>Android</strong></td>
+<td>源码 + NDK/CMake，静态链接进 <code>.so</code></td>
+</tr>
+<tr>
+<td><strong>iOS</strong></td>
+<td>源码 + Xcode/CMake，静态链接</td>
+</tr>
+</tbody>
+</table>
+<p>对非 Linux 平台，推荐默认<strong>静态链接 Widget</strong>：</p>
+<ul>
+<li>没有 widget <code>.so</code> / soname / ABI 问题；</li>
+<li>不需要运行时依赖补全；</li>
+<li>只需要 qlgl core 和平台依赖（EGL/音频/字体等）。</li>
+</ul>
+<p>发行版如果愿意自己把某个 Widget 打成系统包，那是发行版行为；
+qlgl 不提供、不维护这套包。</p>
+<h3 id="117">11.7 为什么不做包管理</h3>
+<ul>
+<li>包管理器是独立产品：依赖求解、镜像、签名、审核、跨平台构建矩阵；</li>
+<li>qlgl 还没冻结 ABI，二进制包会频繁失效；</li>
+<li>Widget 很小，源码 vendor 成本低；</li>
+<li>静态链接对 MCU/移动端更自然；</li>
+<li>生态早期，包管理器只会增加维护负担，不会带来等价收益。</li>
+</ul>
+<h3 id="118">11.8 以后也不扩展成包管理器</h3>
+<p>Catalog 的边界保持为：</p>
+<blockquote>
+<p><strong>源码索引 + 可选下载客户端。</strong></p>
+</blockquote>
+<p>以后即使加功能，也只加：</p>
+<ul>
+<li>搜索/分类；</li>
+<li>hash 校验；</li>
+<li>生成 CMake 片段；</li>
+<li>版本/契约标记；</li>
+<li>示例截图。</li>
+</ul>
+<p>不加入依赖求解、二进制缓存、系统包管理、运行期插件。</p>
+<hr />
+<h2 id="12">12. 与其它文档的关系</h2>
+<ul>
+<li>现有控件能力：<a href="manual/ui/HTML5标签覆盖与裁剪.html">HTML5 标签覆盖与裁剪</a>、<a href="manual/ui/CSS3覆盖与裁剪.html">CSS3 覆盖与裁剪</a></li>
+<li>与 Web 的边界：<a href="tutorial/10_vs_web.html">10_vs_web</a>、<a href="Web兼容设计.html">Web兼容设计</a></li>
+<li>Widget 统一契约：<a href="Widget统一契约.html">Widget统一契约</a></li>
+<li>跨端一致性：<a href="跨端一致性.html">跨端一致性</a></li>
+<li>开发排期：<a href="开发规划.html">开发规划</a></li>
+</ul><div class='pager'>
+<a href='性能诊断.html'><span class='dir'>上一页</span>性能诊断：怎么量、怎么判、往哪儿改</a>
+<a class='next' href='Widget统一契约.html'><span class='dir'>下一页</span>QLGL Widget 统一契约</a>
+</div>
+</div></main>
+<aside class='toc'><h5>本页内容</h5><ul>
+<li><a href='#1-widget'>1. 为什么转向 Widget 生态</a></li>
+<li><a href='#2'>2. 设计原则</a></li>
+<li><a href='#3'>3. 两种使用模式</a></li>
+<li class='lv3'><a href='#31-bind'>3.1 Bind 模式（先做）</a></li>
+<li class='lv3'><a href='#32-create'>3.2 Create 模式（后做）</a></li>
+<li class='lv3'><a href='#33-template'>3.3 Template 模式（可选）</a></li>
+<li><a href='#4'>4. 目录与包格式</a></li>
+<li><a href='#5-widget'>5. Widget 的共性设计</a></li>
+<li class='lv3'><a href='#51'>5.1 实例与内存</a></li>
+<li class='lv3'><a href='#52'>5.2 事件与键盘</a></li>
+<li class='lv3'><a href='#53'>5.3 状态与样式</a></li>
+<li class='lv3'><a href='#54'>5.4 主题</a></li>
+<li class='lv3'><a href='#55'>5.5 图标</a></li>
+<li class='lv3'><a href='#56'>5.6 可访问性/语义</a></li>
+<li><a href='#6-widget'>6. Widget 路线图</a></li>
+<li class='lv3'><a href='#m0-widget'>M0：核心使能（与 Widget 并行）</a></li>
+<li class='lv3'><a href='#m1-kit-812'>M1：最小可用 Kit（先 8–12 个）</a></li>
+<li class='lv3'><a href='#m2'>M2：复杂控件</a></li>
+<li class='lv3'><a href='#m3'>M3：生态</a></li>
+<li><a href='#7-api'>7. API 风格建议</a></li>
+<li class='lv3'><a href='#71'>7.1 命名</a></li>
+<li class='lv3'><a href='#72'>7.2 错误与生命周期</a></li>
+<li class='lv3'><a href='#73'>7.3 数据与文本</a></li>
+<li><a href='#8'>8. 和核心架构的关系</a></li>
+<li><a href='#9'>9. 第一个里程碑怎么开工</a></li>
+<li class='lv3'><a href='#step-1-kit'>Step 1：定 Kit 规范</a></li>
+<li class='lv3'><a href='#step-2-3'>Step 2：做 3 个样板控件</a></li>
+<li class='lv3'><a href='#step-3'>Step 3：设置页示例</a></li>
+<li class='lv3'><a href='#step-4'>Step 4：再决定动态能力</a></li>
+<li><a href='#10'>10. 结论</a></li>
+<li><a href='#11-catalog'>11. 第三方生态：源码 Catalog（明确不做包管理）</a></li>
+<li class='lv3'><a href='#111'>11.1 做什么</a></li>
+<li class='lv3'><a href='#112'>11.2 明确不做</a></li>
+<li class='lv3'><a href='#113'>11.3 源码包格式</a></li>
+<li class='lv3'><a href='#114'>11.4 索引条目</a></li>
+<li class='lv3'><a href='#115'>11.5 提交流程</a></li>
+<li class='lv3'><a href='#116'>11.6 各平台怎么用</a></li>
+<li class='lv3'><a href='#117'>11.7 为什么不做包管理</a></li>
+<li class='lv3'><a href='#118'>11.8 以后也不扩展成包管理器</a></li>
+<li><a href='#12'>12. 与其它文档的关系</a></li>
+</ul></aside>
+</div>
+<script src='search-index.js'></script>
+<script>var PREFIX='';
+(function () {
+  var IDX = window.QLGL_SEARCH || [];
+  var box = document.getElementById('q');
+  var panel = document.getElementById('qres');
+  if (!box || !panel) return;
+  var sel = -1, hits = [];
+
+  function esc(s) { return s; }
+
+  function render() {
+    panel.textContent = '';
+    if (!hits.length) {
+      var d = document.createElement('div');
+      d.className = 'empty';
+      d.textContent = '没有匹配的页面';
+      panel.appendChild(d);
+      panel.hidden = false;
+      return;
+    }
+    hits.forEach(function (h, i) {
+      var a = document.createElement('a');
+      a.className = 'hit' + (i === sel ? ' sel' : '');
+      a.href = PREFIX + h.u;
+      var t = document.createElement('span');
+      t.className = 't';
+      t.textContent = h.t;
+      var c = document.createElement('span');
+      c.className = 'c';
+      c.textContent = h.b;
+      a.appendChild(t); a.appendChild(c);
+      panel.appendChild(a);
+    });
+    panel.hidden = false;
+  }
+
+  function search(q) {
+    q = q.trim().toLowerCase();
+    if (!q) { panel.hidden = true; hits = []; return; }
+    var out = [];
+    for (var i = 0; i < IDX.length; i++) {
+      var e = IDX[i], t = e.t.toLowerCase(), s = 0;
+      if (t === q) s = 100;
+      else if (t.indexOf(q) === 0) s = 90;
+      else if (t.indexOf(q) >= 0) s = 70;
+      else if (e.k && e.b && e.b.toLowerCase().indexOf(q) >= 0) s = 30;
+      if (s > 0) out.push({ s: s + (e.k ? 0 : 8), e: e });
+    }
+    out.sort(function (x, y) { return y.s - x.s || x.e.t.length - y.e.t.length; });
+    hits = out.slice(0, 18).map(function (o) { return o.e; });
+    sel = hits.length ? 0 : -1;
+    render();
+  }
+
+  box.addEventListener('input', function () { search(box.value); });
+  box.addEventListener('focus', function () { if (box.value.trim()) search(box.value); });
+  box.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (!hits.length) return;
+      sel = (sel + (ev.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
+      render();
+    } else if (ev.key === 'Enter') {
+      if (sel >= 0 && hits[sel]) window.location.href = PREFIX + hits[sel].u;
+    } else if (ev.key === 'Escape') {
+      panel.hidden = true; box.blur();
+    }
+  });
+  document.addEventListener('click', function (ev) {
+    if (!panel.contains(ev.target) && ev.target !== box) panel.hidden = true;
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === '/' && document.activeElement !== box &&
+        !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      ev.preventDefault(); box.focus(); box.select();
+    }
+  });
+})();
+</script>
+</body>
+</html>

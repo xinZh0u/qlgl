@@ -92,7 +92,12 @@ QLDispDriver *ql_disp_mem_create(ql_coord_t width, ql_coord_t height, QLColorFor
 void          ql_disp_mem_destroy(QLDispDriver *driver);
 void          ql_disp_mem_clear(QLDispDriver *driver, ql_color_t color);
 ql_color_t    ql_disp_mem_pixel(QLDispDriver *driver, ql_coord_t x, ql_coord_t y);
-/* 输出 P6 二进制 PPM，可直接用图片查看器打开 */
+/*
+ * 输出 P6 二进制 PPM，可直接用图片查看器打开。
+ * `ql_disp_save_ppm()` 对任何后端都可用（按驱动自己的 format 逐像素读）；
+ * `ql_disp_mem_save_ppm()` 保留为兼容壳。
+ */
+QLErr      ql_disp_save_ppm(QLDispDriver *driver, const char *path);
 QLErr      ql_disp_mem_save_ppm(QLDispDriver *driver, const char *path);
 /* 累计的 flush 次数与最后一次 flush 的面积，测试用 */
 uint32_t      ql_disp_mem_flush_count(QLDispDriver *driver);

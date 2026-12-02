@@ -3,13 +3,7 @@
  * @brief   极简视频播放器：`<video>` + 文件名/时间/可调进度条/播放暂停。
  *
  *   ./build/example/example_45_video_player clip.mp4
- *   ./build/example/example_45_video_player clip.mp4 --seconds 5
- *   ./build/example/example_45_video_player clip.mp4 --vtt sub.vtt
- *   ./build/example/example_45_video_player clip.mp4 --no-subtitle
- *   ./build/example/example_45_video_player clip.mp4 --dump /tmp/video.ppm
  *
- * 字幕优先级：`--vtt` > 视频同目录的 `track.vtt`（页面里的 <track src>）>
- * 内置演示字幕；只想看画面就加 `--no-subtitle`。
  *
  * 演示 M2：QLMedia 解出 RGBA 帧 → `ql_ui_bind_media()` 绑到 `<video>` 节点 →
  * 每来新帧把节点标脏，主循环只重绘那一块。控件仍然是普通 HTML/CSS。
@@ -19,14 +13,32 @@
 #include <string.h>
 #include <time.h>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 #include <qlgl/qlgl.h>
+
+static void ex_sleep_ms(int ms)
+{
+#if defined(_WIN32)
+    Sleep((DWORD)ms);
+#else
+    struct timespec ts;
+    ts.tv_sec = ms / 1000;
+    ts.tv_nsec = (long)(ms % 1000) * 1000000L;
+    nanosleep(&ts, NULL);
+#endif
+}
 
 #define W 480
 #define H 360
 
 /*
  * 内置演示字幕：没有任何外部 .vtt 时也能看到 <track> 的渲染效果。
- * 用 `--vtt file.vtt` 或视频同目录的 `track.vtt` 会覆盖它。
  */
 static const char kDemoVtt[] =
     "WEBVTT\n"
@@ -35,7 +47,7 @@ static const char kDemoVtt[] =
     "QLMedia 字幕演示（内置 WebVTT）\n"
     "\n"
     "00:02.000 --> 00:00:04.000\n"
-    "&lt;track src=\"track.vtt\"&gt; 或 --vtt 加载外部字幕\n"
+    "同目录放一个 track.vtt，就会自动加载外部字幕\n"
     "\n"
     "00:04.000 --> 00:00:06.000\n"
     "容器内嵌字幕（mov_text/ASS）也会自动解析\n";
@@ -160,32 +172,11 @@ static void on_play_click(QLUIRoot *ui, QLUINodeRT *node, void *user)
 
 int main(int argc, char **argv)
 {
-    const char *path = NULL;
-    const char *dump = NULL;
-    const char *size = NULL;
-    const char *vtt = NULL;
-    int subtitle_on = 1;
-    int seconds = 0;
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--seconds") == 0 && i + 1 < argc)
-            seconds = atoi(argv[++i]);
-        else if (strcmp(argv[i], "--dump") == 0 && i + 1 < argc)
-            dump = argv[++i];
-        else if (strcmp(argv[i], "--size") == 0 && i + 1 < argc)
-            size = argv[++i];
-        else if (strcmp(argv[i], "--vtt") == 0 && i + 1 < argc)
-            vtt = argv[++i];
-        else if (strcmp(argv[i], "--no-subtitle") == 0)
-            subtitle_on = 0;
-        else if (path == NULL)
-            path = argv[i];
-    }
-    if (path == NULL) {
-        fprintf(stderr,
-                "用法: %s <视频文件> [--vtt 字幕.vtt] [--no-subtitle] [--size WxH] [--seconds N]"
-                " [--dump out.ppm]\n", argv[0]);
+    if (argc < 2) {
+        printf("用法：%s <视频文件>\n", argv[0]);
         return 2;
     }
+    const char *path = argv[1];
 
     if (qlgl_init() != QL_OK)
         return 1;
@@ -195,47 +186,15 @@ int main(int argc, char **argv)
     app.last_shown_ms = -1000;
     app.drag_ms = -1;
 
-    app.media = ql_media_open(path);
-    if (app.media == NULL) {
-        fprintf(stderr, "打不开: %s\n", path);
-        return 1;
-    }
-    if (!ql_media_has_video(app.media))
-        fprintf(stderr, "提示：这个文件没有视频轨（只出声）\n");
-
-    const char *path_abs = path;
     const char *base = strrchr(path, '/');
     base = (base != NULL) ? base + 1 : path;
     snprintf(app.name_buf, sizeof(app.name_buf), "%s", base);
 
-    QLUIDoc *doc = ql_ui_load_html(
-        "<div id=root>"
-        "<div id=name class=name></div>"
-        "<video id=video><track id=track kind=subtitles src=\"track.vtt\" default></video>"
-        "<div id=time class=time>0:00 / 0:00</div>"
-        "<progress id=bar value=0 max=1000></progress>"
-        "<div class=row><button id=play>暂停</button></div>"
-        "</div>",
-        "#root { width: 100%; height: 100%; padding: 10px;"
-        " box-sizing: border-box; display: flex; flex-direction: column;"
-        " background-color: #FFFFFF; color: #1F2328; font-size: 12px; }"
-        ".name { font-size: 14px; color: #0969DA; margin-bottom: 6px;"
-        " white-space: nowrap; overflow: hidden; }"
-        "video { flex: 1 1 0px; width: 100%; height: auto;"
-        " background-color: #000000; margin-bottom: 8px; }"
-        ".time { color: #57606A; margin-bottom: 4px; }"
-        "progress { width: 100%; height: 12px; margin-bottom: 8px; }"
-        ".row { display: flex; }"
-        "button { padding: 6px 14px; border-radius: 6px; background-color: #0969DA;"
-        " color: #FFFFFF; border: 1px solid #0969DA; }"
-        "button:hover { background-color: #1F7FE8; }");
-    if (doc == NULL) {
-        fprintf(stderr, "界面解析失败\n");
-        return 1;
-    }
-    app.ui = ql_ui_build(doc);
+    app.ui = ql_ui_load_html_file(QL_EX_DIR "/index.html",
+                                  QL_EX_DIR "/style.css");
     if (app.ui == NULL) {
-        ql_ui_doc_free(doc);
+        printf("界面编译失败：%s\n", ql_ui_text_last_error());
+        qlgl_shutdown();
         return 1;
     }
 
@@ -248,86 +207,62 @@ int main(int argc, char **argv)
     app.video = ql_ui_find_by_id(app.ui, "video");
     if (app.play != NULL)
         (void)ql_ui_set_node_click_cb(app.ui, app.play, on_play_click, &app);
-    if (app.video != NULL)
-        (void)ql_ui_bind_media(app.ui, app.video, app.media);
+    if (app.video == NULL) {
+        printf("界面缺少 <video>\n");
+        ql_ui_free(app.ui);
+        qlgl_shutdown();
+        return 1;
+    }
+
+    /* 打开文件 + 绑定；media 归 ui 所有，ql_ui_free() 会 close */
+    app.media = ql_ui_bind_media_file(app.ui, app.video, path);
+    if (app.media == NULL) {
+        printf("打不开：%s\n", path);
+        ql_ui_free(app.ui);
+        qlgl_shutdown();
+        return 1;
+    }
+    if (!ql_media_has_video(app.media))
+        printf("提示：这个文件没有视频轨（只出声）\n");
 
     /*
-     * 字幕优先级：--vtt > 视频同目录的 <track src> > 内置演示字幕。
-     * 这样随便给一个视频运行都能看到字幕渲染；真实项目里换成自己的 VTT。
+     * 字幕：视频同目录的 track.vtt；没有就用内置演示字幕。
      */
-    if (subtitle_on) {
+    {
         int loaded = 0;
-        if (vtt != NULL) {
-            loaded = (ql_media_load_subtitle(app.media, vtt) == QL_OK);
-            if (!loaded)
-                fprintf(stderr, "字幕加载失败: %s\n", vtt);
-        } else {
-            QLUINodeRT *tr = ql_ui_find_by_id(app.ui, "track");
-            const char *src = (tr != NULL) ? ql_ui_node_text(tr) : NULL;
-            if (src != NULL && src[0] != '\0') {
-                char path[1024];
-                if (src[0] == '/') {
-                    snprintf(path, sizeof(path), "%s", src);
-                } else {
-                    const char *slash = strrchr(path_abs, '/');
-                    if (slash != NULL)
-                        snprintf(path, sizeof(path), "%.*s/%s",
-                                 (int)(slash - path_abs), path_abs, src);
-                    else
-                        snprintf(path, sizeof(path), "%s", src);
-                }
-                loaded = (ql_media_load_subtitle(app.media, path) == QL_OK);
+        QLUINodeRT *tr = ql_ui_find_by_id(app.ui, "track");
+        const char *src = (tr != NULL) ? ql_ui_node_text(tr) : NULL;
+        if (src != NULL && src[0] != '\0') {
+            char sub_path[1024];
+            if (src[0] == '/') {
+                snprintf(sub_path, sizeof(sub_path), "%s", src);
+            } else {
+                const char *slash = strrchr(path, '/');
+                if (slash != NULL)
+                    snprintf(sub_path, sizeof(sub_path), "%.*s/%s",
+                             (int)(slash - path), path, src);
+                else
+                    snprintf(sub_path, sizeof(sub_path), "%s", src);
             }
+            loaded = (ql_media_load_subtitle(app.media, sub_path) == QL_OK);
         }
         if (!loaded)
             (void)ql_media_set_subtitle_text(app.media, kDemoVtt, 0);
     }
 
     app.win = ql_window_create("QLGL · 视频", W, H, QL_WINDOW_GL);
-    if (app.win == NULL)
-        app.win = ql_window_create("QLGL · 视频", W, H, QL_WINDOW_CPU);
     if (app.win == NULL) {
-        fprintf(stderr, "建窗口失败（没有 GL/X11？）\n");
+        printf("建窗口失败（需要 EGL + GLES3 + X11/Wayland）\n");
+        ql_ui_free(app.ui);
+        qlgl_shutdown();
         return 1;
     }
+
     (void)ql_window_bind_ui(app.win, app.ui);
-    if (size != NULL) {
-        int sw = 0, sh = 0;
-        if (sscanf(size, "%dx%d", &sw, &sh) == 2 && sw > 0 && sh > 0)
-            (void)ql_window_resize(app.win, sw, sh);
-    }
     ql_window_set_event_filter(app.win, on_event, &app);
-    ql_media_play(app.media);
+    (void)ql_media_play(app.media);
 
-    if (dump != NULL) {
-        /* 给解码线程一点时间出第一帧，然后导一帧 */
-        uint32_t serial = 0;
-        for (int i = 0; i < 60; i++) {
-            (void)ql_media_poll(app.media);
-            const uint32_t s = ql_media_video_serial(app.media);
-            if (s != serial) {
-                serial = s;
-                ql_ui_invalidate(app.ui, app.video);
-            }
-            update_ui(&app, i == 0);
-            (void)ql_window_poll(app.win);
-            struct timespec ts = { 0, 10 * 1000000L };
-            nanosleep(&ts, NULL);
-        }
-        const int ok = ql_window_dump_ppm(app.win, dump);
-        printf(ok ? "已写出 %s\n" : "写出 %s 失败\n", dump);
-        ql_media_close(app.media);
-        ql_window_destroy(app.win);
-        ql_ui_free(app.ui);
-        ql_ui_doc_free(doc);
-        qlgl_shutdown();
-        return ok ? 0 : 1;
-    }
-
-    struct timespec t0, now;
-    clock_gettime(CLOCK_MONOTONIC, &t0);
     uint32_t serial = 0;
-
     for (;;) {
         (void)ql_media_poll(app.media);
 
@@ -347,18 +282,11 @@ int main(int argc, char **argv)
 
         if (!ql_window_poll(app.win))
             break;
-        if (seconds > 0) {
-            clock_gettime(CLOCK_MONOTONIC, &now);
-            if (now.tv_sec - t0.tv_sec >= seconds)
-                break;
-        }
     }
 
-    printf("欠载: %u\n", (unsigned)ql_media_underruns(app.media));
-    ql_media_close(app.media);
+    printf("欠载：%u\n", (unsigned)ql_media_underruns(app.media));
     ql_window_destroy(app.win);
     ql_ui_free(app.ui);
-    ql_ui_doc_free(doc);
     qlgl_shutdown();
     return 0;
 }

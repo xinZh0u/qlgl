@@ -1,0 +1,43 @@
+<div id="root">
+  <div class="head">
+    <div class="h1">Table / Menu / Slider</div>
+    <div class="sub">三个控件都走 ql_widget_bind + set + on</div>
+  </div>
+
+  <div class="toolbar">
+    <div class="field">
+      <div class="field-label">音量</div>
+      <div id="vol" class="ql-slider">
+        <progress class="ql-slider-fill" max="100" value="40"></progress>
+      </div>
+      <div id="vol-val" class="field-val">40</div>
+    </div>
+  </div>
+
+  <table id="tbl" class="ql-table">
+    <thead>
+      <tr><th>名称</th><th>类型</th><th>大小</th></tr>
+    </thead>
+    <tbody>
+      <tr class="ql-row"><td>design.qlui</td><td>UI</td><td>12 KB</td></tr>
+      <tr class="ql-row"><td>render.c</td><td>C</td><td>48 KB</td></tr>
+      <tr class="ql-row"><td>logo.svg</td><td>SVG</td><td>3 KB</td></tr>
+      <tr class="ql-row"><td>README.md</td><td>MD</td><td>2 KB</td></tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <div id="log" class="log">就绪</div>
+  </div>
+
+  <!-- 菜单放到最后：绝对定位 + 在 DOM 末尾，弹出面板才能盖住表格 -->
+  <div id="menu" class="ql-menu">
+    <div class="ql-menu-button">文件 v</div>
+    <div class="ql-menu-list">
+      <div class="ql-menu-item">新建</div>
+      <div class="ql-menu-item">打开</div>
+      <div class="ql-menu-item">保存</div>
+      <div class="ql-menu-item">退出</div>
+    </div>
+  </div>
+</div>

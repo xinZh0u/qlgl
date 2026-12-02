@@ -3,7 +3,6 @@
  * @brief   毛玻璃叠在**动的**背景上：上层半透明 + 高斯模糊，下层实时在动。
  *
  *   ./build/example/example_15_backdrop
- *   ./build/example/example_15_backdrop --size 320x280   # 看小窗口
  *
  * 一张图说清三件事：
  *
@@ -33,7 +32,7 @@
 #define W 480
 #define H 400
 
-int main(int argc, char **argv)
+int main(void)
 {
     if (qlgl_init() != QL_OK)
         return 1;
@@ -62,7 +61,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ql_window_bind_ui(win, ui);
-    const int rc = ql_window_run_args(win, argc, argv);
+    const int rc = ql_window_run(win);
     ql_window_destroy(win);
     ql_ui_free(ui);
     qlgl_shutdown();

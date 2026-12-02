@@ -60,8 +60,9 @@ TUTORIAL_SECTIONS = [
         "01_basics", "02_text", "03_layout", "04_interaction",
         "05_animation", "06_theme", "07_advanced",
     ]),
-    ("界面与控件", "标签语义、滚动、输入控件、表单、触摸", [
+    ("界面与控件", "标签语义、滚动、输入控件、表单、触摸、Widget Kit", [
         "08_tags", "09_scroll", "11_input", "13_form", "26_touch",
+        "29_widget_kit",
     ]),
     ("布局与文本", "空白与上下标、Grid、表格、多栏、文本栈", [
         "12_text", "19_grid", "22_table", "23_columns", "24_text_stack",
@@ -97,6 +98,7 @@ DESIGN_DOCS = [
     ("SVG支持设计", "SVG：构建期栅格化、A8 染色、可选运行期后端"),
     ("媒体播放设计", "媒体：<audio>/<video>/<track>、FFmpeg、时钟与音视频输出"),
     ("平台后端设计", "平台后端：QLPlatform、桌面 CPU/GL 与 MCU 板级"),
+    ("Windows后端设计", "Windows：Win32 + GDI、DirectWrite 字体、DPI/IME"),
     ("EMBED后端设计", "EMBED：占位与后端路线（未排期）"),
     ("底层实现设计", "底层实现：对象、绘制、字体"),
     ("第三方依赖", "第三方依赖：用了什么、为什么、什么许可"),
@@ -106,7 +108,9 @@ DESIGN_DOCS = [
     ("开发规划", "开发规划与分期"),
     ("bench", "性能基准"),
     ("性能诊断", "性能诊断：qlperf、帧时间拆分、掉帧案例"),
-    ("JS宿主与框架支持", "JS 宿主（Node）与 Vue/React 接入：设计草案"),
+    ("Widget生态规划", "组件库：Widget Kit、主题、文档与验收"),
+    ("Widget统一契约", "官方/第三方同一运行时、manifest、生命周期"),
+    ("应用开发体验规划", "少写样板、Widget API、跨平台与工具链路线"),
     ("跨端一致性", "一份代码多端可跑的边界与验收口径"),
     ("命名与API风格", "命名：类型、标量、回调、函数与宏的约定"),
 ]
@@ -386,6 +390,7 @@ def rewrite_page_links(body, page, out_map):
             key = os.path.normpath(os.path.join(base, stem))
             if key in out_map:
                 rel = os.path.relpath(out_map[key], out_dir or ".")
+                rel = rel.replace(os.sep, "/")
                 return '%s"%s%s%s"' % (attr, rel, sep, frag)
         return m.group(0)
 

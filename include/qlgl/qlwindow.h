@@ -42,8 +42,8 @@
 typedef struct QLWindow QLWindow;
 
 typedef enum {
-    QL_WINDOW_GL = 0,      /* GPU：EGL + GLES3（X11 / Wayland） */
-    QL_WINDOW_CPU = 1,     /* CPU 光栅：X11 / Wayland / 板级帧缓冲 */
+    QL_WINDOW_GL = 0,      /* GPU：EGL + GLES3（X11 / Wayland）；Windows W1 回退 CPU */
+    QL_WINDOW_CPU = 1,     /* CPU 光栅：X11 / Wayland / Win32 GDI / 板级帧缓冲 */
     QL_WINDOW_OFFSCREEN = 2, /* 不开窗口：离屏 FBO，配合 dump 用 */
 } QLWindowBackend;
 
@@ -55,6 +55,7 @@ typedef int (*ql_window_frame_cb)(QLUIRoot *ui, QLWindow *win, void *user);
 /*
  * 建窗口。失败返回 NULL（当前平台没有可用后端，或尺寸非法）。
  * `backend` 为 `QL_WINDOW_GL` 时窗口立刻可见（首帧由 `run/poll/render` 提交）；
+ * Windows W1 没有 GL 后端：会打一条警告并回退 CPU（界面仍然完整可用）；
  * MCU 上板级后端通常只认 `QL_WINDOW_CPU`，传 GL 会被忽略或失败。
  */
 QLWindow *ql_window_create(const char *title, ql_coord_t width, ql_coord_t height,

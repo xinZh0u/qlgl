@@ -92,6 +92,16 @@ const QLMediaBackend *ql_media_backend(void);
 void ql_audio_set_sink(const QLAudioSink *sink);
 const QLAudioSink *ql_audio_sink(void);
 
+/*
+ * 默认音频输出按平台选择：
+ *   1. 平台强符号 `ql_audio_sink_platform()`（Android/iOS/自定义板级可覆盖）；
+ *   2. Linux ALSA（dlopen，没有设备时由 QLMedia 退化成静音）；
+ *   3. null sink（不出声，但时钟照走）。
+ * 应用仍可用 `ql_audio_set_sink()` 覆盖。
+ */
+const QLAudioSink *ql_audio_sink_platform(void);
+const QLAudioSink *ql_audio_sink_null(void);
+
 /* 默认实现（弱符号：板级/测试可以覆盖） */
 const QLMediaBackend *ql_media_backend_default(void);
 const QLAudioSink    *ql_audio_sink_default(void);
@@ -143,12 +153,26 @@ QLErr ql_media_set_volume(QLMedia *m, int percent);   /* 0..100 */
 void  ql_media_set_muted(QLMedia *m, int muted);
 void  ql_media_set_loop(QLMedia *m, int loop);
 
+/* 播放/暂停切换：PLAYING → pause，其余 → play */
+QLErr ql_media_toggle_pause(QLMedia *m);
+
+/*
+ * 进度控制（给 <progress> / slider 用）：
+ *   progress = position / duration * 1000（0..1000，duration 未知返回 0）
+ *   seek_progress 夹到 0..1000，再换算成 ms
+ */
+int   ql_media_progress(const QLMedia *m);              /* 0..1000 */
+QLErr ql_media_seek_progress(QLMedia *m, int permille); /* 0..1000 */
+
 /* ----- 状态（常量时间可读） ----- */
 int64_t       ql_media_duration_ms(const QLMedia *m);
 int64_t       ql_media_position_ms(const QLMedia *m);
 QLMediaState  ql_media_state(const QLMedia *m);
 int           ql_media_has_audio(const QLMedia *m);
 int           ql_media_has_video(const QLMedia *m);
+int           ql_media_volume(const QLMedia *m);        /* 0..100 */
+int           ql_media_muted(const QLMedia *m);
+int           ql_media_loop(const QLMedia *m);
 uint32_t      ql_media_underruns(const QLMedia *m);
 const char   *ql_media_error(const QLMedia *m);
 
