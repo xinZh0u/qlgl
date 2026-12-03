@@ -530,6 +530,9 @@ DirectWrite 负责默认/等宽/文件字体，不做彩色 emoji 回退链。</
 <span class="nb">endif</span><span class="p">()</span>
 </code></pre></div>
 
+<p>应用侧：GUI 程序要给 <code>add_executable</code> 加 <code>WIN32</code>（MinGW 等价于 <code>-mwindows</code>，
+MSVC 是 <code>/SUBSYSTEM:WINDOWS</code>），否则链接出来是控制台子系统，启动时会额外
+弹一个黑色 cmd 窗口。本仓库的 <code>example_*</code> 与 <code>52_installed_kit</code> 已默认这样处理。</p>
 <p>构建：</p>
 <div class="highlight"><pre><span></span><code><span class="n">cmake</span> <span class="n">-S</span> <span class="p">.</span> <span class="n">-B</span> <span class="n">build</span> <span class="n">-G</span> <span class="n">Ninja</span> <span class="n">-DCMAKE_BUILD_TYPE</span><span class="p">=</span><span class="n">Release</span>
 <span class="n">cmake</span> <span class="p">-</span><span class="n">-build</span> <span class="n">build</span>

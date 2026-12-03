@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wchar.h>
 
 #include "../ql_test.h"
 
@@ -169,6 +170,10 @@ remove(dump);
 /* 输入：hover 触发脏区局部重绘 */
 HWND hwnd = (HWND)ql_disp_win32_hwnd(ql_disp_get());
 QL_CHECK(hwnd != NULL);
+/* 创建时的标题必须真的写进窗口（WM_NCCREATE 要走 DefWindowProc） */
+WCHAR wtitle[128] = { 0 };
+QL_CHECK(GetWindowTextW(hwnd, wtitle, 128) > 0);
+QL_CHECK(wcscmp(wtitle, L"QLGL Win32 Test") == 0);
 const ql_coord_t scale = ql_disp_get() != NULL ? ql_disp_get()->scale_fx : QL_SCALE_ONE;
 const uint32_t flush0 = ql_disp_win32_flush_count(ql_disp_get());
 
@@ -259,11 +264,48 @@ ql_window_size(win, &w, &h);
 QL_CHECK(w >= 398 && w <= 402);
 QL_CHECK(h >= 298 && h <= 302);
 
+/*
+ * 整帧重绘不能被上一帧的局部裁剪困住。
+ * 先制造一个小脏区（hover），再换一整页背景色；远离脏区的像素也必须变。
+ * 回归：Win32 CPU 路径换主题时只有上半部分变色。
+ */
+QL_CHECK(PostMessageW(hwnd, WM_MOUSEMOVE, 0,
+                      (LPARAM)lparam_at(hwnd, 110, 110, scale)) != 0);
+for (int i = 0; i < 4; i++)
+    (void)ql_window_poll(win);
+QL_CHECK(PostMessageW(hwnd, WM_MOUSEMOVE, 0,
+                      (LPARAM)lparam_at(hwnd, 30, 20, scale)) != 0);
+for (int i = 0; i < 4; i++)
+    (void)ql_window_poll(win);
+
+static const char kHtml2[] = "<body id='root'></body>";
+static const char kCss2[] =
+    "body{margin:0;height:100%;background:#00C853;}";
+QLUIDoc *doc2 = ql_ui_load_text(kHtml2, kCss2);
+QL_CHECK(doc2 != NULL);
+QLUIRoot *ui2 = (doc2 != NULL) ? ql_ui_build(doc2) : NULL;
+QL_CHECK(ui2 != NULL);
+if (ui2 != NULL) {
+    QL_CHECK_EQ(ql_window_set_ui(win, ui2), QL_OK);
+    (void)ql_window_poll(win);
+    QLDispDriver *disp2 = ql_disp_get();
+    QL_CHECK(disp2 != NULL && disp2->framebuffer != NULL);
+    const int px = disp2->width - 5;
+    const int py = disp2->height - 5;
+    const uint8_t *p = (const uint8_t *)disp2->framebuffer +
+                       (size_t)py * disp2->stride + (size_t)px * 4u;
+    QL_CHECK(p[1] > 0xB0);                /* G */
+    QL_CHECK(p[2] < 0x20);                /* R */
+    QL_CHECK(p[0] > 0x20 && p[0] < 0x80); /* B */
+}
+
 /* 关闭：WM_CLOSE -> poll 返回 0 */
 QL_CHECK(PostMessageW(hwnd, WM_CLOSE, 0, 0) != 0);
 QL_CHECK_EQ(ql_window_poll(win), 0);
 
 ql_window_destroy(win);
+ql_ui_free(ui2);
+ql_ui_doc_free(doc2);
 ql_ui_free(ui);
 ql_ui_doc_free(doc);
 

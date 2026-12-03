@@ -65,6 +65,8 @@ build\example\example_01_window.exe
 
 > 无显示器/CI 环境用测试程序验收，不需要开窗：
 > `build\test_win32.exe`、`build\test_font_dwrite.exe`、`build\test_golden.exe`。
+> 例程默认按 Windows GUI 子系统链接（`add_executable(... WIN32 ...)`），
+> 启动时不会额外弹一个 cmd 黑窗；自己的程序也照这个写法即可。
 
 > Windows 第一版是 **Win32 + GDI CPU 后端**；`QL_WINDOW_GL` 会告警并回退 CPU
 > （D3D11 在 W2）。窗口与默认字体都不需要第三方包：只链系统自带的

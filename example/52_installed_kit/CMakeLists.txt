@@ -18,7 +18,8 @@ endif()
 ql_widget_package(qlx_demo_pill
     MANIFESTS ${CMAKE_CURRENT_SOURCE_DIR}/packages/pill/manifest.json)
 
-add_executable(installed_kit main.c)
+# WIN32：Windows 上走 GUI 子系统，启动时不会多一个 cmd 黑窗。
+add_executable(installed_kit WIN32 main.c)
 target_link_libraries(installed_kit PRIVATE qlgl::qlkit qlx_demo_pill)
 target_include_directories(installed_kit PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/packages/pill)

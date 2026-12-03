@@ -365,6 +365,14 @@ static int desktop_begin(QLPlatformWindow *pw, ql_color_t bg, const QLRect *dirt
 
     pw->flush_full = 0;
     pw->flush_rect = ql_rect_make(0, 0, 0, 0);
+    /*
+     * 每帧先把画布裁剪恢复为整块。上一帧若是 `ql_ui_render_rect()` 的局部
+     * 渲染，canvas->clip 会停在那个脏区；不重置的话 `ql_canvas_clear()` 也只
+     * 清那一小块，换主题时旧像素会留在外面（Windows CPU 路径已复现）。
+     */
+    if (pw->disp != NULL)
+        ql_canvas_set_clip(&pw->canvas,
+                           ql_rect_make(0, 0, pw->disp->width, pw->disp->height));
     if (n <= 0) {
         ql_canvas_clear(&pw->canvas, bg);
         pw->flush_full = 1;

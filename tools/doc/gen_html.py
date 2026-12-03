@@ -785,7 +785,7 @@ def build(pages, out_dir):
         out = shell(p.out, prefix, p.title, body, toc_html(p), "\n".join(pager))
         dst = os.path.join(out_dir, p.out)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        with open(dst, "w", encoding="utf-8") as f:
+        with open(dst, "w", encoding="utf-8", newline="\n") as f:
             f.write(out)
 
         search.append({"t": p.title, "u": p.out, "b": p.group_label, "k": 0})
@@ -814,11 +814,13 @@ def build(pages, out_dir):
                    % (html.escape(label), html.escape(desc)))
         idx.append("<div class='cards'>%s</div>" % cards(group_pages))
 
-    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8",
+              newline="\n") as f:
         f.write(shell("index.html", "", "首页", "\n".join(idx)))
 
     import json
-    with open(os.path.join(out_dir, "search-index.js"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out_dir, "search-index.js"), "w",
+              encoding="utf-8", newline="\n") as f:
         f.write("window.QLGL_SEARCH=")
         json.dump(search, f, ensure_ascii=False, separators=(",", ":"))
         f.write(";\n")

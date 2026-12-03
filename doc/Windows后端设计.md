@@ -116,6 +116,10 @@ if(WIN32 AND QLGL_BUILD_DWRITE)
 endif()
 ```
 
+应用侧：GUI 程序要给 `add_executable` 加 `WIN32`（MinGW 等价于 `-mwindows`，
+MSVC 是 `/SUBSYSTEM:WINDOWS`），否则链接出来是控制台子系统，启动时会额外
+弹一个黑色 cmd 窗口。本仓库的 `example_*` 与 `52_installed_kit` 已默认这样处理。
+
 构建：
 
 ```powershell

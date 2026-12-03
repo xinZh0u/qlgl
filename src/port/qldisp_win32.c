@@ -492,7 +492,11 @@ static LRESULT CALLBACK win32_wndproc(HWND hwnd, UINT msg, WPARAM wparam,
             x->hwnd = hwnd;
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)x);
         }
-        return TRUE;
+        /*
+         * 交给 DefWindowProc：它会用 CREATESTRUCT::lpszName 设置窗口标题。
+         * 这里若直接 return TRUE，标题会一直是空的（GetWindowText 读不到）。
+         */
+        return DefWindowProcW(hwnd, msg, wparam, lparam);
     }
 
     case WM_CREATE:

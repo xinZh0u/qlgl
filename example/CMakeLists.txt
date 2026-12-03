@@ -100,7 +100,10 @@ if(NOT TARGET qlkit)
 endif()
 
 foreach(e ${QL_EXAMPLES})
-    add_executable(example_${e} ${CMAKE_CURRENT_SOURCE_DIR}/${e}/main.c)
+    # WIN32：在 Windows 上生成 GUI 子系统程序（`-mwindows`），双击/启动时
+    # 不会额外弹一个黑色 cmd 控制台窗口。非 Windows 平台该关键字无效果；
+    # printf 仍可用（重定向到文件/管道时照常工作）。
+    add_executable(example_${e} WIN32 ${CMAKE_CURRENT_SOURCE_DIR}/${e}/main.c)
     target_link_libraries(example_${e} PRIVATE qlgl)
     if(e STREQUAL "50_third_party_widget" AND TARGET qlx_demo_rating)
         target_link_libraries(example_${e} PRIVATE qlx_demo_rating)

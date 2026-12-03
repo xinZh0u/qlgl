@@ -1076,8 +1076,13 @@ if(QLGL_BUILD_X11 AND X11_FOUND)
 endif()
 # 从 <prefix>/<libdir>/cmake/qlgl 回到 prefix；libdir 可能是 lib、lib64 或多架构
 # 目录，所以相对层数在配置期算，不能写死 ../../..
+# 注意：不能拿 "/" 当根——Windows 上它没有盘符，file(RELATIVE_PATH) 会直接报
+# "must be passed a full path"。用一个临时的绝对前缀算出同样的相对层数。
+set(_qlgl_prefix_probe "${CMAKE_CURRENT_BINARY_DIR}/_qlgl_prefix_probe")
 file(RELATIVE_PATH QLGL_PREFIX_REL
-     "/${CMAKE_INSTALL_LIBDIR}/cmake/qlgl" "/")
+     "${_qlgl_prefix_probe}/${CMAKE_INSTALL_LIBDIR}/cmake/qlgl"
+     "${_qlgl_prefix_probe}")
+unset(_qlgl_prefix_probe)
 string(APPEND QLGL_CONFIG_DEPS
     "include(\"\${CMAKE_CURRENT_LIST_DIR}/qlglTargets.cmake\")\n")
 string(APPEND QLGL_CONFIG_DEPS
