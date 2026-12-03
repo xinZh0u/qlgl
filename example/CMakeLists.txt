@@ -77,6 +77,7 @@ set(QL_EXAMPLES
     49_m1_kit
     50_third_party_widget
     51_widget_gallery
+    53_dynamic_list
 )
 
 # 第三方 Widget 示例：manifest.json -> C 表 + behavior；不需要 qlkit。

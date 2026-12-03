@@ -268,7 +268,13 @@ static QLUIRoot *build_internal(const QLUIDoc *doc, int owns_doc)
     if (ui == NULL)
         return NULL;
 
-    ui->nodes = (QLUINodeRT *)ql_mem_calloc(doc->node_count, sizeof(QLUINodeRT));
+    uint32_t cap = doc->node_count;
+#if QL_FEAT_UI_DYNAMIC_TREE
+    cap += (uint32_t)QL_CFG_UI_DYNAMIC_NODE_MAX;
+#endif
+    if (cap > 0xFFFFu)
+        cap = 0xFFFFu;
+    ui->nodes = (QLUINodeRT *)ql_mem_calloc((size_t)cap, sizeof(QLUINodeRT));
     if (ui->nodes == NULL) {
         ql_mem_free(ui);
         return NULL;
@@ -277,6 +283,9 @@ static QLUIRoot *build_internal(const QLUIDoc *doc, int owns_doc)
     ui->doc = doc;
     ui->owns_doc = (uint8_t)(owns_doc ? 1 : 0);
     ui->node_count = doc->node_count;
+    ui->node_capacity = (uint16_t)cap;
+    ui->free_head = 0xFFFFu;
+    ui->active_count = doc->node_count;
 
 #if QL_FEAT_CSS_FONT_STACK
     /*
@@ -959,8 +968,11 @@ QLErr ql_ui_repeat(QLUIRoot *ui, QLUINodeRT *tpl, uint16_t count)
         }
 
         const uint16_t total = (uint16_t)(old_n - sub0);
+        uint32_t cap = (uint32_t)total + (uint32_t)QL_CFG_UI_DYNAMIC_NODE_MAX;
+        if (cap > 0xFFFFu)
+            cap = 0xFFFFu;
         QLUINodeRT *arr =
-            (QLUINodeRT *)ql_mem_alloc((size_t)total * sizeof(QLUINodeRT));
+            (QLUINodeRT *)ql_mem_alloc((size_t)cap * sizeof(QLUINodeRT));
         if (arr == NULL)
             return QL_ERR_NOMEM;
         memcpy(arr, old, (size_t)ti * sizeof(QLUINodeRT));
@@ -994,6 +1006,9 @@ QLErr ql_ui_repeat(QLUIRoot *ui, QLUINodeRT *tpl, uint16_t count)
 
         ui->nodes = arr;
         ui->node_count = total;
+        ui->node_capacity = (uint16_t)cap;
+        ui->free_head = 0xFFFFu;
+        ui->active_count = total;
         ql_mem_free(old);
         return QL_OK;
     }
@@ -1010,7 +1025,10 @@ QLErr ql_ui_repeat(QLUIRoot *ui, QLUINodeRT *tpl, uint16_t count)
     const uint16_t parent_idx = node_index(ui, tpl->parent);
 
     const uint32_t total = (uint32_t)old_n + extra;
-    QLUINodeRT *arr = (QLUINodeRT *)ql_mem_alloc((size_t)total * sizeof(QLUINodeRT));
+    uint32_t cap = total + (uint32_t)QL_CFG_UI_DYNAMIC_NODE_MAX;
+    if (cap > 0xFFFFu)
+        cap = 0xFFFFu;
+    QLUINodeRT *arr = (QLUINodeRT *)ql_mem_alloc((size_t)cap * sizeof(QLUINodeRT));
     if (arr == NULL)
         return QL_ERR_NOMEM;
     memcpy(arr, old, (size_t)old_n * sizeof(QLUINodeRT));
@@ -1028,6 +1046,9 @@ QLErr ql_ui_repeat(QLUIRoot *ui, QLUINodeRT *tpl, uint16_t count)
     ql_mem_free(old);                    /* 旧数组只用于上面的指针换算 */
     ui->nodes = arr;                     /* 之后所有下标换算都以新数组为基 */
     ui->node_count = (uint16_t)total;
+    ui->node_capacity = (uint16_t)cap;
+    ui->free_head = 0xFFFFu;
+    ui->active_count = (uint16_t)total;
 
     /*
      * 逐份克隆：模板子树内部的下标一律映射到 base + (j - ti)。
@@ -1117,6 +1138,510 @@ QLErr ql_ui_repeat(QLUIRoot *ui, QLUINodeRT *tpl, uint16_t count)
         }
     }
     return QL_OK;
+}
+
+
+/* ---------------------- 运行期建删 / 插入（P2） ---------------------- */
+
+#if QL_FEAT_UI_DYNAMIC_TREE
+
+static QLUIOwnedText **owned_text_find(QLUIRoot *ui, QLUINodeRT *node);
+
+static int dyn_dead(const QLUINodeRT *n)
+{
+    return n != NULL && (n->flags & QL_UI_RT_DEAD) != 0;
+}
+
+static int dyn_valid(QLUIRoot *ui, const QLUINodeRT *n)
+{
+    if (ui == NULL || n == NULL || ui->nodes == NULL || n->owner != ui)
+        return 0;
+    const uint16_t idx = node_index(ui, n);
+    return idx != 0xFFFFu && !dyn_dead(n);
+}
+
+static QLUINodeRT *dyn_slot_alloc(QLUIRoot *ui)
+{
+    uint16_t idx;
+    if (ui->free_head != 0xFFFFu) {
+        idx = ui->free_head;
+        ui->free_head = ui->nodes[idx].free_next;
+    } else if (ui->node_count < ui->node_capacity) {
+        idx = ui->node_count++;
+    } else {
+        return NULL;
+    }
+
+    QLUINodeRT *n = &ui->nodes[idx];
+    memset(n, 0, sizeof(*n));
+    n->owner = ui;
+    n->m_hover = 0xFFFFu;
+    n->m_active = 0xFFFFu;
+    n->m_focus = 0xFFFFu;
+    n->free_next = 0xFFFFu;
+    ui->active_count++;
+    return n;
+}
+
+static void dyn_slot_release(QLUIRoot *ui, QLUINodeRT *n)
+{
+    const uint16_t idx = node_index(ui, n);
+    if (idx == 0xFFFFu)
+        return;
+    n->flags = QL_UI_RT_DEAD;
+    n->parent = NULL;
+    n->first_child = NULL;
+    n->next_sibling = NULL;
+    n->text = NULL;
+    n->style_copy = NULL;
+    n->used_copy = 0;
+    n->edges_valid = 0;
+    n->depth = 0;
+    n->m_hover = 0xFFFFu;
+    n->m_active = 0xFFFFu;
+    n->m_focus = 0xFFFFu;
+    n->col_n = 0;
+    n->col_w = 0;
+    n->scroll_x = n->scroll_y = 0;
+    n->scroll_max_x = n->scroll_max_y = 0;
+    memset(&n->border_box, 0, sizeof(n->border_box));
+    memset(&n->content_box, 0, sizeof(n->content_box));
+    memset(&n->abs_cb, 0, sizeof(n->abs_cb));
+    memset(&n->paint_box, 0, sizeof(n->paint_box));
+    n->tf_abs_x = n->tf_abs_y = 0;
+    n->tf_dev_lo_x = n->tf_dev_lo_y = 0;
+    n->tf_dev_hi_x = n->tf_dev_hi_y = 0;
+    n->free_next = ui->free_head;
+    ui->free_head = idx;
+    if (ui->active_count > 0)
+        ui->active_count--;
+}
+
+static void dyn_update_depth(QLUINodeRT *n, uint16_t depth)
+{
+    n->depth = depth;
+    for (QLUINodeRT *c = n->first_child; c != NULL; c = c->next_sibling)
+        dyn_update_depth(c, (uint16_t)(depth + 1u));
+}
+
+static void dyn_unlink(QLUINodeRT *n)
+{
+    QLUINodeRT *p = n->parent;
+    if (p == NULL)
+        return;
+    if (p->first_child == n) {
+        p->first_child = n->next_sibling;
+    } else {
+        QLUINodeRT *prev = p->first_child;
+        while (prev != NULL && prev->next_sibling != n)
+            prev = prev->next_sibling;
+        if (prev != NULL)
+            prev->next_sibling = n->next_sibling;
+    }
+    n->parent = NULL;
+    n->next_sibling = NULL;
+}
+
+/* before == NULL 表示追加到末尾；返回 QL_ERR_INVAL 时树链不动 */
+static QLErr dyn_link(QLUIRoot *ui, QLUINodeRT *n, QLUINodeRT *parent,
+                      QLUINodeRT *before)
+{
+    if (!dyn_valid(ui, parent))
+        return QL_ERR_INVAL;
+    if (before != NULL && before->parent != parent)
+        return QL_ERR_INVAL;
+
+    n->parent = parent;
+    if (before != NULL) {
+        if (parent->first_child == before) {
+            parent->first_child = n;
+        } else {
+            QLUINodeRT *prev = parent->first_child;
+            while (prev != NULL && prev->next_sibling != before)
+                prev = prev->next_sibling;
+            if (prev == NULL) {
+                n->parent = NULL;
+                return QL_ERR_INVAL;
+            }
+            prev->next_sibling = n;
+        }
+        n->next_sibling = before;
+    } else {
+        if (parent->first_child == NULL) {
+            parent->first_child = n;
+        } else {
+            QLUINodeRT *tail = parent->first_child;
+            while (tail->next_sibling != NULL)
+                tail = tail->next_sibling;
+            tail->next_sibling = n;
+        }
+        n->next_sibling = NULL;
+    }
+    dyn_update_depth(n, (uint16_t)(parent->depth + 1u));
+    return QL_OK;
+}
+
+static int dyn_is_ancestor(const QLUINodeRT *anc, const QLUINodeRT *n)
+{
+    for (const QLUINodeRT *p = n; p != NULL; p = p->parent)
+        if (p == anc)
+            return 1;
+    return 0;
+}
+
+static void dyn_free_subtree(QLUIRoot *ui, QLUINodeRT *n);
+
+static QLUINodeRT *dyn_clone(QLUIRoot *ui, const QLUINodeRT *tpl,
+                             QLUINodeRT *parent)
+{
+    QLUINodeRT *dst = dyn_slot_alloc(ui);
+    if (dst == NULL)
+        return NULL;
+
+    *dst = *tpl;
+    dst->owner = ui;
+    dst->parent = parent;
+    dst->first_child = NULL;
+    dst->next_sibling = NULL;
+    dst->free_next = 0xFFFFu;
+    dst->style_copy = NULL;
+    dst->used_copy = 0;
+    dst->text = tpl->text;
+
+    /* 只保留"初始状态"，hover/active/focus/dirty 都是上一帧的临时状态 */
+    dst->flags = (uint8_t)(tpl->flags & (QL_UI_RT_CHECKED | QL_UI_RT_DISABLED |
+                                         QL_UI_RT_OPEN));
+    dst->m_hover = 0xFFFFu;
+    dst->m_active = 0xFFFFu;
+    dst->m_focus = 0xFFFFu;
+    dst->edges_valid = 0;
+    dst->scroll_x = dst->scroll_y = 0;
+    dst->scroll_max_x = dst->scroll_max_y = 0;
+    dst->col_n = 0;
+    dst->col_w = 0;
+    memset(&dst->border_box, 0, sizeof(dst->border_box));
+    memset(&dst->content_box, 0, sizeof(dst->content_box));
+    memset(&dst->abs_cb, 0, sizeof(dst->abs_cb));
+    memset(&dst->paint_box, 0, sizeof(dst->paint_box));
+    dst->tf_abs_x = dst->tf_abs_y = 0;
+    dst->tf_dev_lo_x = dst->tf_dev_lo_y = 0;
+    dst->tf_dev_hi_x = dst->tf_dev_hi_y = 0;
+
+    if (tpl->style_copy != NULL) {
+        QLUIStyle *cp = (QLUIStyle *)ql_mem_alloc(sizeof(QLUIStyle));
+        if (cp == NULL) {
+            dyn_slot_release(ui, dst);
+            return NULL;
+        }
+        *cp = *tpl->style_copy;
+        dst->style_copy = cp;
+        dst->style = cp;
+        dst->used_copy = 1;
+    } else {
+        dst->style = tpl->style;
+    }
+
+    for (const QLUINodeRT *c = tpl->first_child; c != NULL; c = c->next_sibling) {
+        QLUINodeRT *nc = dyn_clone(ui, c, dst);
+        if (nc == NULL) {
+            /* 回滚已经克隆出来的部分（此时 dst 还没挂到父树） */
+            dyn_free_subtree(ui, dst);
+            return NULL;
+        }
+        nc->parent = dst;
+        if (dst->first_child == NULL) {
+            dst->first_child = nc;
+        } else {
+            QLUINodeRT *tail = dst->first_child;
+            while (tail->next_sibling != NULL)
+                tail = tail->next_sibling;
+            tail->next_sibling = nc;
+        }
+    }
+
+    /* 模板的文本如果是 set_text_copy() 的所有权字符串，副本要独立一份 */
+    if (dst->first_child == NULL && tpl->text != NULL) {
+        QLUIOwnedText **pp = owned_text_find(ui, (QLUINodeRT *)(uintptr_t)tpl);
+        if (*pp != NULL) {
+            if (ql_ui_set_text_copy(ui, dst, (*pp)->text) != QL_OK) {
+                dyn_slot_release(ui, dst);
+                return NULL;
+            }
+        }
+    }
+    return dst;
+}
+
+/* 清掉所有指向已死节点的池/回调；destroy 之后统一调用一次 */
+static void dyn_cleanup_dead(QLUIRoot *ui)
+{
+#define QL_COMPACT_BINDS(arr, cnt)                                           \
+    do {                                                                     \
+        uint8_t _j = 0;                                                      \
+        for (uint8_t _i = 0; _i < (cnt); _i++) {                             \
+            if (dyn_dead((arr)[_i].node))                                    \
+                continue;                                                    \
+            if (_j != _i)                                                    \
+                (arr)[_j] = (arr)[_i];                                       \
+            _j++;                                                            \
+        }                                                                    \
+        (cnt) = _j;                                                          \
+    } while (0)
+
+    if (ui->click_binds != NULL)
+        QL_COMPACT_BINDS(ui->click_binds, ui->click_bind_count);
+    if (ui->key_binds != NULL)
+        QL_COMPACT_BINDS(ui->key_binds, ui->key_bind_count);
+    if (ui->value_binds != NULL)
+        QL_COMPACT_BINDS(ui->value_binds, ui->value_bind_count);
+    if (ui->pointer_binds != NULL)
+        QL_COMPACT_BINDS(ui->pointer_binds, ui->pointer_bind_count);
+    if (ui->hover_binds != NULL)
+        QL_COMPACT_BINDS(ui->hover_binds, ui->hover_bind_count);
+    if (ui->dialog_binds != NULL)
+        QL_COMPACT_BINDS(ui->dialog_binds, ui->dialog_bind_count);
+#undef QL_COMPACT_BINDS
+
+    if (dyn_dead(ui->focus))
+        ui->focus = NULL;
+    if (dyn_dead(ui->hover))
+        ui->hover = NULL;
+    if (dyn_dead(ui->pointer_capture))
+        ui->pointer_capture = NULL;
+    if (dyn_dead(ui->scroll_drag))
+        ui->scroll_drag = NULL;
+
+    if (ui->trans != NULL) {
+        for (int i = 0; i < QL_CFG_UI_TRANS_MAX; i++) {
+            if (ui->trans[i].active && dyn_dead(ui->trans[i].node)) {
+                ql_anim_cancel(&ui->trans[i].key);
+                ui->trans[i].active = 0;
+            }
+        }
+    }
+    if (ui->runs != NULL) {
+        for (int i = 0; i < QL_CFG_UI_RUN_ANIM_MAX; i++)
+            if (ui->runs[i].active && dyn_dead(ui->runs[i].node))
+                ui->runs[i].active = 0;
+    }
+
+    /* input / select / progress 池：按节点指针查，死了就 swap-remove */
+    if (ui->inputs != NULL) {
+        uint16_t j = 0;
+        for (uint16_t i = 0; i < ui->input_count; i++) {
+            if (dyn_dead(ui->inputs[i].node))
+                continue;
+            if (j != i)
+                ui->inputs[j] = ui->inputs[i];
+            j++;
+        }
+        ui->input_count = j;
+    }
+    if (ui->selects != NULL) {
+        uint16_t j = 0;
+        int removed = 0;
+        for (uint16_t i = 0; i < ui->select_count; i++) {
+            if (dyn_dead(ui->selects[i].node)) {
+                removed = 1;
+                continue;
+            }
+            if (j != i)
+                ui->selects[j] = ui->selects[i];
+            j++;
+        }
+        ui->select_count = j;
+        if (removed)
+            ui->open_select = NULL;
+    }
+    if (ui->progresses != NULL) {
+        uint16_t j = 0;
+        for (uint16_t i = 0; i < ui->progress_count; i++) {
+            if (dyn_dead(ui->progresses[i].node))
+                continue;
+            if (j != i)
+                ui->progresses[j] = ui->progresses[i];
+            j++;
+        }
+        ui->progress_count = j;
+    }
+
+#if QL_FEAT_UI_MEDIA
+    /* 媒体槽 */
+    for (uint8_t i = 0; i < ui->media_count;) {
+        if (!dyn_dead(ui->media_nodes[i])) {
+            i++;
+            continue;
+        }
+        if (ui->media_owned[i])
+            ql_media_close(ui->media_handles[i]);
+        ui->media_count--;
+        ui->media_nodes[i] = ui->media_nodes[ui->media_count];
+        ui->media_handles[i] = ui->media_handles[ui->media_count];
+        ui->media_owned[i] = ui->media_owned[ui->media_count];
+    }
+#endif
+
+    /* 图像槽：只删对应节点的条目；背景图（node == NULL）保留 */
+    if (ui->images != NULL) {
+        uint16_t j = 0;
+        for (uint16_t i = 0; i < ui->image_count; i++) {
+            struct QLUIImageRT *im = &ui->images[i];
+            if (im->node != NULL && dyn_dead(im->node)) {
+                if (im->img.owned)
+                    ql_mem_free((void *)im->img.px);
+                ql_mem_free(im->svg);
+                continue;
+            }
+            if (j != i)
+                ui->images[j] = ui->images[i];
+            j++;
+        }
+        ui->image_count = j;
+    }
+}
+
+static void dyn_node_resources(QLUIRoot *ui, QLUINodeRT *n)
+{
+    if (n->style_copy != NULL) {
+        ql_mem_free(n->style_copy);
+        n->style_copy = NULL;
+        n->used_copy = 0;
+    }
+    QLUIOwnedText **pp = owned_text_find(ui, n);
+    if (*pp != NULL) {
+        QLUIOwnedText *e = *pp;
+        *pp = e->next;
+        ql_mem_free(e->text);
+        ql_mem_free(e);
+    }
+    n->text = NULL;
+}
+
+static void dyn_free_subtree(QLUIRoot *ui, QLUINodeRT *n)
+{
+    QLUINodeRT *c = n->first_child;
+    while (c != NULL) {
+        QLUINodeRT *next = c->next_sibling;
+        dyn_free_subtree(ui, c);
+        c = next;
+    }
+    dyn_node_resources(ui, n);
+    dyn_slot_release(ui, n);
+}
+
+#endif /* QL_FEAT_UI_DYNAMIC_TREE */
+
+int ql_ui_dynamic_tree_supported(void)
+{
+#if QL_FEAT_UI_DYNAMIC_TREE
+    return 1;
+#else
+    return 0;
+#endif
+}
+
+QLUINodeRT *ql_ui_node_create(QLUIRoot *ui, const QLUINodeRT *tpl,
+                              QLUINodeRT *parent, QLUINodeRT *before)
+{
+#if QL_FEAT_UI_DYNAMIC_TREE
+    if (!dyn_valid(ui, tpl) || !dyn_valid(ui, parent))
+        return NULL;
+    if (node_index(ui, tpl) == 0u)         /* 根节点不能当模板 */
+        return NULL;
+    if (before != NULL && before->parent != parent)
+        return NULL;
+
+    QLUINodeRT *n = dyn_clone(ui, tpl, parent);
+    if (n == NULL)
+        return NULL;
+    if (dyn_link(ui, n, parent, before) != QL_OK) {
+        dyn_free_subtree(ui, n);
+        return NULL;
+    }
+    ui->layout_dirty = 1;
+    return n;
+#else
+    (void)ui; (void)tpl; (void)parent; (void)before;
+    return NULL;
+#endif
+}
+
+QLErr ql_ui_node_destroy(QLUIRoot *ui, QLUINodeRT *node)
+{
+#if QL_FEAT_UI_DYNAMIC_TREE
+    if (!dyn_valid(ui, node))
+        return QL_ERR_INVAL;
+    if (node_index(ui, node) == 0u)        /* 根节点不能删 */
+        return QL_ERR_INVAL;
+
+    dyn_unlink(node);
+    dyn_free_subtree(ui, node);
+    dyn_cleanup_dead(ui);
+    ui->layout_dirty = 1;
+    return QL_OK;
+#else
+    (void)ui; (void)node;
+    return QL_ERR_UNSUPPORTED;
+#endif
+}
+
+QLErr ql_ui_node_move(QLUIRoot *ui, QLUINodeRT *node, QLUINodeRT *parent,
+                      QLUINodeRT *before)
+{
+#if QL_FEAT_UI_DYNAMIC_TREE
+    if (!dyn_valid(ui, node) || !dyn_valid(ui, parent))
+        return QL_ERR_INVAL;
+    if (node_index(ui, node) == 0u)        /* 根节点不能移动 */
+        return QL_ERR_INVAL;
+    if (before != NULL && before->parent != parent)
+        return QL_ERR_INVAL;
+    if (dyn_is_ancestor(node, parent))     /* 不能挪进自己的子树 */
+        return QL_ERR_INVAL;
+    if (before != NULL && dyn_is_ancestor(node, before))
+        return QL_ERR_INVAL;
+    if (node->parent == parent && node->next_sibling == before)
+        return QL_OK;                      /* 位置不变 */
+
+    dyn_unlink(node);
+    QLErr rc = dyn_link(ui, node, parent, before);
+    if (rc != QL_OK) {
+        /* 理论上不会发生（before 已校验），失败时至少把节点挂回根，避免丢节点 */
+        (void)dyn_link(ui, node, ql_ui_root_node(ui), NULL);
+        return rc;
+    }
+    ui->layout_dirty = 1;
+    return QL_OK;
+#else
+    (void)ui; (void)node; (void)parent; (void)before;
+    return QL_ERR_UNSUPPORTED;
+#endif
+}
+
+int ql_ui_node_alive(const QLUINodeRT *node)
+{
+    return node != NULL && node->owner != NULL &&
+           (node->flags & QL_UI_RT_DEAD) == 0;
+}
+
+uint16_t ql_ui_node_capacity(const QLUIRoot *ui)
+{
+    return (ui != NULL) ? ui->node_capacity : 0;
+}
+
+uint16_t ql_ui_node_active_count(const QLUIRoot *ui)
+{
+    return (ui != NULL) ? ui->active_count : 0;
+}
+
+void ql_ui_layout_invalidate(QLUIRoot *ui)
+{
+    if (ui != NULL)
+        ui->layout_dirty = 1;
+}
+
+int ql_ui_layout_dirty(const QLUIRoot *ui)
+{
+    return (ui != NULL) ? ui->layout_dirty : 1;
 }
 
 QLUINodeRT *ql_ui_root_node(QLUIRoot *ui)
@@ -6190,6 +6715,7 @@ void ql_ui_layout(QLUIRoot *ui, ql_coord_t width, ql_coord_t height)
 {
     if (ui == NULL || ui->node_count == 0)
         return;
+    ui->layout_dirty = 0;
 
     if (getenv("QL_TRACE_LAYOUT") != NULL)
         fprintf(stderr, "[layout] %dx%d\n", (int)width, (int)height);
@@ -6207,11 +6733,14 @@ void ql_ui_layout(QLUIRoot *ui, ql_coord_t width, ql_coord_t height)
      * 清掉上一轮遗留的 style_copy：flex 分配和绝对定位都会往 style_copy 里写尺寸，
      * 不清就会把上一帧的强制尺寸带到这一帧（视口变窄时表现为"尺寸不更新"）。
      */
-    for (uint16_t i = 0; i < ui->node_count; i++)
+    for (uint16_t i = 0; i < ui->node_count; i++) {
+        if ((ui->nodes[i].flags & QL_UI_RT_DEAD) != 0)
+            continue;
         ui->nodes[i].col_n = 0;      /* 上一帧可能是多栏，这一帧未必（媒体查询会变） */
+    }
     for (uint16_t i = 0; i < ui->node_count; i++) {
         QLUINodeRT *n = &ui->nodes[i];
-        if (!n->used_copy)
+        if ((n->flags & QL_UI_RT_DEAD) != 0 || !n->used_copy)
             continue;
         n->style = n->src != NULL
                        ? ((n->src->style < ((ui->doc->style_count != 0)
@@ -6251,6 +6780,8 @@ void ql_ui_layout(QLUIRoot *ui, ql_coord_t width, ql_coord_t height)
         }
         if (bucket >= 0) {
             for (uint16_t i = 0; i < ui->node_count; i++) {
+                if (i >= ui->doc->node_count)
+                    break;                     /* 运行期新增节点没有媒体查询表 */
                 const uint16_t ofs = ui->doc->node_media[i];
                 if (ofs == 0xFFFFu)
                     continue;                 /* 这个节点在所有断点下都一样 */
@@ -6406,12 +6937,14 @@ const QLUIStyle *ql_ui_node_style(const QLUINodeRT *node)
 
 QLRect ql_ui_node_rect(const QLUINodeRT *node)
 {
-    return (node != NULL) ? node->border_box : ql_rect_make(0, 0, 0, 0);
+    if (node == NULL || (node->flags & QL_UI_RT_DEAD) != 0)
+        return ql_rect_make(0, 0, 0, 0);
+    return node->border_box;
 }
 
 const char *ql_ui_node_text(const QLUINodeRT *node)
 {
-    if (node == NULL || node->text == NULL)
+    if (node == NULL || (node->flags & QL_UI_RT_DEAD) != 0 || node->text == NULL)
         return "";
     /* <img> 的 text 是资源名，不是显示文字：对外一律返回空串 */
     if (node->src != NULL && node->src->tag == QL_UI_TAG_IMG)
@@ -9737,6 +10270,8 @@ QLUINodeRT *ql_ui_find_by_tag(QLUIRoot *ui, QLUITag tag, uint16_t nth)
     if (ui == NULL)
         return NULL;
     for (uint16_t i = 0; i < ui->node_count; i++) {
+        if ((ui->nodes[i].flags & QL_UI_RT_DEAD) != 0)
+            continue;
         if (ui->nodes[i].src->tag != (uint16_t)tag)
             continue;
         if (nth == 0)
@@ -9751,7 +10286,9 @@ QLUINodeRT *ql_ui_find_by_id(QLUIRoot *ui, const char *id)
     if (ui == NULL || id == NULL || ui->doc == NULL || ui->doc->node_ids == NULL ||
         ui->doc->text_pool == NULL || ui->doc->text_offsets == NULL)
         return NULL;
-    for (uint16_t i = 0; i < ui->node_count; i++) {
+    for (uint16_t i = 0; i < ui->node_count && i < ui->doc->node_count; i++) {
+        if ((ui->nodes[i].flags & QL_UI_RT_DEAD) != 0)
+            continue;
         const uint16_t ti = ui->doc->node_ids[i];
         if (ti == 0xFFFFu || ti >= ui->doc->text_count)
             continue;
@@ -9768,6 +10305,8 @@ QLUINodeRT *ql_ui_find_by_class(QLUIRoot *ui, const char *class_name, uint16_t n
         ui->doc->text_offsets == NULL)
         return NULL;
     for (uint16_t i = 0; i < ui->doc->node_class_count; i++) {
+        if (i < ui->node_count && (ui->nodes[i].flags & QL_UI_RT_DEAD) != 0)
+            continue;
         const QLUIClassRef *ref = &ui->doc->node_classes[i];
         if (ref->node >= ui->node_count || ref->name >= ui->doc->text_count)
             continue;

@@ -262,6 +262,7 @@ main img {
 <a href='../tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
 <a href='../tutorial/29_widget_kit.html' class='current' title='Widget Kit：25 个官方控件'>Widget Kit：25 个官方控件</a>
 <a href='../tutorial/31_widget_gallery.html' title='Widget Gallery：一页浏览 25 个控件'>Widget Gallery：一页浏览 25 个控件</a>
+<a href='../tutorial/33_dynamic_list.html' title='运行期建删：动态列表'>运行期建删：动态列表</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='../tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -856,7 +857,8 @@ python3<span class="w"> </span>tools/qlwidget/qlwidget.py<span class="w"> </span
 <hr />
 <h2 id="10">10. 当前边界</h2>
 <ul>
-<li>没有运行期建删：Tabs 用 <code>set_hidden</code> 切面板；动态增页要等 P2 运行期树；</li>
+<li>运行期建删只到 core 层（<code>ql_ui_node_create/destroy/move</code>）；List/Table 仍是静态行，
+  Tabs 仍用 <code>set_hidden</code> 切面板；</li>
 <li>Tabs 最多 8 页（<code>QL_KIT_TABS_MAX</code>），节点级点击绑定默认上限 64
   （<code>QL_CFG_UI_CLICK_BIND_MAX</code>，Gallery 那种一页放很多控件的页面会用到）；</li>
 <li><code>ql_widget_destroy()</code> 必须在 <code>ql_ui_free()</code> 之前；</li>

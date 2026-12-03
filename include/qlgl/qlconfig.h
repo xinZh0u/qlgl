@@ -518,6 +518,19 @@
 #ifndef QL_FEAT_UI_WIDGET
 #define QL_FEAT_UI_WIDGET           1
 #endif
+/*
+ * 运行期建删/插入节点（P2）。桌面构建默认开；MCU 裸机构建不通过 CMake，
+ * 头文件默认 0，所以静态档保持零额外内存。
+ *
+ * QL_CFG_UI_DYNAMIC_NODE_MAX 是每棵界面预留给 create 的槽位；用完返回
+ * QL_ERR_FULL，不会在绑定之后偷偷 realloc 把指针挪走。
+ */
+#ifndef QL_FEAT_UI_DYNAMIC_TREE
+#define QL_FEAT_UI_DYNAMIC_TREE     0
+#endif
+#ifndef QL_CFG_UI_DYNAMIC_NODE_MAX
+#define QL_CFG_UI_DYNAMIC_NODE_MAX  0
+#endif
 /* 一次解码/写设备多少帧（48kHz 下 1024 ≈ 21ms；有视频时内部用一半） */
 #ifndef QL_CFG_MEDIA_FRAMES
 #define QL_CFG_MEDIA_FRAMES         1024

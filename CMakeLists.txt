@@ -187,6 +187,19 @@ set(QL_IMG_DEFS
 add_compile_definitions(${QL_IMG_DEFS})
 target_compile_definitions(qlgl PUBLIC ${QL_IMG_DEFS})
 
+# 运行期建删/插入（P2）。桌面默认开；MCU 裸机构建不走 CMake，头文件默认 0。
+option(QLGL_DYNAMIC_TREE "运行期建删/插入节点（桌面档）" ON)
+set(QLGL_DYNAMIC_NODE_MAX 128 CACHE STRING
+    "每棵界面预留给运行期 create 的节点槽位（QL_CFG_UI_DYNAMIC_NODE_MAX）")
+if(QLGL_DYNAMIC_TREE)
+    target_compile_definitions(qlgl PUBLIC
+        QL_FEAT_UI_DYNAMIC_TREE=1
+        QL_CFG_UI_DYNAMIC_NODE_MAX=${QLGL_DYNAMIC_NODE_MAX})
+    message(STATUS "QLGL: 运行期建删已启用（预留 ${QLGL_DYNAMIC_NODE_MAX} 个节点）")
+else()
+    target_compile_definitions(qlgl PUBLIC QL_FEAT_UI_DYNAMIC_TREE=0)
+endif()
+
 option(QLGL_BUILD_TESTS "构建 test/ 下的示例与单元测试" ON)
 option(QLGL_BUILD_EXAMPLES "构建 example/ 下的基本例程" ON)
 option(QLGL_BUILD_BENCHMARK "构建 benchmark/ 下的可视化性能基准（bench_cpu / bench_gl）" ON)

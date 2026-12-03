@@ -1576,6 +1576,8 @@ typedef struct QLUINodeRT {
     uint16_t         depth;
     uint8_t          flags;      /* QL_UI_RT_* */
     uint8_t          used_copy;  /* style_copy 是否启用 */
+    /* 运行期建删的空闲链（只有 flags 带 DEAD 时有效）；不占额外指针宽度 */
+    uint16_t         free_next;  /* 下一个空闲槽下标；0xFFFF = 链尾 */
 } QLUINodeRT;
 
 enum {
@@ -1586,6 +1588,7 @@ enum {
     QL_UI_RT_OPEN    = 1u << 4,   /* <details> 当前的展开状态（从 QL_UI_NODE_OPEN 初始化） */
     QL_UI_RT_CHECKED = 1u << 5,   /* 复选/单选/选项当前的勾选状态（B2） */
     QL_UI_RT_DISABLED = 1u << 6,  /* 禁用：不接焦点、不接输入（B2） */
+    QL_UI_RT_DEAD     = 1u << 7,  /* 运行期已销毁的槽位；不可再访问 */
 };
 
 /*
@@ -1849,8 +1852,13 @@ typedef struct QLUINodeDialog {
 struct QLUIRoot {
     const QLUIDoc *doc;
     uint8_t        owns_doc;     /* 1 = ql_ui_free 时一并释放 doc（ql_ui_load_file 用） */
-    QLUINodeRT    *nodes;        /* 深度优先顺序，与 doc->nodes 一一对应 */
-    uint16_t       node_count;
+    QLUINodeRT    *nodes;        /* 前 node_count 个是有效槽（可能含 DEAD 洞） */
+    uint16_t       node_count;   /* 已用槽数（高水位，含 DEAD 洞） */
+    /* 运行期建删（QL_FEAT_UI_DYNAMIC_TREE）：预留容量 + 空闲链 */
+    uint16_t       node_capacity;/* nodes[] 实际槽数（>= node_count） */
+    uint16_t       free_head;    /* 首个空闲槽下标；0xFFFF = 没有 */
+    uint16_t       active_count; /* 仍活着的节点数 */
+    uint8_t        layout_dirty; /* 结构/尺寸被运行期改动，布局需要重跑 */
     ql_coord_t     width;
     ql_coord_t     height;
     ql_ui_click_cb click_cb;     /* 全局点击回调（没有节点绑定时用） */
@@ -2001,6 +2009,42 @@ void        ql_ui_free(QLUIRoot *ui);
  */
 QLErr    ql_ui_repeat(QLUIRoot *ui, QLUINodeRT *tpl, uint16_t count);
 
+/* ----- 运行期建删 / 插入（P2，QL_FEAT_UI_DYNAMIC_TREE） -----
+ *
+ * 与 repeat 的区别：repeat 会重新分配节点数组（所有指针失效）；这里的
+ * create/destroy/move 只动**预留槽位**和树链，已有节点地址保持不变：
+ *
+ *     QLUINodeRT *row = ql_ui_node_create(ui, tpl, list, NULL);
+ *     ql_ui_set_text(ui, row, "第 1 项");
+ *     ql_ui_layout(ui, w, h);          // 结构变了，必须重排
+ *
+ * 预留槽位来自 QL_CFG_UI_DYNAMIC_NODE_MAX（桌面 CMake 默认 128）。
+ * 槽位用完返回 NULL / QL_ERR_FULL，不会在绑定之后偷偷 realloc。
+ *
+ * 约定：
+ *   - tpl / parent / before / node 必须属于同一棵树；根节点不能当模板、
+ *     不能被销毁或移动；
+ *   - create 复制的是整棵子树（结构、style、text 指针）；运行期状态
+ *     （checked/open/hover/scroll/尺寸）不复制；
+ *   - destroy 清理该子树上的节点级回调和焦点/hover/pointer/过渡；
+ *     如果上面绑了 Widget，**调用方必须先 ql_widget_destroy()**；
+ *   - 结构变化后 layout_dirty 置位，调用 ql_ui_layout() 后再渲染。
+ *
+ * QL_FEAT_UI_DYNAMIC_TREE=0 时 create 返回 NULL、destroy/move 返回
+ * QL_ERR_UNSUPPORTED，静态/MCU 档不增加任何运行期成本。
+ */
+int          ql_ui_dynamic_tree_supported(void);
+QLUINodeRT  *ql_ui_node_create(QLUIRoot *ui, const QLUINodeRT *tpl,
+                               QLUINodeRT *parent, QLUINodeRT *before);
+QLErr        ql_ui_node_destroy(QLUIRoot *ui, QLUINodeRT *node);
+QLErr        ql_ui_node_move(QLUIRoot *ui, QLUINodeRT *node,
+                             QLUINodeRT *parent, QLUINodeRT *before);
+int          ql_ui_node_alive(const QLUINodeRT *node);
+uint16_t     ql_ui_node_capacity(const QLUIRoot *ui);
+uint16_t     ql_ui_node_active_count(const QLUIRoot *ui);
+void         ql_ui_layout_invalidate(QLUIRoot *ui);
+int          ql_ui_layout_dirty(const QLUIRoot *ui);
+
 /* 按给定视口尺寸做一次完整布局（自上而下 + 自下而上算高度） */
 void        ql_ui_layout(QLUIRoot *ui, ql_coord_t width, ql_coord_t height);
 
@@ -2036,7 +2080,7 @@ static inline ql_ui_node_id_t ql_ui_node_id(const QLUIRoot *ui,
                                        const QLUINodeRT *node)
 {
     if (ui == NULL || node == NULL || ui->nodes == NULL ||
-        node->owner != ui)
+        node->owner != ui || (node->flags & QL_UI_RT_DEAD) != 0)
         return 0;
     const uint32_t slot = (uint32_t)(node - ui->nodes);
     if (slot >= ui->node_count)
@@ -2050,6 +2094,8 @@ static inline QLUINodeRT *ql_ui_node_by_id(QLUIRoot *ui, ql_ui_node_id_t id)
         return NULL;
     const uint32_t slot = (uint32_t)(id - 1u);
     if (slot >= ui->node_count)
+        return NULL;
+    if ((ui->nodes[slot].flags & QL_UI_RT_DEAD) != 0)
         return NULL;
     return &ui->nodes[slot];
 }

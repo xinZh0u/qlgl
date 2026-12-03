@@ -262,6 +262,7 @@ main img {
 <a href='tutorial/26_touch.html' title='触摸：单指点按 · 拖动滚动 · 双指缩放'>触摸：单指点按 · 拖动滚动 · 双指缩放</a>
 <a href='tutorial/29_widget_kit.html' title='Widget Kit：25 个官方控件'>Widget Kit：25 个官方控件</a>
 <a href='tutorial/31_widget_gallery.html' title='Widget Gallery：一页浏览 25 个控件'>Widget Gallery：一页浏览 25 个控件</a>
+<a href='tutorial/33_dynamic_list.html' title='运行期建删：动态列表'>运行期建删：动态列表</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -569,6 +570,11 @@ main img {
 <li>运行期建删（动态列表/弹窗）；</li>
 <li>布局脏标记 + 按需测量（Popover/Tooltip 定位）。</li>
 </ol>
+<blockquote>
+<p>2026-12 进度：4 已落地核心 <code>ql_ui_node_create/destroy/move</code>（预留槽位、
+节点地址稳定、<code>test_dynamic</code> 75 项）；List/Table 的 refresh 与祖先 Widget
+安全清理仍待补。5 的 <code>layout_dirty</code> 已有，按需测量未做。</p>
+</blockquote>
 <p>M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。</p>
 <h3 id="m1-kit-812">M1：最小可用 Kit（先 8–12 个）</h3>
 <blockquote>
@@ -576,8 +582,8 @@ main img {
 Pagination / Slider / Stepper）。
 验收：<code>test/golden/kit</code> 已有每控件 light/dark 基线（50 张）；Checkbox /
 Radio / IconButton / List 的键盘路径已补进 <code>test_kit</code>；MCU 最小子集体积
-已实测（Cortex-M4，<code>-O2</code>）：Button/Input/Checkbox 为 <strong>79,152 B</strong> text，
-25 控件全量为 <strong>105,896 B</strong>，多 22 个控件 <strong>+26,744 B</strong>；入口是
+已实测（Cortex-M4，<code>-O2</code>，动态建删关闭）：Button/Input/Checkbox 为
+<strong>79,216 B</strong> text，25 控件全量为 <strong>106,088 B</strong>，多 22 个控件 <strong>+26,872 B</strong>；入口是
 <code>test/mcu/build.sh kit</code> / <code>kit-full</code>。</p>
 </blockquote>
 <p>优先做“几乎每个应用都用”的：</p>

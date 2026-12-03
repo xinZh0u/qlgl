@@ -239,6 +239,10 @@ qlgl 目前没有 AT-SPI/ARIA。Widget 层先保证：
 4. 运行期建删（动态列表/弹窗）；
 5. 布局脏标记 + 按需测量（Popover/Tooltip 定位）。
 
+> 2026-12 进度：4 已落地核心 `ql_ui_node_create/destroy/move`（预留槽位、
+> 节点地址稳定、`test_dynamic` 75 项）；List/Table 的 refresh 与祖先 Widget
+> 安全清理仍待补。5 的 `layout_dirty` 已有，按需测量未做。
+
 M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。
 
 ### M1：最小可用 Kit（先 8–12 个）
@@ -247,8 +251,8 @@ M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。
 > Pagination / Slider / Stepper）。
 > 验收：`test/golden/kit` 已有每控件 light/dark 基线（50 张）；Checkbox /
 > Radio / IconButton / List 的键盘路径已补进 `test_kit`；MCU 最小子集体积
-> 已实测（Cortex-M4，`-O2`）：Button/Input/Checkbox 为 **79,152 B** text，
-> 25 控件全量为 **105,896 B**，多 22 个控件 **+26,744 B**；入口是
+> 已实测（Cortex-M4，`-O2`，动态建删关闭）：Button/Input/Checkbox 为
+> **79,216 B** text，25 控件全量为 **106,088 B**，多 22 个控件 **+26,872 B**；入口是
 > `test/mcu/build.sh kit` / `kit-full`。
 
 优先做“几乎每个应用都用”的：

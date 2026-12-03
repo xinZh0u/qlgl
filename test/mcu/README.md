@@ -170,9 +170,9 @@ while (ql_window_poll(win)) { /* 事件/动画/脏区都在 poll 里 */ }
 
 | 目标 | 注册的控件 | text | data | bss |
 |---|---|---:|---:|---:|
-| `kit` | Button / Input / Checkbox | 79,152 B | 108 B | 63,696 B |
-| `kit-full` | 25 个（`ql_kit_register_all`） | 105,896 B | 108 B | 63,696 B |
-| 差值 | 多 22 个控件 | **+26,744 B** | 0 | 0 |
+| `kit` | Button / Input / Checkbox | 79,216 B | 108 B | 63,696 B |
+| `kit-full` | 25 个（`ql_kit_register_all`） | 106,088 B | 108 B | 63,696 B |
+| 差值 | 多 22 个控件 | **+26,872 B** | 0 | 0 |
 
 最小子集只占全量 Kit 的 74.7% text；`data/bss` 不变，说明多出来的主要是
 行为代码而不是每控件一份的运行期状态。注意 `kit` 目标没有退出路径，

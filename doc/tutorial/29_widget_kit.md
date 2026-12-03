@@ -361,7 +361,8 @@ ql_widget_package(qlx_viewpager
 
 ## 10. 当前边界
 
-- 没有运行期建删：Tabs 用 `set_hidden` 切面板；动态增页要等 P2 运行期树；
+- 运行期建删只到 core 层（`ql_ui_node_create/destroy/move`）；List/Table 仍是静态行，
+  Tabs 仍用 `set_hidden` 切面板；
 - Tabs 最多 8 页（`QL_KIT_TABS_MAX`），节点级点击绑定默认上限 64
   （`QL_CFG_UI_CLICK_BIND_MAX`，Gallery 那种一页放很多控件的页面会用到）；
 - `ql_widget_destroy()` 必须在 `ql_ui_free()` 之前；
