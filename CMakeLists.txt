@@ -128,12 +128,21 @@ if(QLGL_BUILD_WIDGETS)
             ${CMAKE_CURRENT_SOURCE_DIR}/widgets/badge.json
             ${CMAKE_CURRENT_SOURCE_DIR}/widgets/divider.json
             ${CMAKE_CURRENT_SOURCE_DIR}/widgets/spinner.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/tree.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/datepicker.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/popover.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/vlist.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/imageviewer.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/formview.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/timepicker.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/commandpalette.json
         SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit.c
                 ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_form.c
                 ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_overlay.c
                 ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_more.c
                 ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_data.c
-                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_m1.c)
+                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_m1.c
+                ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_m2.c)
     target_include_directories(qlkit PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/widgets>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
@@ -847,7 +856,8 @@ if(QLGL_BUILD_TESTS)
         target_link_libraries(${test_name} PRIVATE qlgl)
         if((test_name STREQUAL "test_kit" OR
             test_name STREQUAL "test_kit_golden" OR
-            test_name STREQUAL "test_kit_dynamic") AND TARGET qlkit)
+            test_name STREQUAL "test_kit_dynamic" OR
+            test_name STREQUAL "test_kit_m2") AND TARGET qlkit)
             target_link_libraries(${test_name} PRIVATE qlkit)
         endif()
         if(test_name STREQUAL "test_kit_golden")
@@ -1034,6 +1044,16 @@ if(TARGET qlkit)
             DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/qlgl/widgets)
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit.h
             DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/qlgl/widgets)
+    install(FILES
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_light.css
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_dark.css
+            DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/qlgl/theme)
+    install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/widgets/icons/
+            DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/qlgl/icons
+            FILES_MATCHING PATTERN "*.svg")
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/catalog/widgets.json
+            DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/qlgl
+            RENAME catalog.json)
 endif()
 
 # 构建期工具：manifest 生成器。消费方通过 qlglConfig.cmake 拿到它的路径。

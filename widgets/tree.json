@@ -1,0 +1,20 @@
+{
+  "id": "ql.tree",
+  "name": "Tree",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "tree",
+  "host_class": "ql-tree",
+  "behavior": "ql_kit_tree",
+  "c_name": "ql_kit_tree",
+  "props": [
+    {
+      "name": "selected",
+      "type": "int"
+    }
+  ],
+  "events": [
+    "change",
+    "activate"
+  ]
+}

@@ -247,12 +247,13 @@ M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。
 
 ### M1：最小可用 Kit（先 8–12 个）
 
-> 2026-12 进度：25 个控件都有包（含 M2 的 Menu / Accordion / Table /
-> Pagination / Slider / Stepper）。
+> 2026-12 进度：33 个控件都有包（M1 25 + M2 的 Tree / DatePicker /
+> TimePicker / Popover / CommandPalette / VirtualList / ImageViewer /
+> FormView；VirtualList 是窗口池版）。
 > 验收：`test/golden/kit` 已有每控件 light/dark 基线（50 张）；Checkbox /
 > Radio / IconButton / List 的键盘路径已补进 `test_kit`；MCU 最小子集体积
 > 已实测（Cortex-M4，`-O2`，动态建删关闭）：Button/Input/Checkbox 为
-> **79,216 B** text，25 控件全量为 **106,088 B**，多 22 个控件 **+26,872 B**；入口是
+> **79,344 B** text，33 控件全量为 **118,544 B**，多 30 个控件 **+39,200 B**；入口是
 > `test/mcu/build.sh kit` / `kit-full`。
 
 优先做“几乎每个应用都用”的：
@@ -281,18 +282,21 @@ M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。
 
 - ~~Menu~~ / ~~Accordion~~ / ~~Table（选择子集）~~ / ~~Pagination~~ /
   ~~Slider~~ / ~~Stepper~~（已有包）
-- 仍缺：Tree、Date/Time Picker、Popover/Command Palette、Virtual List、
-  Image Viewer、Form 校验框架
+- ~~Tree~~ / ~~DatePicker~~ / ~~TimePicker~~ / ~~Popover~~ /
+  ~~CommandPalette~~ / ~~VirtualList（窗口池）~~ / ~~ImageViewer~~ /
+  ~~Form 校验~~（已有包；VirtualList 的滚轮虚拟化待 core scroll 回调）
+- 仍缺：DatePicker + TimePicker 合一的弹层、真正的滚轮 VirtualList、
+  Form model/binding 框架
 
 ### M3：生态
 
-- Widget Gallery（所有控件的可交互示例）
-- 主题包（light/dark/高对比/品牌色）
-- 图标库
-- 文档站（每个控件的 API、键盘、样式变量）
-- 测试基线（golden + 键盘 + 边界）
-- 版本/兼容策略
-- 第三方 Widget 接入规范（不要求改 core）
+- ~~Widget Gallery~~（所有控件的可交互示例）
+- 主题包：light/dark 已落地；高对比/品牌色可在此基础上扩展
+- 图标库：`share/qlgl/icons/`（14 个单色 SVG）
+- 文档站：教程 29–34 + manifest 参考；每控件 API 页仍可细化
+- 测试基线：M1 golden + 键盘 + 边界；M2 行为测试已补
+- 版本/兼容策略：ABI 字符串 + manifest api 字段；弃用策略待写
+- ~~第三方 Widget 接入规范~~（教程 30/32 + 安装导出）
 
 ---
 

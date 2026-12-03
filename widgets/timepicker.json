@@ -1,0 +1,19 @@
+{
+  "id": "ql.timepicker",
+  "name": "TimePicker",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "timepicker",
+  "host_class": "ql-timepicker",
+  "behavior": "ql_kit_timepicker",
+  "c_name": "ql_kit_timepicker",
+  "props": [
+    {
+      "name": "value",
+      "type": "int"
+    }
+  ],
+  "events": [
+    "change"
+  ]
+}

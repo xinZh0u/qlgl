@@ -1,0 +1,24 @@
+{
+  "id": "ql.commandpalette",
+  "name": "CommandPalette",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "commandpalette",
+  "host_class": "ql-command-palette",
+  "behavior": "ql_kit_commandpalette",
+  "c_name": "ql_kit_commandpalette",
+  "props": [
+    {
+      "name": "selected",
+      "type": "int"
+    },
+    {
+      "name": "open",
+      "type": "bool"
+    }
+  ],
+  "events": [
+    "run",
+    "change"
+  ]
+}

@@ -263,6 +263,10 @@ main img {
 <a href='tutorial/29_widget_kit.html' title='Widget Kit：25 个官方控件'>Widget Kit：25 个官方控件</a>
 <a href='tutorial/31_widget_gallery.html' title='Widget Gallery：一页浏览 25 个控件'>Widget Gallery：一页浏览 25 个控件</a>
 <a href='tutorial/33_dynamic_list.html' title='运行期建删：动态列表'>运行期建删：动态列表</a>
+<a href='tutorial/34_m2_kit.html' title='M2 控件：Tree / Date / Popover / VirtualList / ImageViewer / Form'>M2 控件：Tree / Date / Popover / VirtualList / ImageViewer / Form</a>
+</details>
+<details class='sec'><summary>Widget 参考</summary>
+<a href='tutorial/widget_reference.html' title='Widget 参考（33 个官方包）'>Widget 参考（33 个官方包）</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -578,12 +582,13 @@ main img {
 <p>M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。</p>
 <h3 id="m1-kit-812">M1：最小可用 Kit（先 8–12 个）</h3>
 <blockquote>
-<p>2026-12 进度：25 个控件都有包（含 M2 的 Menu / Accordion / Table /
-Pagination / Slider / Stepper）。
+<p>2026-12 进度：33 个控件都有包（M1 25 + M2 的 Tree / DatePicker /
+TimePicker / Popover / CommandPalette / VirtualList / ImageViewer /
+FormView；VirtualList 是窗口池版）。
 验收：<code>test/golden/kit</code> 已有每控件 light/dark 基线（50 张）；Checkbox /
 Radio / IconButton / List 的键盘路径已补进 <code>test_kit</code>；MCU 最小子集体积
 已实测（Cortex-M4，<code>-O2</code>，动态建删关闭）：Button/Input/Checkbox 为
-<strong>79,216 B</strong> text，25 控件全量为 <strong>106,088 B</strong>，多 22 个控件 <strong>+26,872 B</strong>；入口是
+<strong>79,344 B</strong> text，33 控件全量为 <strong>118,544 B</strong>，多 30 个控件 <strong>+39,200 B</strong>；入口是
 <code>test/mcu/build.sh kit</code> / <code>kit-full</code>。</p>
 </blockquote>
 <p>优先做“几乎每个应用都用”的：</p>
@@ -612,18 +617,21 @@ Radio / IconButton / List 的键盘路径已补进 <code>test_kit</code>；MCU �
 <ul>
 <li>~~Menu~~ / ~~Accordion~~ / ~~Table（选择子集）~~ / ~~Pagination~~ /
   ~~Slider~~ / ~~Stepper~~（已有包）</li>
-<li>仍缺：Tree、Date/Time Picker、Popover/Command Palette、Virtual List、
-  Image Viewer、Form 校验框架</li>
+<li>~~Tree~~ / ~~DatePicker~~ / ~~TimePicker~~ / ~~Popover~~ /
+  ~~CommandPalette~~ / ~~VirtualList（窗口池）~~ / ~~ImageViewer~~ /
+  ~~Form 校验~~（已有包；VirtualList 的滚轮虚拟化待 core scroll 回调）</li>
+<li>仍缺：DatePicker + TimePicker 合一的弹层、真正的滚轮 VirtualList、
+  Form model/binding 框架</li>
 </ul>
 <h3 id="m3">M3：生态</h3>
 <ul>
-<li>Widget Gallery（所有控件的可交互示例）</li>
-<li>主题包（light/dark/高对比/品牌色）</li>
-<li>图标库</li>
-<li>文档站（每个控件的 API、键盘、样式变量）</li>
-<li>测试基线（golden + 键盘 + 边界）</li>
-<li>版本/兼容策略</li>
-<li>第三方 Widget 接入规范（不要求改 core）</li>
+<li>~~Widget Gallery~~（所有控件的可交互示例）</li>
+<li>主题包：light/dark 已落地；高对比/品牌色可在此基础上扩展</li>
+<li>图标库：<code>share/qlgl/icons/</code>（14 个单色 SVG）</li>
+<li>文档站：教程 29–34 + manifest 参考；每控件 API 页仍可细化</li>
+<li>测试基线：M1 golden + 键盘 + 边界；M2 行为测试已补</li>
+<li>版本/兼容策略：ABI 字符串 + manifest api 字段；弃用策略待写</li>
+<li>~~第三方 Widget 接入规范~~（教程 30/32 + 安装导出）</li>
 </ul>
 <hr />
 <h2 id="7-api">7. API 风格建议</h2>

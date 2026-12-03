@@ -1,0 +1,303 @@
+{
+  "name": "qlgl official widgets",
+  "version": "0.1.0",
+  "entries": [
+    {
+      "id": "ql.accordion",
+      "name": "Accordion",
+      "version": "1.0.0",
+      "implements": "accordion",
+      "host_class": "ql-accordion",
+      "manifest": "widgets/accordion.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.badge",
+      "name": "Badge",
+      "version": "1.0.0",
+      "implements": "badge",
+      "host_class": "ql-badge",
+      "manifest": "widgets/badge.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.button",
+      "name": "Button",
+      "version": "1.0.0",
+      "implements": "button",
+      "host_class": "ql-button",
+      "manifest": "widgets/button.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.card",
+      "name": "Card",
+      "version": "1.0.0",
+      "implements": "card",
+      "host_class": "ql-card",
+      "manifest": "widgets/card.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.checkbox",
+      "name": "Checkbox",
+      "version": "1.0.0",
+      "implements": "checkbox",
+      "host_class": "ql-checkbox",
+      "manifest": "widgets/checkbox.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.commandpalette",
+      "name": "CommandPalette",
+      "version": "1.0.0",
+      "implements": "commandpalette",
+      "host_class": "ql-command-palette",
+      "manifest": "widgets/commandpalette.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.datepicker",
+      "name": "DatePicker",
+      "version": "1.0.0",
+      "implements": "datepicker",
+      "host_class": "ql-datepicker",
+      "manifest": "widgets/datepicker.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.dialog",
+      "name": "Dialog",
+      "version": "1.0.0",
+      "implements": "dialog",
+      "host_class": "ql-dialog",
+      "manifest": "widgets/dialog.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.divider",
+      "name": "Divider",
+      "version": "1.0.0",
+      "implements": "divider",
+      "host_class": "ql-divider",
+      "manifest": "widgets/divider.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.formfield",
+      "name": "FormField",
+      "version": "1.0.0",
+      "implements": "formfield",
+      "host_class": "ql-form-field",
+      "manifest": "widgets/formfield.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.formview",
+      "name": "Form",
+      "version": "1.0.0",
+      "implements": "formview",
+      "host_class": "ql-form",
+      "manifest": "widgets/formview.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.iconbutton",
+      "name": "IconButton",
+      "version": "1.0.0",
+      "implements": "iconbutton",
+      "host_class": "ql-icon-button",
+      "manifest": "widgets/iconbutton.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.imageviewer",
+      "name": "ImageViewer",
+      "version": "1.0.0",
+      "implements": "imageviewer",
+      "host_class": "ql-image-viewer",
+      "manifest": "widgets/imageviewer.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.input",
+      "name": "Input",
+      "version": "1.0.0",
+      "implements": "input",
+      "host_class": "ql-input",
+      "manifest": "widgets/input.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.list",
+      "name": "List",
+      "version": "1.0.0",
+      "implements": "list",
+      "host_class": "ql-list",
+      "manifest": "widgets/list.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.menu",
+      "name": "Menu",
+      "version": "1.0.0",
+      "implements": "menu",
+      "host_class": "ql-menu",
+      "manifest": "widgets/menu.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.pagination",
+      "name": "Pagination",
+      "version": "1.0.0",
+      "implements": "pagination",
+      "host_class": "ql-pagination",
+      "manifest": "widgets/pagination.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.popover",
+      "name": "Popover",
+      "version": "1.0.0",
+      "implements": "popover",
+      "host_class": "ql-popover",
+      "manifest": "widgets/popover.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.progress",
+      "name": "Progress",
+      "version": "1.0.0",
+      "implements": "progress",
+      "host_class": "ql-progress",
+      "manifest": "widgets/progress.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.radio",
+      "name": "Radio",
+      "version": "1.0.0",
+      "implements": "radio",
+      "host_class": "ql-radio",
+      "manifest": "widgets/radio.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.select",
+      "name": "Select",
+      "version": "1.0.0",
+      "implements": "select",
+      "host_class": "ql-select",
+      "manifest": "widgets/select.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.slider",
+      "name": "Slider",
+      "version": "1.0.0",
+      "implements": "slider",
+      "host_class": "ql-slider",
+      "manifest": "widgets/slider.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.spinner",
+      "name": "Spinner",
+      "version": "1.0.0",
+      "implements": "spinner",
+      "host_class": "ql-spinner",
+      "manifest": "widgets/spinner.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.stepper",
+      "name": "Stepper",
+      "version": "1.0.0",
+      "implements": "stepper",
+      "host_class": "ql-stepper",
+      "manifest": "widgets/stepper.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.switch",
+      "name": "Switch",
+      "version": "1.0.0",
+      "implements": "switch",
+      "host_class": "ql-switch",
+      "manifest": "widgets/switch.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.table",
+      "name": "Table",
+      "version": "1.0.0",
+      "implements": "table",
+      "host_class": "ql-table",
+      "manifest": "widgets/table.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.tabs",
+      "name": "Tabs",
+      "version": "1.0.0",
+      "implements": "tabs",
+      "host_class": "ql-tabs",
+      "manifest": "widgets/tabs.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.textarea",
+      "name": "Textarea",
+      "version": "1.0.0",
+      "implements": "textarea",
+      "host_class": "ql-textarea",
+      "manifest": "widgets/textarea.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.timepicker",
+      "name": "TimePicker",
+      "version": "1.0.0",
+      "implements": "timepicker",
+      "host_class": "ql-timepicker",
+      "manifest": "widgets/timepicker.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.toast",
+      "name": "Toast",
+      "version": "1.0.0",
+      "implements": "toast",
+      "host_class": "ql-toast",
+      "manifest": "widgets/toast.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.tooltip",
+      "name": "Tooltip",
+      "version": "1.0.0",
+      "implements": "tooltip",
+      "host_class": "ql-tooltip",
+      "manifest": "widgets/tooltip.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.tree",
+      "name": "Tree",
+      "version": "1.0.0",
+      "implements": "tree",
+      "host_class": "ql-tree",
+      "manifest": "widgets/tree.json",
+      "api": "qlgl-widget-abi-1"
+    },
+    {
+      "id": "ql.vlist",
+      "name": "VirtualList",
+      "version": "1.0.0",
+      "implements": "vlist",
+      "host_class": "ql-virtual-list",
+      "manifest": "widgets/vlist.json",
+      "api": "qlgl-widget-abi-1"
+    }
+  ]
+}

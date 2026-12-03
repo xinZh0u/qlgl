@@ -78,6 +78,7 @@ set(QL_EXAMPLES
     50_third_party_widget
     51_widget_gallery
     53_dynamic_list
+    55_m2_kit
 )
 
 # 第三方 Widget 示例：manifest.json -> C 表 + behavior；不需要 qlkit。
@@ -110,12 +111,16 @@ foreach(e ${QL_EXAMPLES})
         target_link_libraries(example_${e} PRIVATE qlx_demo_rating)
     endif()
     if((e STREQUAL "47_widget_kit" OR e STREQUAL "48_widget_data"
-        OR e STREQUAL "49_m1_kit" OR e STREQUAL "51_widget_gallery")
-        AND TARGET qlkit)
+        OR e STREQUAL "49_m1_kit" OR e STREQUAL "51_widget_gallery"
+        OR e STREQUAL "55_m2_kit") AND TARGET qlkit)
         target_link_libraries(example_${e} PRIVATE qlkit)
     endif()
     # 例程的 HTML/CSS 在源码目录里躺着（运行期读），把它编进程序当默认目录，
     # 这样 `./build/example/example_01_window` 从任何 cwd 启动都能找到 index.html。
+    if(e STREQUAL "55_m2_kit")
+        target_compile_definitions(example_${e} PRIVATE
+            QL_KIT_THEME="${CMAKE_SOURCE_DIR}/widgets/ql_kit_light.css")
+    endif()
     target_compile_definitions(example_${e} PRIVATE
         QL_EX_DIR="${CMAKE_CURRENT_SOURCE_DIR}/${e}"
         # 部分例程用 POSIX 文件/时钟接口；宏必须在任何头文件之前生效

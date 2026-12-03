@@ -120,6 +120,69 @@ QLErr ql_kit_m1_register(void);
 /* 运行期建删后重新收集 Item / Row 指针（P2 动态列表/表格） */
 QLErr ql_kit_list_refresh(QLWidget *w);
 QLErr ql_kit_table_refresh(QLWidget *w);
+
+/* M2 控件（ql_kit_m2.c） */
+QLErr ql_kit_m2_register(void);
+extern const QLWidgetBehavior ql_kit_tree;
+extern const QLWidgetBehavior ql_kit_datepicker;
+extern const QLWidgetBehavior ql_kit_popover;
+extern const QLWidgetBehavior ql_kit_vlist;
+extern const QLWidgetBehavior ql_kit_imageviewer;
+extern const QLWidgetBehavior ql_kit_formview;
+extern const QLWidgetBehavior ql_kit_timepicker;
+extern const QLWidgetBehavior ql_kit_commandpalette;
+
+#define QL_KIT_TREE_CLASS       "ql-tree"
+#define QL_KIT_TREE_ITEM        "ql-tree-item"
+#define QL_KIT_TREE_CHILDREN    "ql-tree-children"
+#define QL_KIT_DATEPICKER_CLASS "ql-datepicker"
+#define QL_KIT_DP_TITLE         "ql-datepicker-title"
+#define QL_KIT_DP_PREV          "ql-datepicker-prev"
+#define QL_KIT_DP_NEXT          "ql-datepicker-next"
+#define QL_KIT_DP_CELL          "ql-datepicker-cell"
+#define QL_KIT_POPOVER_CLASS    "ql-popover"
+#define QL_KIT_POPOVER_TRIGGER  "ql-popover-trigger"
+#define QL_KIT_POPOVER_CONTENT  "ql-popover-content"
+#define QL_KIT_VLIST_CLASS      "ql-virtual-list"
+#define QL_KIT_VLIST_ITEM       "ql-virtual-item"
+#define QL_KIT_IVIEWER_CLASS    "ql-image-viewer"
+#define QL_KIT_IVIEWER_IMAGE    "ql-iv-image"
+#define QL_KIT_IVIEWER_PREV     "ql-iv-prev"
+#define QL_KIT_IVIEWER_NEXT     "ql-iv-next"
+#define QL_KIT_IVIEWER_CAPTION  "ql-iv-caption"
+#define QL_KIT_FORM_WIDGET_CLASS "ql-form"
+#define QL_KIT_TIMEPICKER_CLASS "ql-timepicker"
+#define QL_KIT_TP_VALUE         "ql-time-value"
+#define QL_KIT_TP_UP            "ql-time-up"
+#define QL_KIT_TP_DOWN          "ql-time-down"
+#define QL_KIT_CMD_CLASS        "ql-command-palette"
+#define QL_KIT_CMD_INPUT        "ql-cmd-input"
+#define QL_KIT_CMD_ITEM         "ql-cmd-item"
+
+/* 表单校验规则：没有 model 层之前的实用子集 */
+typedef enum {
+    QL_KIT_RULE_REQUIRED = 0,
+    QL_KIT_RULE_MIN_LEN,
+    QL_KIT_RULE_MAX_LEN,
+    QL_KIT_RULE_EQUALS,
+} QLKitRuleKind;
+
+typedef struct {
+    const char *input_id;   /* <input>/<textarea> 的 id */
+    const char *field_id;   /* FormField 的 id；NULL = 不写 error */
+    int         kind;       /* QLKitRuleKind */
+    int         arg;        /* MIN/MAX_LEN 的长度 */
+    const char *equals;     /* EQUALS 的对比值 */
+    const char *message;    /* 失败时写进 FormField.error */
+} QLKitRule;
+
+/*
+ * 校验一组规则；全部通过发 submit，否则把第一条失败写进 FormField.error
+ * 并发 invalid（data = int* 规则下标）。
+ * 返回 QL_OK / QL_ERR_INVAL（有规则失败或参数非法）。
+ */
+QLErr ql_kit_form_validate(QLWidget *form, const QLKitRule *rules,
+                           int count, int *first_bad);
 extern const QLWidgetBehavior ql_kit_checkbox;
 extern const QLWidgetBehavior ql_kit_radio;
 extern const QLWidgetBehavior ql_kit_textarea;

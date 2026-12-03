@@ -1,0 +1,19 @@
+{
+  "id": "ql.popover",
+  "name": "Popover",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "popover",
+  "host_class": "ql-popover",
+  "behavior": "ql_kit_popover",
+  "c_name": "ql_kit_popover",
+  "props": [
+    {
+      "name": "open",
+      "type": "bool"
+    }
+  ],
+  "events": [
+    "change"
+  ]
+}

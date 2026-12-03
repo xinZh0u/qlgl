@@ -1,0 +1,84 @@
+<div id="root">
+  <div class="h1">M2 控件</div>
+  <div class="sub">Tree · DatePicker · Popover · VirtualList · ImageViewer · Form</div>
+
+  <div class="grid">
+    <div class="card"><div class="t">Tree</div>
+      <div id="tree" class="ql-tree">
+        <div class="ql-tree-node"><div class="ql-tree-item">项目</div>
+          <div class="ql-tree-children">
+            <div class="ql-tree-node"><div class="ql-tree-item">src</div></div>
+            <div class="ql-tree-node"><div class="ql-tree-item">doc</div></div>
+          </div>
+        </div>
+        <div class="ql-tree-node"><div class="ql-tree-item">README</div></div>
+      </div>
+    </div>
+
+    <div class="card"><div class="t">DatePicker</div>
+      <div id="dp" class="ql-datepicker">
+        <div class="ql-datepicker-head">
+          <div class="ql-datepicker-prev">&lt;</div>
+          <div class="ql-datepicker-title"></div>
+          <div class="ql-datepicker-next">&gt;</div>
+        </div>
+        <div class="ql-datepicker-grid"><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div><div class="ql-datepicker-cell"></div></div>
+      </div>
+    </div>
+
+    <div class="card"><div class="t">Popover</div>
+      <div id="pop" class="ql-popover">
+        <div class="ql-popover-trigger">打开 Popover</div>
+        <div class="ql-popover-content">Popover 内容；Esc 或再点 trigger 关闭。</div>
+      </div>
+    </div>
+
+    <div class="card"><div class="t">VirtualList</div>
+      <div id="vl" class="ql-virtual-list"><div class="ql-virtual-item"></div><div class="ql-virtual-item"></div><div class="ql-virtual-item"></div><div class="ql-virtual-item"></div><div class="ql-virtual-item"></div><div class="ql-virtual-item"></div></div>
+    </div>
+
+    <div class="card"><div class="t">ImageViewer</div>
+      <div id="iv" class="ql-image-viewer">
+        <img class="ql-iv-image" src="a.svg">
+        <img class="ql-iv-image" src="b.svg">
+        <div class="ql-iv-prev">&lt;</div>
+        <div class="ql-iv-next">&gt;</div>
+        <div class="ql-iv-caption"></div>
+      </div>
+    </div>
+
+    <div class="card"><div class="t">TimePicker</div>
+      <div id="tp" class="ql-timepicker">
+        <div class="ql-time-col"><div class="ql-time-up">+</div><div class="ql-time-value">12</div><div class="ql-time-down">-</div></div>
+        <div class="ql-time-col"><div class="ql-time-up">+</div><div class="ql-time-value">00</div><div class="ql-time-down">-</div></div>
+      </div>
+    </div>
+
+    <div class="card"><div class="t">CommandPalette</div>
+      <div id="cmd" class="ql-command-palette">
+        <input id="cmd-input" class="ql-cmd-input" value="">
+        <div class="ql-cmd-item">Open File</div>
+        <div class="ql-cmd-item">Save</div>
+        <div class="ql-cmd-item">Close</div>
+      </div>
+    </div>
+
+    <div class="card"><div class="t">Form 校验</div>
+      <div id="form" class="ql-form">
+        <div id="f-name" class="ql-form-field">
+          <div class="ql-form-label">昵称</div>
+          <div id="in-name" class="ql-input"><input class="ql-input-control" value=""></div>
+          <div class="ql-form-error"></div>
+        </div>
+        <div id="f-mail" class="ql-form-field">
+          <div class="ql-form-label">邮箱</div>
+          <div id="in-mail" class="ql-input"><input class="ql-input-control" value=""></div>
+          <div class="ql-form-error"></div>
+        </div>
+        <div id="submit" class="ql-button">提交</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="log" class="log">就绪</div>
+</div>

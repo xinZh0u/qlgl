@@ -453,6 +453,9 @@ QLErr ql_kit_register_all(void)
     rc = ql_kit_m1_register();
     if (rc != QL_OK && rc != QL_ERR_EXISTS)
         return rc;
+    rc = ql_kit_m2_register();
+    if (rc != QL_OK && rc != QL_ERR_EXISTS)
+        return rc;
     return QL_OK;
 }
 #endif /* !QL_KIT_MINIMAL */

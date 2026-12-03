@@ -129,6 +129,8 @@ void        ql_widget_reset(void);
  * 找不到节点 / 没有匹配的包 / 包 ABI 不兼容都返回 NULL。
  */
 QLWidget   *ql_widget_bind(QLUIRoot *ui, const char *node_id);
+/* 已经绑定的实例；没有返回 NULL（不会新建）。 */
+QLWidget   *ql_widget_find(QLUIRoot *ui, const char *node_id);
 
 /*
  * 按能力名绑定：找第一个带 `implements` class 的节点，再选一个注册包。

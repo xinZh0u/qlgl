@@ -263,6 +263,10 @@ main img {
 <a href='tutorial/29_widget_kit.html' title='Widget Kit：25 个官方控件'>Widget Kit：25 个官方控件</a>
 <a href='tutorial/31_widget_gallery.html' title='Widget Gallery：一页浏览 25 个控件'>Widget Gallery：一页浏览 25 个控件</a>
 <a href='tutorial/33_dynamic_list.html' title='运行期建删：动态列表'>运行期建删：动态列表</a>
+<a href='tutorial/34_m2_kit.html' title='M2 控件：Tree / Date / Popover / VirtualList / ImageViewer / Form'>M2 控件：Tree / Date / Popover / VirtualList / ImageViewer / Form</a>
+</details>
+<details class='sec'><summary>Widget 参考</summary>
+<a href='tutorial/widget_reference.html' title='Widget 参考（33 个官方包）'>Widget 参考（33 个官方包）</a>
 </details>
 <details class='sec'><summary>布局与文本</summary>
 <a href='tutorial/12_text.html' title='空白与上下标'>空白与上下标</a>
@@ -357,8 +361,9 @@ main img {
 <p>状态：<strong>W1–W3 已落地（2026-11）</strong>。
 运行时：<code>include/qlgl/qlwidget.h</code> / <code>src/widget/qlwidget.c</code>；
 manifest 生成器：<code>tools/qlwidget/qlwidget.py</code>；
-官方 Kit：<code>widgets/</code>（Button / Switch / Tabs）。
-typed wrapper 还没做。</p>
+官方 Kit：<code>widgets/</code>（33 个控件）。
+typed wrapper：<code>qlwidget.py</code> 生成 <code>&lt;c_name&gt;_api.h</code>，qlkit 安装到
+<code>&lt;prefix&gt;/include/qlgl/widgets/</code>。</p>
 <p>目标：官方 Widget 和第三方 Widget <strong>不分成两套 API</strong>；所有 Widget 共用
 一个运行时、一套 manifest、一套生命周期。官方只是“第一方 Widget 包”，
 不是特殊 API 层。</p>
@@ -801,13 +806,14 @@ python3<span class="w"> </span>tools/qlwidget/qlwidget.py<span class="w"> </span
 <hr />
 <h2 id="5-typed-wrapper">5. 生成式 typed wrapper</h2>
 <p>如果不想写字符串属性，构建工具从 manifest 生成：</p>
-<div class="highlight"><pre><span></span><code><span class="cm">/* 生成物，不手写 */</span>
-<span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">qlx_viewpager</span><span class="w"> </span><span class="n">qlx_viewpager_t</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="cm">/* 生成物，不手写（&lt;c_name&gt;_api.h） */</span>
+<span class="k">typedef</span><span class="w"> </span><span class="n">QLWidget</span><span class="w"> </span><span class="n">qlx_viewpager_t</span><span class="p">;</span>
 
-<span class="n">qlx_viewpager_t</span><span class="w"> </span><span class="o">*</span><span class="nf">qlx_viewpager_bind</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">id</span><span class="p">);</span>
-<span class="n">QLErr</span><span class="w"> </span><span class="nf">qlx_viewpager_set_page</span><span class="p">(</span><span class="n">qlx_viewpager_t</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">page</span><span class="p">);</span>
-<span class="n">QLErr</span><span class="w"> </span><span class="nf">qlx_viewpager_on_change</span><span class="p">(</span><span class="n">qlx_viewpager_t</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="p">,</span>
-<span class="w">                              </span><span class="n">qlx_viewpager_change_cb</span><span class="w"> </span><span class="n">cb</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">user</span><span class="p">);</span>
+<span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="n">qlx_viewpager_t</span><span class="w"> </span><span class="o">*</span><span class="nf">qlx_viewpager_bind</span><span class="p">(</span><span class="n">QLUIRoot</span><span class="w"> </span><span class="o">*</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">id</span><span class="p">);</span>
+<span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="n">QLErr</span><span class="w"> </span><span class="nf">qlx_viewpager_set_page</span><span class="p">(</span><span class="n">qlx_viewpager_t</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">page</span><span class="p">);</span>
+<span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="n">QLErr</span><span class="w"> </span><span class="nf">qlx_viewpager_get_page</span><span class="p">(</span><span class="n">qlx_viewpager_t</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">);</span>
+<span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="n">QLErr</span><span class="w"> </span><span class="nf">qlx_viewpager_on_change</span><span class="p">(</span><span class="n">qlx_viewpager_t</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="p">,</span>
+<span class="w">                                            </span><span class="n">ql_widget_event_cb</span><span class="w"> </span><span class="n">cb</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">user</span><span class="p">);</span>
 </code></pre></div>
 
 <p>注意：</p>
@@ -1186,6 +1192,19 @@ widget.list() / widget.manifest(id)
 <li>示例 + golden + 边界测试；</li>
 <li>CSS 命名空间：官方 <code>ql-</code>，第三方 <code>qlx-&lt;vendor&gt;-</code>；</li>
 <li>不直接摸 core 内部结构，只用公开 API。</li>
+</ul>
+<h3 id="101">10.1 版本与兼容</h3>
+<ul>
+<li><strong>包版本</strong>：manifest 的 <code>version</code> 用语义化版本；同一 <code>id</code> 的破坏性变更必须
+  升主版本，并保留旧 manifest 至少一个小版本；</li>
+<li><strong>契约版本</strong>：manifest 的 <code>api</code> 必须是 <code>qlgl-widget-abi-1</code>；ABI 变更时改成
+  <code>qlgl-widget-abi-2</code>，旧包继续按旧字符串注册，不静默混用；</li>
+<li><strong>typed API</strong>：由 manifest 生成，属于包的公共接口；属性/事件改名等于破坏性
+  变更，生成器会在旧名字上留一个 <code>deprecated</code> 注释再删除；</li>
+<li><strong>运行期兼容</strong>：<code>QLWidgetBehavior</code> 只在末尾追加可选回调；旧包不认识的字段
+  保持 <code>NULL</code>，走默认行为；</li>
+<li><strong>官方 Catalog</strong>：<code>catalog/widgets.json</code> 是官方 33 个包的源码索引；
+  第三方 Catalog 只收录“仓库 + manifest + 版本 + contract”，不托管二进制。</li>
 </ul>
 <hr />
 <h2 id="11-viewpager">11. ViewPager 示例</h2>
@@ -1577,6 +1596,7 @@ widget.list() / widget.manifest(id)
 <li class='lv3'><a href='#95-gtk'>9.5 和 GTK 的类比</a></li>
 <li class='lv3'><a href='#96'>9.6 结论</a></li>
 <li><a href='#10'>10. 质量规则</a></li>
+<li class='lv3'><a href='#101'>10.1 版本与兼容</a></li>
 <li><a href='#11-viewpager'>11. ViewPager 示例</a></li>
 <li class='lv3'><a href='#_1'>模板</a></li>
 <li class='lv3'><a href='#manifest'>manifest</a></li>

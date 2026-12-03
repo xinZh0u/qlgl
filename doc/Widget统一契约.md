@@ -3,8 +3,9 @@
 > 状态：**W1–W3 已落地（2026-11）**。
 > 运行时：`include/qlgl/qlwidget.h` / `src/widget/qlwidget.c`；
 > manifest 生成器：`tools/qlwidget/qlwidget.py`；
-> 官方 Kit：`widgets/`（Button / Switch / Tabs）。
-> typed wrapper 还没做。
+> 官方 Kit：`widgets/`（33 个控件）。
+> typed wrapper：`qlwidget.py` 生成 `<c_name>_api.h`，qlkit 安装到
+> `<prefix>/include/qlgl/widgets/`。
 >
 > 目标：官方 Widget 和第三方 Widget **不分成两套 API**；所有 Widget 共用
 > 一个运行时、一套 manifest、一套生命周期。官方只是“第一方 Widget 包”，
@@ -304,13 +305,14 @@ void  ql_widget_destroy(QLWidget *w);
 如果不想写字符串属性，构建工具从 manifest 生成：
 
 ```c
-/* 生成物，不手写 */
-typedef struct qlx_viewpager qlx_viewpager_t;
+/* 生成物，不手写（<c_name>_api.h） */
+typedef QLWidget qlx_viewpager_t;
 
-qlx_viewpager_t *qlx_viewpager_bind(QLUIRoot *ui, const char *id);
-QLErr qlx_viewpager_set_page(qlx_viewpager_t *w, int page);
-QLErr qlx_viewpager_on_change(qlx_viewpager_t *w,
-                              qlx_viewpager_change_cb cb, void *user);
+static inline qlx_viewpager_t *qlx_viewpager_bind(QLUIRoot *ui, const char *id);
+static inline QLErr qlx_viewpager_set_page(qlx_viewpager_t *w, int page);
+static inline QLErr qlx_viewpager_get_page(qlx_viewpager_t *w, int *out);
+static inline QLErr qlx_viewpager_on_change(qlx_viewpager_t *w,
+                                            ql_widget_event_cb cb, void *user);
 ```
 
 注意：
@@ -666,6 +668,19 @@ C ABI + manifest
 - 示例 + golden + 边界测试；
 - CSS 命名空间：官方 `ql-`，第三方 `qlx-<vendor>-`；
 - 不直接摸 core 内部结构，只用公开 API。
+
+### 10.1 版本与兼容
+
+- **包版本**：manifest 的 `version` 用语义化版本；同一 `id` 的破坏性变更必须
+  升主版本，并保留旧 manifest 至少一个小版本；
+- **契约版本**：manifest 的 `api` 必须是 `qlgl-widget-abi-1`；ABI 变更时改成
+  `qlgl-widget-abi-2`，旧包继续按旧字符串注册，不静默混用；
+- **typed API**：由 manifest 生成，属于包的公共接口；属性/事件改名等于破坏性
+  变更，生成器会在旧名字上留一个 `deprecated` 注释再删除；
+- **运行期兼容**：`QLWidgetBehavior` 只在末尾追加可选回调；旧包不认识的字段
+  保持 `NULL`，走默认行为；
+- **官方 Catalog**：`catalog/widgets.json` 是官方 33 个包的源码索引；
+  第三方 Catalog 只收录“仓库 + manifest + 版本 + contract”，不托管二进制。
 
 ---
 

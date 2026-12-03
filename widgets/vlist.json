@@ -1,0 +1,32 @@
+{
+  "id": "ql.vlist",
+  "name": "VirtualList",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "vlist",
+  "host_class": "ql-virtual-list",
+  "behavior": "ql_kit_vlist",
+  "c_name": "ql_kit_vlist",
+  "props": [
+    {
+      "name": "count",
+      "type": "int"
+    },
+    {
+      "name": "first",
+      "type": "int"
+    },
+    {
+      "name": "selected",
+      "type": "int"
+    },
+    {
+      "name": "prefix",
+      "type": "text"
+    }
+  ],
+  "events": [
+    "change",
+    "activate"
+  ]
+}

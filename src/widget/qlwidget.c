@@ -204,6 +204,14 @@ QLWidget *ql_widget_bind(QLUIRoot *ui, const char *node_id)
     return bind_behavior(ui, node, b);
 }
 
+QLWidget *ql_widget_find(QLUIRoot *ui, const char *node_id)
+{
+    if (ui == NULL || node_id == NULL)
+        return NULL;
+    QLUINodeRT *node = ql_ui_find_by_id(ui, node_id);
+    return (node != NULL) ? find_by_node(node) : NULL;
+}
+
 QLWidget *ql_widget_bind_capability(QLUIRoot *ui, const char *implements)
 {
     if (ui == NULL || implements == NULL || s_type_count == 0)

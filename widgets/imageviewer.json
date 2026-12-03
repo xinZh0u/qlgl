@@ -1,0 +1,19 @@
+{
+  "id": "ql.imageviewer",
+  "name": "ImageViewer",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "imageviewer",
+  "host_class": "ql-image-viewer",
+  "behavior": "ql_kit_imageviewer",
+  "c_name": "ql_kit_imageviewer",
+  "props": [
+    {
+      "name": "index",
+      "type": "int"
+    }
+  ],
+  "events": [
+    "change"
+  ]
+}

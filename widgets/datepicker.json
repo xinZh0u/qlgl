@@ -1,0 +1,19 @@
+{
+  "id": "ql.datepicker",
+  "name": "DatePicker",
+  "version": "1.0.0",
+  "api": "qlgl-widget-abi-1",
+  "implements": "datepicker",
+  "host_class": "ql-datepicker",
+  "behavior": "ql_kit_datepicker",
+  "c_name": "ql_kit_datepicker",
+  "props": [
+    {
+      "name": "value",
+      "type": "int"
+    }
+  ],
+  "events": [
+    "change"
+  ]
+}
