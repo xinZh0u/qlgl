@@ -576,8 +576,9 @@ main img {
 Pagination / Slider / Stepper）。
 验收：<code>test/golden/kit</code> 已有每控件 light/dark 基线（50 张）；Checkbox /
 Radio / IconButton / List 的键盘路径已补进 <code>test_kit</code>；MCU 最小子集体积
-入口 <code>test/mcu/build.sh kit</code> / <code>kit-full</code> 已就绪（ARM 数字在 Linux
-工具链上跑）。</p>
+已实测（Cortex-M4，<code>-O2</code>）：Button/Input/Checkbox 为 <strong>79,152 B</strong> text，
+25 控件全量为 <strong>105,896 B</strong>，多 22 个控件 <strong>+26,744 B</strong>；入口是
+<code>test/mcu/build.sh kit</code> / <code>kit-full</code>。</p>
 </blockquote>
 <p>优先做“几乎每个应用都用”的：</p>
 <ol>

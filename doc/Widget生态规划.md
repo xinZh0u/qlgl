@@ -247,8 +247,9 @@ M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。
 > Pagination / Slider / Stepper）。
 > 验收：`test/golden/kit` 已有每控件 light/dark 基线（50 张）；Checkbox /
 > Radio / IconButton / List 的键盘路径已补进 `test_kit`；MCU 最小子集体积
-> 入口 `test/mcu/build.sh kit` / `kit-full` 已就绪（ARM 数字在 Linux
-> 工具链上跑）。
+> 已实测（Cortex-M4，`-O2`）：Button/Input/Checkbox 为 **79,152 B** text，
+> 25 控件全量为 **105,896 B**，多 22 个控件 **+26,744 B**；入口是
+> `test/mcu/build.sh kit` / `kit-full`。
 
 优先做“几乎每个应用都用”的：
 
