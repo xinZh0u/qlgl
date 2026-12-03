@@ -239,6 +239,80 @@ def emit_header(m, stem):
     return "\n".join(lines)
 
 
+def emit_api_header(m, stem):
+    """类型化薄封装：set/get/on + bind，不引入第二套运行时。"""
+    c = m["c_name"]
+    guard = (c.upper() + "_API_H")
+    lines = [
+        "/* 由 tools/qlwidget/qlwidget.py 从 %s 生成；不要手改。 */" % (stem + ".json"),
+        "#ifndef " + guard,
+        "#define " + guard,
+        "",
+        "#include <qlgl/qlgl.h>",
+        "",
+        "/* 只是 QLWidget 的别名；typed API 不改变 ABI。 */",
+        "typedef QLWidget %s_t;" % c,
+        "",
+        "static inline %s_t *%s_bind(QLUIRoot *ui, const char *id)"
+        % (c, c),
+        "{",
+        "    return (%s_t *)ql_widget_bind(ui, id);" % c,
+        "}",
+        "",
+    ]
+    for name, ptype in m["props"]:
+        if ptype == "int":
+            lines += [
+                "static inline QLErr %s_set_%s(%s_t *w, int value)" % (c, name, c),
+                "{",
+                '    return ql_widget_set_int(w, "%s", value);' % name,
+                "}",
+                "static inline QLErr %s_get_%s(%s_t *w, int *out)" % (c, name, c),
+                "{",
+                '    return ql_widget_get_int(w, "%s", out);' % name,
+                "}",
+                "",
+            ]
+        elif ptype == "bool":
+            lines += [
+                "static inline QLErr %s_set_%s(%s_t *w, int value)" % (c, name, c),
+                "{",
+                '    return ql_widget_set_bool(w, "%s", value);' % name,
+                "}",
+                "static inline QLErr %s_get_%s(%s_t *w, int *out)" % (c, name, c),
+                "{",
+                '    return ql_widget_get_bool(w, "%s", out);' % name,
+                "}",
+                "",
+            ]
+        elif ptype == "text":
+            lines += [
+                "static inline QLErr %s_set_%s(%s_t *w, const char *value)"
+                % (c, name, c),
+                "{",
+                '    return ql_widget_set_text(w, "%s", value);' % name,
+                "}",
+                "static inline QLErr %s_get_%s(%s_t *w, const char **out)"
+                % (c, name, c),
+                "{",
+                '    return ql_widget_get_text(w, "%s", out);' % name,
+                "}",
+                "",
+            ]
+    for name in m["events"]:
+        lines += [
+            "static inline QLErr %s_on_%s(%s_t *w, ql_widget_event_cb cb,"
+            % (c, name, c),
+            "                               void *user)",
+            "{",
+            '    return ql_widget_on(w, "%s", cb, user);' % name,
+            "}",
+            "",
+        ]
+    lines += ["#endif /* %s */" % guard, ""]
+    return "\n".join(lines)
+
+
 def emit_source(m, stem):
     c = m["c_name"]
     lines = [
@@ -333,9 +407,11 @@ def cmd_manifest(args):
     out = args.out
     h_path = os.path.join(out, stem + "_manifest.h")
     c_path = os.path.join(out, stem + "_manifest.c")
+    api_path = os.path.join(out, stem + "_api.h")
     write_file(h_path, emit_header(m, stem))
     write_file(c_path, emit_source(m, stem))
-    print("%s -> %s, %s" % (path, h_path, c_path))
+    write_file(api_path, emit_api_header(m, stem))
+    print("%s -> %s, %s, %s" % (path, h_path, c_path, api_path))
     return 0
 
 

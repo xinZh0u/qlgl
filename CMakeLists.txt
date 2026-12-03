@@ -137,6 +137,7 @@ if(QLGL_BUILD_WIDGETS)
     target_include_directories(qlkit PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/widgets>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    set(QL_KIT_API_HEADERS ${QL_WIDGET_API_HEADERS})
     message(STATUS "QLGL: 官方 Widget Kit（qlkit）已启用（manifest 由生成器产出）")
 endif()
 
@@ -1028,6 +1029,11 @@ if(TARGET qlkit)
             RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit.h
             DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    # 生成式 typed API：<qlgl/widgets/button_api.h> ...
+    install(FILES ${QL_KIT_API_HEADERS}
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/qlgl/widgets)
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit.h
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/qlgl/widgets)
 endif()
 
 # 构建期工具：manifest 生成器。消费方通过 qlglConfig.cmake 拿到它的路径。

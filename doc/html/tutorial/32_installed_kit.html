@@ -426,6 +426,18 @@ cmake<span class="w"> </span>--install<span class="w"> </span>build<span class="
 
 <p><code>qlgl::qlkit</code> 已经带上了 <code>qlgl::qlgl</code> 的 include、能力宏和传递依赖，
 不用再手动写 <code>qlgl::qlgl</code>。</p>
+<h3 id="typed-api">生成式 typed API</h3>
+<p><code>qlwidget.py</code> 现在会为每个 manifest 生成 <code>&lt;c_name&gt;_api.h</code>。官方 Kit 的
+typed 头文件装在 <code>&lt;prefix&gt;/include/qlgl/widgets/</code>：</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;qlgl/widgets/button_api.h&gt;</span>
+
+<span class="n">ql_kit_button_t</span><span class="w"> </span><span class="o">*</span><span class="n">btn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ql_kit_button_bind</span><span class="p">(</span><span class="n">ui</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;hello&quot;</span><span class="p">);</span>
+<span class="n">ql_kit_button_set_label</span><span class="p">(</span><span class="n">btn</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;保存&quot;</span><span class="p">);</span>
+<span class="n">ql_kit_button_on_click</span><span class="p">(</span><span class="n">btn</span><span class="p">,</span><span class="w"> </span><span class="n">on_save</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</code></pre></div>
+
+<p>它只是 <code>QLWidget *</code> 的薄封装（<code>typedef QLWidget ql_kit_button_t</code>），没有第二套
+运行时；第三方包的 <code>&lt;stem&gt;_api.h</code> 生成在自己的 build 目录，随包的 include 路径走。</p>
 <hr />
 <h2 id="3-manifest">3. 外部工程生成 manifest</h2>
 <p><code>qlglConfig.cmake</code> 会设置 <code>QLGL_WIDGET_TOOL</code> 并 include <code>qlglWidget.cmake</code>，
@@ -512,6 +524,7 @@ cmake<span class="w"> </span>--build<span class="w"> </span>/tmp/build52<span cl
 <aside class='toc'><h5>本页内容</h5><ul>
 <li><a href='#1'>1. 安装</a></li>
 <li><a href='#2-cmakefind_package-qlglqlkit'>2. CMake：find_package + qlgl::qlkit</a></li>
+<li class='lv3'><a href='#typed-api'>生成式 typed API</a></li>
 <li><a href='#3-manifest'>3. 外部工程生成 manifest</a></li>
 <li><a href='#4-pkg-config'>4. pkg-config</a></li>
 <li><a href='#5'>5. 跑一遍外部示例</a></li>

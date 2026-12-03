@@ -38,6 +38,7 @@ run_or_fail(${CMAKE_COMMAND} --install "${BUILD_DIR}" --prefix "${INSTALL_DIR}" 
 # 安装物必须齐全；少了任何一个，外部工程都会以难懂的方式失败。
 foreach(path
         "${INSTALL_DIR}/include/ql_kit.h"
+        "${INSTALL_DIR}/include/qlgl/widgets/button_api.h"
         "${INSTALL_DIR}/lib/cmake/qlgl/qlglTargets.cmake"
         "${INSTALL_DIR}/lib/cmake/qlgl/qlglWidget.cmake"
         "${INSTALL_DIR}/lib/pkgconfig/qlkit.pc"

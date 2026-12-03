@@ -64,6 +64,22 @@ int main(void)
 `qlgl::qlkit` 已经带上了 `qlgl::qlgl` 的 include、能力宏和传递依赖，
 不用再手动写 `qlgl::qlgl`。
 
+### 生成式 typed API
+
+`qlwidget.py` 现在会为每个 manifest 生成 `<c_name>_api.h`。官方 Kit 的
+typed 头文件装在 `<prefix>/include/qlgl/widgets/`：
+
+```c
+#include <qlgl/widgets/button_api.h>
+
+ql_kit_button_t *btn = ql_kit_button_bind(ui, "hello");
+ql_kit_button_set_label(btn, "保存");
+ql_kit_button_on_click(btn, on_save, NULL);
+```
+
+它只是 `QLWidget *` 的薄封装（`typedef QLWidget ql_kit_button_t`），没有第二套
+运行时；第三方包的 `<stem>_api.h` 生成在自己的 build 目录，随包的 include 路径走。
+
 ---
 
 ## 3. 外部工程生成 manifest

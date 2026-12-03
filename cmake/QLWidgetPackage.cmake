@@ -41,6 +41,8 @@ function(ql_widget_package target)
     endif()
 
     set(_gen_srcs)
+    set(_gen_headers)
+    set(_gen_api_headers)
     foreach(_json ${ARG_MANIFESTS})
         get_filename_component(_abs ${_json} ABSOLUTE)
         get_filename_component(_stem ${_abs} NAME_WE)
@@ -51,17 +53,20 @@ function(ql_widget_package target)
         endif()
         set(_h ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_manifest.h)
         set(_c ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_manifest.c)
+        set(_api ${CMAKE_CURRENT_BINARY_DIR}/${_stem}_api.h)
         add_custom_command(
-            OUTPUT ${_h} ${_c}
+            OUTPUT ${_h} ${_c} ${_api}
             COMMAND ${Python3_EXECUTABLE} ${QL_WIDGET_TOOL} manifest
                     ${_abs} --out ${CMAKE_CURRENT_BINARY_DIR}
                     --name ${_stem}
             DEPENDS ${_abs} ${QL_WIDGET_TOOL}
             COMMENT "生成 Widget manifest：${_stem}")
         list(APPEND _gen_srcs ${_c})
+        list(APPEND _gen_headers ${_h} ${_api})
+        list(APPEND _gen_api_headers ${_api})
     endforeach()
 
-    add_library(${target} STATIC ${ARG_SOURCES} ${_gen_srcs})
+    add_library(${target} STATIC ${ARG_SOURCES} ${_gen_srcs} ${_gen_headers})
     target_include_directories(${target} PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)
     if(TARGET qlgl::qlgl)
@@ -80,4 +85,7 @@ function(ql_widget_package target)
         set(_ql_widget_warn ${QL_WARN_FLAGS})
     endif()
     target_compile_options(${target} PRIVATE ${_ql_widget_warn})
+
+    # 让调用方（qlkit 安装）能拿到生成的 typed API 头
+    set(QL_WIDGET_API_HEADERS "${_gen_api_headers}" PARENT_SCOPE)
 endfunction()

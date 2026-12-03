@@ -14,6 +14,7 @@
 
 #include <qlgl/qlgl.h>
 #include "rating_manifest.h"
+#include "rating_api.h"
 
 #ifndef QL_EX_DIR
 #define QL_EX_DIR "example/50_third_party_widget"
@@ -68,9 +69,9 @@ int main(void)
         return 1;
     }
 
-    (void)ql_widget_set_int(rating, "value", 3);
+    (void)qlx_demo_rating_set_value(rating, 3);
     set_label("3 / 5");
-    (void)ql_widget_on(rating, "change", on_rating, NULL);
+    (void)qlx_demo_rating_on_change(rating, on_rating, NULL);
 
     QLWindow *win = ql_window_create("Third-party Widget", 480, 320,
                                      QL_WINDOW_GL);
