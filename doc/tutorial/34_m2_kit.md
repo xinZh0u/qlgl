@@ -211,6 +211,7 @@ if (ql_kit_form_validate(form, rules, 2, &bad) == QL_OK) {
 ```
 <prefix>/share/qlgl/theme/ql_kit_light.css
 <prefix>/share/qlgl/theme/ql_kit_dark.css
+<prefix>/share/qlgl/theme/ql_kit_high_contrast.css
 <prefix>/share/qlgl/icons/*.svg
 ```
 

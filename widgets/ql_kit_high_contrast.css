@@ -1,0 +1,581 @@
+/* QLGL 官方 Widget Kit 主题：high contrast
+ *
+ * 用法：把这份 CSS 与页面自己的布局 CSS 一起编译/加载（同一份样式表里）。
+ * 只定义 .ql-*，不加全局 reset；应用可以在后面覆盖任意一条。
+ */
+.ql-button {
+  display: inline-block;
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: #000000;
+  background-color: #FFFF00;
+}
+.ql-button.ghost {
+  color: #000000;
+  background-color: #000000;
+  border-color: #000000;
+}
+.ql-button.danger {
+  color: #000000;
+  background-color: #FF5555;
+}
+.ql-button:disabled {
+  color: #AAAAAA;
+  background-color: #333333;
+  border-color: #000000;
+}
+
+.ql-icon-button {
+  width: 30px;
+  height: 30px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 16px;
+  color: #000000;
+  background-color: #FFFF00;
+  border-radius: 6px;
+}
+.ql-icon-button:disabled {
+  color: #AAAAAA;
+  background-color: #333333;
+}
+
+.ql-badge {
+  display: inline-block;
+  min-width: 20px;
+  height: 20px;
+  line-height: 18px;
+  padding: 0 6px;
+  text-align: center;
+  font-size: 11px;
+  color: #000000;
+  background-color: #FF5555;
+  border-radius: 10px;
+}
+
+.ql-switch {
+  position: relative;
+  width: 42px;
+  height: 22px;
+  border-radius: 11px;
+  background-color: #D0D7DE;
+}
+.ql-switch:checked { background-color: #FFFF00; }
+.ql-switch:disabled { background-color: #333333; }
+.ql-switch-knob {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background-color: #000000;
+  transform: translateX(0px);
+}
+.ql-switch-knob:checked { transform: translateX(20px); }
+
+.ql-checkbox, .ql-radio {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ql-checkbox-box {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #FFFFFF;
+  border-radius: 4px;
+  background-color: #000000;
+}
+.ql-checkbox-box:checked {
+  background-color: #FFFF00;
+  border-color: #FFFF00;
+}
+.ql-radio-box {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+  background-color: #000000;
+}
+.ql-radio-box:checked {
+  background-color: #FFFF00;
+  border-color: #FFFF00;
+}
+.ql-radio-group { display: flex; align-items: center; gap: 14px; }
+.ql-checkbox-label, .ql-radio-label { font-size: 12px; color: #000000; }
+
+.ql-tabs {
+  display: flex;
+  flex-direction: column;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ql-tabs > .tabbar,
+.ql-tabs > .ql-tabbar {
+  display: flex;
+  gap: 4px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 6px 10px 0 10px;
+  background-color: #000000;
+  border-bottom: 1px solid #D0D7DE;
+}
+.ql-tab {
+  width: 76px;
+  height: 30px;
+  line-height: 30px;
+  text-align: center;
+  font-size: 12px;
+  color: #FFFF00;
+  border-bottom: 2px solid #F6F8FA;
+}
+.ql-tab:checked { color: #FFFF00; border-bottom-color: #FFFF00; }
+.ql-panel { display: block; padding: 12px; }
+
+.ql-input, .ql-textarea, .ql-select { display: block; width: 100%; }
+.ql-input-control, .ql-select-control, .ql-textarea-input {
+  width: 100%;
+  box-sizing: border-box;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+}
+.ql-input-control, .ql-select-control { height: 28px; padding: 0 8px; }
+.ql-textarea-input { height: 60px; padding: 8px 10px; font-size: 12px; }
+.ql-input-control:focus, .ql-select-control:focus, .ql-textarea-input:focus {
+  border-color: #FFFF00;
+}
+.ql-input-control:disabled, .ql-select-control:disabled,
+.ql-textarea-input:disabled {
+  color: #AAAAAA;
+  background-color: #333333;
+}
+
+.ql-form-field { display: flex; flex-direction: column; gap: 4px; }
+.ql-form-label { font-size: 11px; color: #FFFF00; }
+.ql-form-help { font-size: 10px; color: #FFFF00; }
+.ql-form-error { font-size: 10px; color: #CF222E; }
+
+.ql-dialog {
+  position: fixed;
+  width: 300px;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 20px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 10px;
+}
+.ql-dialog-title { font-size: 14px; margin-bottom: 6px; }
+.ql-dialog-body { font-size: 12px; color: #FFFF00; margin-bottom: 10px; }
+
+.ql-toast {
+  position: fixed;
+  left: 50%;
+  margin-left: -110px;
+  bottom: 24px;
+  width: 220px;
+  height: 30px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 12px;
+  color: #000000;
+  background-color: #000000;
+  border-radius: 8px;
+}
+
+.ql-accordion { border: 1px solid #FFFFFF; border-radius: 6px; }
+.ql-accordion-head {
+  height: 28px;
+  line-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: #000000;
+  background-color: #000000;
+  border-bottom: 1px solid #D0D7DE;
+}
+.ql-accordion-head:checked { color: #FFFF00; }
+.ql-accordion-body {
+  padding: 8px 10px;
+  font-size: 11px;
+  color: #FFFF00;
+}
+
+.ql-stepper { display: flex; align-items: center; gap: 6px; }
+.ql-stepper-dec, .ql-stepper-inc {
+  width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+}
+.ql-stepper-dec:disabled, .ql-stepper-inc:disabled {
+  color: #AAAAAA;
+  background-color: #333333;
+}
+.ql-stepper-value { width: 34px; text-align: center; font-size: 12px; }
+
+.ql-pagination { display: flex; gap: 6px; }
+.ql-page, .ql-page-prev, .ql-page-next {
+  width: 28px;
+  height: 28px;
+  line-height: 26px;
+  text-align: center;
+  font-size: 12px;
+  color: #FFFF00;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+}
+.ql-page:checked {
+  color: #000000;
+  background-color: #FFFF00;
+  border-color: #FFFF00;
+}
+
+.ql-table {
+  width: 100%;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+}
+.ql-table th {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+  text-align: left;
+  color: #FFFF00;
+  background-color: #000000;
+}
+.ql-table td {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-top: 1px solid #666666;
+}
+.ql-row:checked { color: #FFFF00; background-color: #FFFF00; }
+
+.ql-menu { position: relative; }
+.ql-menu-button {
+  height: 28px;
+  line-height: 26px;
+  text-align: center;
+  font-size: 12px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+}
+.ql-menu-list {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: 140px;
+  padding: 4px;
+  z-index: 10;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+}
+.ql-menu-item {
+  height: 26px;
+  line-height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: #000000;
+  border-radius: 4px;
+}
+.ql-menu-item:checked { color: #000000; background-color: #FFFF00; }
+
+.ql-slider { display: block; width: 180px; height: 14px; }
+.ql-slider progress {
+  width: 180px;
+  height: 14px;
+  border-radius: 7px;
+}
+
+.ql-list {
+  width: 100%;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ql-list-item {
+  height: 28px;
+  line-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-bottom: 1px solid #666666;
+}
+.ql-list-item:checked { color: #FFFF00; background-color: #FFFF00; }
+
+.ql-progress { display: block; }
+.ql-progress progress {
+  width: 160px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.ql-spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+  border-color: #FFFF00;
+  border-radius: 8px;
+}
+@keyframes ql-kit-pulse {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(0.55); }
+  100% { transform: scale(1); }
+}
+.ql-spinner { animation: ql-kit-pulse 900ms infinite ease-in-out; }
+
+.ql-tooltip { position: relative; }
+.ql-tooltip-trigger {
+  min-width: 20px;
+  height: 20px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: #FFFF00;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 10px;
+}
+.ql-tooltip-content {
+  position: absolute;
+  left: 28px;
+  top: -2px;
+  width: 150px;
+  padding: 6px 10px;
+  z-index: 20;
+  font-size: 11px;
+  color: #000000;
+  background-color: #000000;
+  border-radius: 6px;
+}
+
+.ql-card {
+  padding: 12px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+}
+.ql-divider { height: 1px; background-color: #D0D7DE; margin: 8px 0; }
+
+/* ---------------- M2：Tree ---------------- */
+.ql-tree {
+  width: 100%;
+  padding: 6px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+}
+.ql-tree-children { padding-left: 14px; }
+.ql-tree-item {
+  height: 26px;
+  line-height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+.ql-tree-item:checked { color: #000000; background-color: #FFFF00; }
+
+/* ---------------- M2：DatePicker ---------------- */
+.ql-datepicker {
+  width: 238px;
+  padding: 10px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+}
+.ql-datepicker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  margin-bottom: 6px;
+}
+.ql-datepicker-title { font-size: 12px; font-weight: bold; }
+.ql-datepicker-prev, .ql-datepicker-next {
+  width: 24px;
+  height: 24px;
+  line-height: 22px;
+  text-align: center;
+  color: #FFFF00;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 4px;
+}
+.ql-datepicker-grid { display: flex; flex-wrap: wrap; gap: 2px; }
+.ql-datepicker-cell {
+  width: 30px;
+  height: 26px;
+  line-height: 24px;
+  text-align: center;
+  font-size: 11px;
+  color: #000000;
+  border-radius: 4px;
+}
+.ql-datepicker-cell:checked {
+  color: #000000;
+  background-color: #FFFF00;
+}
+.ql-datepicker-cell:disabled { color: #AAAAAA; }
+
+/* ---------------- M2：Popover ---------------- */
+.ql-popover { position: relative; display: inline-block; }
+.ql-popover-trigger {
+  height: 28px;
+  line-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+}
+.ql-popover-content {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: 180px;
+  padding: 10px;
+  z-index: 30;
+  font-size: 12px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+}
+
+/* ---------------- M2：VirtualList ---------------- */
+.ql-virtual-list {
+  width: 100%;
+  font-size: 12px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ql-virtual-item {
+  height: 28px;
+  line-height: 26px;
+  padding: 0 10px;
+  border-bottom: 1px solid #666666;
+}
+.ql-virtual-item:checked { color: #FFFF00; background-color: #FFFF00; }
+
+/* ---------------- M2：ImageViewer ---------------- */
+.ql-image-viewer {
+  position: relative;
+  width: 320px;
+  padding: 8px;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+}
+.ql-iv-image { width: 100%; height: 200px; object-fit: contain; }
+.ql-iv-prev, .ql-iv-next {
+  position: absolute;
+  top: 96px;
+  width: 28px;
+  height: 28px;
+  line-height: 26px;
+  text-align: center;
+  font-size: 16px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 14px;
+}
+.ql-iv-prev { left: 14px; }
+.ql-iv-next { right: 14px; }
+.ql-iv-caption {
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  font-size: 11px;
+  color: #FFFF00;
+}
+
+/* ---------------- M2：Form ---------------- */
+.ql-form { width: 100%; }
+
+/* ---------------- M2：TimePicker ---------------- */
+.ql-timepicker {
+  display: flex;
+  gap: 12px;
+  padding: 8px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+}
+.ql-time-col { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ql-time-up, .ql-time-down {
+  width: 44px;
+  height: 20px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 10px;
+  color: #FFFF00;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 4px;
+}
+.ql-time-value {
+  width: 44px;
+  height: 32px;
+  line-height: 30px;
+  text-align: center;
+  font-size: 16px;
+  color: #000000;
+}
+
+/* ---------------- M2：CommandPalette ---------------- */
+.ql-command-palette {
+  width: 260px;
+  padding: 6px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+}
+.ql-cmd-input {
+  width: 100%;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  color: #000000;
+  background-color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 5px;
+}
+.ql-cmd-item {
+  height: 28px;
+  line-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+.ql-cmd-item:checked { color: #000000; background-color: #FFFF00; }

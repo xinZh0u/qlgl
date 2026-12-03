@@ -1047,6 +1047,7 @@ if(TARGET qlkit)
     install(FILES
             ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_light.css
             ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_dark.css
+            ${CMAKE_CURRENT_SOURCE_DIR}/widgets/ql_kit_high_contrast.css
             DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/qlgl/theme)
     install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/widgets/icons/
             DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/qlgl/icons
