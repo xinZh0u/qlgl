@@ -89,6 +89,23 @@ static void check_click(QLUIRoot *ui, QLUINodeRT *node, void *user)
     check_set(st, !st->checked, 1);
 }
 
+/* Space / Enter 与点击等价；聚焦后键盘可达 */
+static int check_key(QLUIRoot *ui, QLUINodeRT *node, const QLInputEvent *ev,
+                     void *user)
+{
+    QL_UNUSED(ui);
+    QL_UNUSED(node);
+    CheckState *st = (CheckState *)user;
+    if (ev->type != QL_INPUT_KEY_DOWN)
+        return 0;
+    if (ev->key != QL_KEY_SPACE && ev->key != QL_KEY_ENTER)
+        return 0;
+    if (st->disabled)
+        return 1;
+    check_click(st->ui, st->root, st);
+    return 1;
+}
+
 static void *check_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
 {
     CheckState *st = (CheckState *)ql_mem_calloc(1, sizeof(CheckState));
@@ -106,6 +123,7 @@ static void *check_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
                       (node->src->flags & QL_UI_NODE_CHECKBOX) != 0);
     st->checked = ql_ui_node_state(ui, node, QL_UI_STATE_CHECKED) == 1;
     (void)ql_ui_set_node_click_cb(ui, node, check_click, st);
+    (void)ql_ui_set_node_key_cb(ui, node, check_key, st);
     check_apply(st);
     return st;
 }
@@ -117,6 +135,7 @@ static void check_destroy(QLWidget *w, void *state)
     if (st == NULL)
         return;
     (void)ql_ui_set_node_click_cb(st->ui, st->root, NULL, NULL);
+    (void)ql_ui_set_node_key_cb(st->ui, st->root, NULL, NULL);
     ql_mem_free(st);
 }
 
@@ -228,6 +247,61 @@ static void radio_click(QLUIRoot *ui, QLUINodeRT *node, void *user)
         radio_select(st, 1);
 }
 
+/* 方向键在组内移动并选中；Space/Enter 选中当前项 */
+static int radio_key(QLUIRoot *ui, QLUINodeRT *node, const QLInputEvent *ev,
+                     void *user)
+{
+    QL_UNUSED(node);
+    RadioState *st = (RadioState *)user;
+    if (ev->type != QL_INPUT_KEY_DOWN)
+        return 0;
+
+    if (ev->key == QL_KEY_SPACE || ev->key == QL_KEY_ENTER) {
+        if (!st->disabled)
+            radio_select(st, 1);
+        return 1;
+    }
+
+    int idx = -1;
+    for (uint16_t i = 0; i < st->count; i++) {
+        if (st->radios[i] == st->root) {
+            idx = (int)i;
+            break;
+        }
+    }
+    if (idx < 0)
+        return 0;
+
+    int next = idx;
+    switch (ev->key) {
+    case QL_KEY_UP:
+    case QL_KEY_LEFT:  next = idx - 1; break;
+    case QL_KEY_DOWN:
+    case QL_KEY_RIGHT: next = idx + 1; break;
+    case QL_KEY_HOME:  next = 0; break;
+    case QL_KEY_END:   next = (int)st->count - 1; break;
+    default: return 0;
+    }
+    if (next < 0)
+        next = 0;
+    if (next >= (int)st->count)
+        next = (int)st->count - 1;
+    if (next == idx)
+        return 1;
+
+    /* 走目标项自己的 click 回调：组内状态、事件都由它统一处理 */
+    QLUINodeRT *target = st->radios[next];
+    (void)ql_ui_set_focus_node(ui, target);
+    QLRect r = ql_ui_node_rect(target);
+    const ql_coord_t x = (ql_coord_t)(r.x + r.w / 2);
+    const ql_coord_t y = (ql_coord_t)(r.y + r.h / 2);
+    (void)ql_ui_pointer_down(ui, x, y);
+    (void)ql_ui_pointer_up(ui, x, y);
+    st->checked =
+        ql_ui_node_state(ui, st->root, QL_UI_STATE_CHECKED) == 1;
+    return 1;
+}
+
 static void *radio_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
 {
     RadioState *st = (RadioState *)ql_mem_calloc(1, sizeof(RadioState));
@@ -248,6 +322,7 @@ static void *radio_create(QLWidget *w, QLUIRoot *ui, QLUINodeRT *node)
     }
     st->checked = ql_ui_node_state(ui, node, QL_UI_STATE_CHECKED) == 1;
     (void)ql_ui_set_node_click_cb(ui, node, radio_click, st);
+    (void)ql_ui_set_node_key_cb(ui, node, radio_key, st);
     radio_apply_group(st);
     return st;
 }
@@ -259,6 +334,7 @@ static void radio_destroy(QLWidget *w, void *state)
     if (st == NULL)
         return;
     (void)ql_ui_set_node_click_cb(st->ui, st->root, NULL, NULL);
+    (void)ql_ui_set_node_key_cb(st->ui, st->root, NULL, NULL);
     ql_mem_free(st);
 }
 

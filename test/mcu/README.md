@@ -142,4 +142,26 @@ while (ql_window_poll(win)) { /* 事件/动画/脏区都在 poll 里 */ }
 | `startup.c` | 向量表（含 SysTick 第 16 项）+ Reset_Handler |
 | `syscalls.c` | `_sbrk`（静态堆）+ `_write`/`_exit`（半主机）+ 文件 syscall 桩 |
 | `link.ld` | mps2-an386 的内存布局 |
-| `build.sh` | 交叉编译 + QEMU 运行（`bench` / `window` 两个目标） |
+| `build.sh` | 交叉编译 + QEMU 运行（`bench` / `window` / `kit` / `kit-full`） |
+| `kit.c` | M1 验收：最小 Kit 应用（Button / Input / Checkbox） |
+| `kit.html` / `kit.css` | 最小 Kit 页面（构建期编成静态 C） |
+
+## Widget 最小子集体积（M1）
+
+同一个页面 `kit.html`，两次构建只差注册的控件：
+
+```sh
+# 只注册 Button / Input / Checkbox（显式 ql_widget_register）
+./test/mcu/build.sh kit --no-run
+
+# 全量 Kit（ql_kit_register_all，25 个控件）
+./test/mcu/build.sh kit-full --no-run
+```
+
+两次输出的 `text/data/bss` 差值就是"多带的控件"成本。`kit` 里没用到的
+行为（Switch/Tabs/Radio/...）靠 `-ffunction-sections -fdata-sections
+-Wl,--gc-sections` 裁掉；如果 `kit` 的体积和 `kit-full` 一样，说明有某处
+注册把整个 Kit 又拉回来了。
+
+> 需要 `arm-none-eabi-gcc` + `python3`。Windows 主机没有这套交叉工具链时，
+> 这两个目标请在 Linux/CI 上跑；结果按 `text / data / bss` 三项记录。

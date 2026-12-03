@@ -831,8 +831,14 @@ if(QLGL_BUILD_TESTS)
                 QL_SVG_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/assets/svg")
         endif()
         target_link_libraries(${test_name} PRIVATE qlgl)
-        if(test_name STREQUAL "test_kit" AND TARGET qlkit)
+        if((test_name STREQUAL "test_kit" OR
+            test_name STREQUAL "test_kit_golden") AND TARGET qlkit)
             target_link_libraries(${test_name} PRIVATE qlkit)
+        endif()
+        if(test_name STREQUAL "test_kit_golden")
+            target_compile_definitions(${test_name} PRIVATE
+                QL_KIT_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/golden/kit"
+                QL_KIT_GALLERY_DIR="${CMAKE_CURRENT_SOURCE_DIR}/example/51_widget_gallery")
         endif()
         target_compile_options(${test_name} PRIVATE ${QL_WARN_FLAGS})
         # 窗口示例会进入事件循环，不能当单元测试跑

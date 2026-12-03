@@ -1,0 +1,46 @@
+#root {
+  width: 240px;
+  height: 160px;
+  background-color: #FFFFFF;
+  color: #1F2328;
+}
+
+.ql-button {
+  width: 80px;
+  height: 28px;
+  line-height: 28px;
+  background-color: #0969DA;
+  color: #FFFFFF;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ql-input-control {
+  width: 120px;
+  height: 24px;
+  background-color: #FFFFFF;
+  color: #1F2328;
+  border: 1px solid #D0D7DE;
+}
+
+.ql-checkbox {
+  display: flex;
+  width: 100px;
+  height: 24px;
+}
+
+.ql-checkbox-box {
+  width: 16px;
+  height: 16px;
+  background-color: #F6F8FA;
+  border: 1px solid #AFB8C1;
+}
+
+.ql-checkbox-box:checked {
+  background-color: #0969DA;
+  border-color: #0969DA;
+}
+
+.ql-checkbox-label {
+  font-size: 12px;
+}

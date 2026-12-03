@@ -425,6 +425,7 @@ const QLWidgetBehavior ql_kit_tabs = {
 
 /* ------------------------------ 注册入口 ------------------------------ */
 
+#if !defined(QL_KIT_MINIMAL) || !QL_KIT_MINIMAL
 QLErr ql_kit_register_all(void)
 {
     /* 用生成器产出的注册函数：和第三方包走同一条路径 */
@@ -454,6 +455,7 @@ QLErr ql_kit_register_all(void)
         return rc;
     return QL_OK;
 }
+#endif /* !QL_KIT_MINIMAL */
 
 #else /* !QL_FEAT_UI_WIDGET */
 

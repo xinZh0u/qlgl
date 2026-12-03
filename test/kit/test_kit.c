@@ -959,7 +959,18 @@ QL_TEST_BEGIN("test_kit")
                  badge && divider && spinner);
         QL_CHECK_EQ(ql_widget_count(), 12);
 
-        /* Checkbox：点击切换 + label + disabled */
+        /* Tab：Widget（div）也必须进焦点序，否则键盘到不了 Button/Checkbox */
+        {
+            ql_ui_set_focus_node(mui1, NULL);
+            send_key(mui1, QL_KEY_TAB);
+            QLUINodeRT *f1 = mui1->focus;
+            QL_CHECK(f1 != NULL);
+            send_key(mui1, QL_KEY_TAB);
+            QL_CHECK(mui1->focus != NULL);
+            QL_CHECK(mui1->focus != f1);
+        }
+
+        /* Checkbox：点击 / Space 切换 + label + disabled */
         {
             int on = -1;
             QL_CHECK_EQ(ql_widget_get_bool(cb, "checked", &on), QL_OK);
@@ -969,13 +980,26 @@ QL_TEST_BEGIN("test_kit")
             click_node(mui1, ql_ui_find_by_id(mui1, "cb"));
             QL_CHECK_EQ(g_data_events, 1);
             QL_CHECK_EQ(g_data_value, 1);
+
+            ql_ui_set_focus_node(mui1, ql_ui_find_by_id(mui1, "cb"));
+            send_key(mui1, QL_KEY_SPACE);
+            QL_CHECK_EQ(g_data_events, 2);
+            QL_CHECK_EQ(g_data_value, 0);
+            send_key(mui1, QL_KEY_ENTER);
+            QL_CHECK_EQ(g_data_events, 3);
+            QL_CHECK_EQ(g_data_value, 1);
+
             QL_CHECK_EQ(ql_widget_set_text(cb, "label", "Done"), QL_OK);
             QL_CHECK_STR(ql_ui_node_text(
                 ql_ui_find_by_class(mui1, "ql-checkbox-label", 0)), "Done");
+
             QL_CHECK_EQ(ql_widget_set_bool(cb, "disabled", 1), QL_OK);
+            send_key(mui1, QL_KEY_SPACE);
+            QL_CHECK_EQ(g_data_events, 3);   /* 禁用后键盘不动作 */
+            QL_CHECK_EQ(g_data_value, 1);
         }
 
-        /* Radio：组内互斥 */
+        /* Radio：组内互斥 + 方向键/Home/End */
         {
             QL_CHECK_EQ(ql_widget_on(r1, "change", on_data, NULL), QL_OK);
             click_node(mui1, ql_ui_find_by_id(mui1, "r1"));
@@ -984,6 +1008,22 @@ QL_TEST_BEGIN("test_kit")
             click_node(mui1, ql_ui_find_by_id(mui1, "r2"));
             QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r1"),
                                          QL_UI_STATE_CHECKED), 0);
+            QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r2"),
+                                         QL_UI_STATE_CHECKED), 1);
+
+            ql_ui_set_focus_node(mui1, ql_ui_find_by_id(mui1, "r2"));
+            send_key(mui1, QL_KEY_LEFT);
+            QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r1"),
+                                         QL_UI_STATE_CHECKED), 1);
+            QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r2"),
+                                         QL_UI_STATE_CHECKED), 0);
+            send_key(mui1, QL_KEY_RIGHT);
+            QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r2"),
+                                         QL_UI_STATE_CHECKED), 1);
+            send_key(mui1, QL_KEY_HOME);
+            QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r1"),
+                                         QL_UI_STATE_CHECKED), 1);
+            send_key(mui1, QL_KEY_END);
             QL_CHECK_EQ(ql_ui_node_state(mui1, ql_ui_find_by_id(mui1, "r2"),
                                          QL_UI_STATE_CHECKED), 1);
         }
@@ -999,6 +1039,11 @@ QL_TEST_BEGIN("test_kit")
             QL_CHECK_EQ(ql_widget_on(ib, "click", on_click, NULL), QL_OK);
             click_node(mui1, ql_ui_find_by_id(mui1, "ib"));
             QL_CHECK_EQ(g_click_events, 1);
+            ql_ui_set_focus_node(mui1, ql_ui_find_by_id(mui1, "ib"));
+            send_key(mui1, QL_KEY_ENTER);
+            QL_CHECK_EQ(g_click_events, 2);
+            send_key(mui1, QL_KEY_SPACE);
+            QL_CHECK_EQ(g_click_events, 3);
         }
 
         /* List：选中 + Enter activate */
@@ -1012,6 +1057,12 @@ QL_TEST_BEGIN("test_kit")
             QL_CHECK_EQ(g_data_value, 0);
             send_key(mui1, QL_KEY_ENTER);
             QL_CHECK_EQ(g_data_activate, 0);
+            send_key(mui1, QL_KEY_DOWN);
+            QL_CHECK_EQ(g_data_value, 1);
+            send_key(mui1, QL_KEY_END);
+            QL_CHECK_EQ(g_data_value, 2);
+            send_key(mui1, QL_KEY_UP);
+            QL_CHECK_EQ(g_data_value, 1);
         }
 
         /* Progress */

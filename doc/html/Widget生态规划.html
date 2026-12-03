@@ -572,8 +572,12 @@ main img {
 <p>M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。</p>
 <h3 id="m1-kit-812">M1：最小可用 Kit（先 8–12 个）</h3>
 <blockquote>
-<p>2026-12 进度：清单里的 12 类控件都已有包（List 为静态行）。
-验收项里的 golden / 每控件键盘测试 / MCU 体积裁剪仍未完成。</p>
+<p>2026-12 进度：25 个控件都有包（含 M2 的 Menu / Accordion / Table /
+Pagination / Slider / Stepper）。
+验收：<code>test/golden/kit</code> 已有每控件 light/dark 基线（50 张）；Checkbox /
+Radio / IconButton / List 的键盘路径已补进 <code>test_kit</code>；MCU 最小子集体积
+入口 <code>test/mcu/build.sh kit</code> / <code>kit-full</code> 已就绪（ARM 数字在 Linux
+工具链上跑）。</p>
 </blockquote>
 <p>优先做“几乎每个应用都用”的：</p>
 <ol>
@@ -599,17 +603,10 @@ main img {
 </ul>
 <h3 id="m2">M2：复杂控件</h3>
 <ul>
-<li>Menu / Dropdown / ContextMenu</li>
-<li>Accordion / Collapse</li>
-<li>Table（排序/选择/固定列，先子集）</li>
-<li>Pagination</li>
-<li>Tree</li>
-<li>Date/Time Picker</li>
-<li>Slider / Stepper</li>
-<li>Popover / Command Palette</li>
-<li>Virtual List</li>
-<li>Image Viewer</li>
-<li>Form 校验框架</li>
+<li>~~Menu~~ / ~~Accordion~~ / ~~Table（选择子集）~~ / ~~Pagination~~ /
+  ~~Slider~~ / ~~Stepper~~（已有包）</li>
+<li>仍缺：Tree、Date/Time Picker、Popover/Command Palette、Virtual List、
+  Image Viewer、Form 校验框架</li>
 </ul>
 <h3 id="m3">M3：生态</h3>
 <ul>

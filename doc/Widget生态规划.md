@@ -243,8 +243,12 @@ M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。
 
 ### M1：最小可用 Kit（先 8–12 个）
 
-> 2026-12 进度：清单里的 12 类控件都已有包（List 为静态行）。
-> 验收项里的 golden / 每控件键盘测试 / MCU 体积裁剪仍未完成。
+> 2026-12 进度：25 个控件都有包（含 M2 的 Menu / Accordion / Table /
+> Pagination / Slider / Stepper）。
+> 验收：`test/golden/kit` 已有每控件 light/dark 基线（50 张）；Checkbox /
+> Radio / IconButton / List 的键盘路径已补进 `test_kit`；MCU 最小子集体积
+> 入口 `test/mcu/build.sh kit` / `kit-full` 已就绪（ARM 数字在 Linux
+> 工具链上跑）。
 
 优先做“几乎每个应用都用”的：
 
@@ -270,17 +274,10 @@ M0 不一定要全部做完才开始，但 M1 的控件要按依赖选择。
 
 ### M2：复杂控件
 
-- Menu / Dropdown / ContextMenu
-- Accordion / Collapse
-- Table（排序/选择/固定列，先子集）
-- Pagination
-- Tree
-- Date/Time Picker
-- Slider / Stepper
-- Popover / Command Palette
-- Virtual List
-- Image Viewer
-- Form 校验框架
+- ~~Menu~~ / ~~Accordion~~ / ~~Table（选择子集）~~ / ~~Pagination~~ /
+  ~~Slider~~ / ~~Stepper~~（已有包）
+- 仍缺：Tree、Date/Time Picker、Popover/Command Palette、Virtual List、
+  Image Viewer、Form 校验框架
 
 ### M3：生态
 
