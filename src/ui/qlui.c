@@ -2948,15 +2948,30 @@ static int input_key(QLUIRoot *ui, struct QLUIInput *in, const QLInputEvent *ev)
 /* ------------------------------ 键盘焦点 ------------------------------ */
 
 /* 能接受键盘操作的控件（也决定 Tab 的落点） */
-static int node_is_focusable(const QLUINodeRT *nd)
+static int node_is_focusable(QLUIRoot *ui, const QLUINodeRT *nd)
 {
-    if (nd == NULL || nd->src == NULL || nd->style == NULL)
+    if (ui == NULL || nd == NULL || nd->src == NULL || nd->style == NULL)
         return 0;
     if (nd->style->display == QL_UI_DISPLAY_NONE)
         return 0;
+    if (ql_ui_node_state(ui, nd, QL_UI_STATE_DISABLED) == 1)
+        return 0;
     const uint16_t tag = nd->src->tag;
-    return tag == QL_UI_TAG_INPUT || tag == QL_UI_TAG_TEXTAREA ||
-           tag == QL_UI_TAG_SELECT || tag == QL_UI_TAG_BUTTON;
+    if (tag == QL_UI_TAG_INPUT || tag == QL_UI_TAG_TEXTAREA ||
+        tag == QL_UI_TAG_SELECT || tag == QL_UI_TAG_BUTTON)
+        return 1;
+    /*
+     * Widget 多数是 `<div class="ql-button">` 这类节点，不是原生表单标签。
+     * 只要挂了点击/键盘回调，就应当进入 Tab 序 —— 否则键盘用户永远到不了
+     * Button / Switch / Checkbox / Tabs 这些控件。
+     */
+    for (uint8_t i = 0; i < ui->click_bind_count; i++)
+        if (ui->click_binds[i].node == nd)
+            return 1;
+    for (uint8_t i = 0; i < ui->key_bind_count; i++)
+        if (ui->key_binds[i].node == nd)
+            return 1;
+    return 0;
 }
 
 /*
@@ -2989,7 +3004,7 @@ static void focus_step(QLUIRoot *ui, int dir)
             i = n - 1;
         else if (i >= n)
             i = 0;
-        if (node_is_focusable(&ui->nodes[i])) {
+        if (node_is_focusable(ui, &ui->nodes[i])) {
             focus_set(ui, &ui->nodes[i]);
             return;
         }

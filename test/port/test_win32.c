@@ -256,6 +256,24 @@ QL_CHECK_EQ(ql_win32_key_from_vk('A'), 'a');
 QL_CHECK_EQ(ql_win32_key_from_vk('0'), '0');
 QL_CHECK_EQ(ql_win32_key_from_vk(VK_OEM_1), QL_KEY_NONE);
 
+/*
+ * 线程队列里属于其它窗口的消息也必须清掉：
+ * 旧实现按 QL hwnd 过滤 PeekMessage，输入法留下的 WM_TIMER 会永远滞留，
+ * 后面的 MsgWaitForMultipleObjectsEx() 每次都立即返回 → 静止界面忙等 100%。
+ */
+{
+    HWND dummy = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 1, 1, NULL, NULL,
+                                 NULL, NULL);
+    QL_CHECK(dummy != NULL);
+    if (dummy != NULL) {
+        QL_CHECK(PostMessageW(dummy, WM_APP + 1, 0, 0) != 0);
+        (void)ql_window_poll(win);
+        MSG m;
+        QL_CHECK(PeekMessageW(&m, dummy, WM_APP + 1, WM_APP + 1, PM_REMOVE) == 0);
+        (void)DestroyWindow(dummy);
+    }
+}
+
 /* 缩放：异步 SetWindowPos -> WM_SIZE -> resize_pending -> 重排 */
 QL_CHECK_EQ(ql_window_resize(win, 400, 300), QL_OK);
 for (int i = 0; i < 32; i++)

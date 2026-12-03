@@ -67,6 +67,8 @@ struct QLWindow {
     int        stat_n;
     int        stat_cap;
     uint64_t   t_prev_us;
+    /* 动画帧节流：CPU 后端没有 vsync，不能让 moving 把主循环跑成忙等 */
+    uint64_t   last_frame_us;
 };
 
 /*
@@ -407,6 +409,28 @@ int ql_window_poll(QLWindow *win)
         win->need_full = 0;
         win->frames++;
         window_stats_sample(win);
+
+        /*
+         * 动画节流到 60fps。CPU 后端（Windows GDI / X11 / Wayland shm）没有
+         * vsync；不节流时 `moving > 0` 会让主循环每帧立刻重画，一个核直接
+         * 跑满。`--spin` 是基准模式，保持不节流。
+         */
+        if (!win->spin && moving > 0 && win->plat->wait != NULL) {
+            const uint64_t now = win_now_us();
+            const uint64_t budget = 16667u;             /* 60fps */
+            if (win->last_frame_us != 0) {
+                const uint64_t used = now - win->last_frame_us;
+                if (used < budget) {
+                    const int ms = (int)((budget - used + 999u) / 1000u);
+                    if (!win->plat->wait(win->pw, ms))
+                        return 0;
+                }
+            }
+            win->last_frame_us = win_now_us();
+        } else {
+            win->last_frame_us = 0;
+        }
+
         if (win->max_frames > 0 && win->frames >= win->max_frames)
             return 0;
     } else {

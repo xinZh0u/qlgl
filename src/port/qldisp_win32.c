@@ -315,9 +315,13 @@ static int win32_flush(QLDispDriver *self, QLRect area)
                  x->memdc, area.x, area.y, SRCCOPY);
     x->flush_count++;
 
-    /* 首帧已经完整画进 DIB：这时候再显示，避免先闪一块空白 */
+    /* 首帧已经完整画进 DIB：这时候再显示，避免先闪一块空白。
+     * 用 SW_SHOWNORMAL 而不是 SW_SHOW：后者只显示不激活，窗口从终端启动时
+     * 键盘焦点还留在终端里，用户会以为"键盘输入坏了"。 */
     if (!x->shown) {
-        ShowWindow(x->hwnd, SW_SHOW);
+        ShowWindow(x->hwnd, SW_SHOWNORMAL);
+        (void)SetForegroundWindow(x->hwnd);
+        (void)SetFocus(x->hwnd);
         x->shown = 1;
     }
     return 0;
@@ -872,8 +876,15 @@ int ql_disp_win32_poll(QLDispDriver *driver)
     if (x == NULL || x->hwnd == NULL || x->closed)
         return 0;
 
+    /*
+     * 必须清**整个线程队列**，不能只看本窗口：
+     * 输入法 / TrackMouseEvent 等会在线程里挂 WM_TIMER（hwnd 不是 QL 窗口），
+     * 按 hwnd 过滤时这条消息永远留队，后面的 MsgWaitForMultipleObjectsEx()
+     * 每次都立即返回 → 静止界面也会把一个核跑满。
+     * DispatchMessageW 会按 hwnd 路由，其它窗口/IME 的消息各自处理。
+     */
     MSG msg;
-    while (PeekMessageW(&msg, x->hwnd, 0, 0, PM_REMOVE)) {
+    while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
         if (msg.message == WM_QUIT) {
             x->closed = 1;
             break;
