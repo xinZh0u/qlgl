@@ -1859,6 +1859,11 @@ struct QLUIRoot {
     uint16_t       free_head;    /* 首个空闲槽下标；0xFFFF = 没有 */
     uint16_t       active_count; /* 仍活着的节点数 */
     uint8_t        layout_dirty; /* 结构/尺寸被运行期改动，布局需要重跑 */
+    /*
+     * 运行期 destroy 子树前的通知（Widget 运行时挂的）：让绑在被删节点上的
+     * Widget 先走 destroy，避免留下悬空状态指针。core 不依赖 Widget。
+     */
+    void         (*node_destroy_cb)(QLUIRoot *ui, QLUINodeRT *subtree_root);
     ql_coord_t     width;
     ql_coord_t     height;
     ql_ui_click_cb click_cb;     /* 全局点击回调（没有节点绑定时用） */

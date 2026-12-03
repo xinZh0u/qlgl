@@ -117,6 +117,9 @@ extern const QLWidgetBehavior ql_kit_slider;
 
 /* M1 补全（ql_kit_m1.c） */
 QLErr ql_kit_m1_register(void);
+/* 运行期建删后重新收集 Item / Row 指针（P2 动态列表/表格） */
+QLErr ql_kit_list_refresh(QLWidget *w);
+QLErr ql_kit_table_refresh(QLWidget *w);
 extern const QLWidgetBehavior ql_kit_checkbox;
 extern const QLWidgetBehavior ql_kit_radio;
 extern const QLWidgetBehavior ql_kit_textarea;

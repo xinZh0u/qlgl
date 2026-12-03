@@ -845,7 +845,8 @@ if(QLGL_BUILD_TESTS)
         endif()
         target_link_libraries(${test_name} PRIVATE qlgl)
         if((test_name STREQUAL "test_kit" OR
-            test_name STREQUAL "test_kit_golden") AND TARGET qlkit)
+            test_name STREQUAL "test_kit_golden" OR
+            test_name STREQUAL "test_kit_dynamic") AND TARGET qlkit)
             target_link_libraries(${test_name} PRIVATE qlkit)
         endif()
         if(test_name STREQUAL "test_kit_golden")

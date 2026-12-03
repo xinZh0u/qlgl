@@ -94,6 +94,27 @@ static const QLWidgetBehavior *type_for_node(QLUIRoot *ui, QLUINodeRT *node)
     return NULL;
 }
 
+static int node_in_subtree(const QLUINodeRT *root, const QLUINodeRT *node)
+{
+    for (const QLUINodeRT *p = node; p != NULL; p = p->parent)
+        if (p == root)
+            return 1;
+    return 0;
+}
+
+/* core 要 destroy 子树之前回调：先把绑在里面的 Widget 正常销毁 */
+static void widget_node_destroyed(QLUIRoot *ui, QLUINodeRT *root)
+{
+    (void)ui;
+    QLWidget *w = s_live;
+    while (w != NULL) {
+        QLWidget *next = w->next;
+        if (node_in_subtree(root, w->node))
+            ql_widget_destroy(w);
+        w = next;
+    }
+}
+
 static QLWidget *bind_behavior(QLUIRoot *ui, QLUINodeRT *node,
                                const QLWidgetBehavior *b)
 {
@@ -111,6 +132,8 @@ static QLWidget *bind_behavior(QLUIRoot *ui, QLUINodeRT *node,
     w->next = s_live;
     s_live = w;
     s_live_count++;
+    if (ui != NULL && ui->node_destroy_cb == NULL)
+        ui->node_destroy_cb = widget_node_destroyed;
     return w;
 }
 
@@ -218,6 +241,21 @@ QLUIRoot *ql_widget_root(const QLWidget *w)
 QLUINodeRT *ql_widget_node(const QLWidget *w)
 {
     return widget_alive(w) ? w->node : NULL;
+}
+
+void *ql_widget_state(const QLWidget *w)
+{
+    return widget_alive(w) ? w->state : NULL;
+}
+
+int ql_widget_is_alive(const QLWidget *w)
+{
+    return widget_alive(w);
+}
+
+uint16_t ql_widget_live_count(void)
+{
+    return s_live_count;
 }
 
 /* ------------------------------ 属性 ------------------------------ */

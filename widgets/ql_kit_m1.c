@@ -504,6 +504,35 @@ static void list_destroy(QLWidget *w, void *state)
     ql_mem_free(st);
 }
 
+QLErr ql_kit_list_refresh(QLWidget *w)
+{
+    if (w == NULL)
+        return QL_ERR_INVAL;
+    const QLWidgetManifest *m = ql_widget_manifest(w);
+    if (m == NULL || m->implements == NULL || strcmp(m->implements, "list") != 0)
+        return QL_ERR_UNSUPPORTED;
+    ListState *st = (ListState *)ql_widget_state(w);
+    if (st == NULL)
+        return QL_ERR_INVAL;
+
+    for (uint16_t i = 0; i < st->count; i++)
+        if (ql_ui_node_alive(st->rows[i]))
+            (void)ql_ui_set_node_click_cb(st->ui, st->rows[i], NULL, NULL);
+
+    st->count = 0;
+    ql_kit_collect_desc(st->ui, st->root, QL_KIT_LIST_ITEM, st->rows, &st->count,
+                        QL_KIT_LIST_ROWS);
+    if (st->count == 0)
+        st->selected = -1;
+    else if (st->selected >= (int)st->count)
+        st->selected = (int)st->count - 1;
+
+    for (uint16_t i = 0; i < st->count; i++)
+        (void)ql_ui_set_node_click_cb(st->ui, st->rows[i], list_click, st);
+    list_apply(st);
+    return QL_OK;
+}
+
 static QLErr list_set_prop(QLWidget *w, void *state,
                            const QLWidgetProp *prop,
                            const QLWidgetValue *value)

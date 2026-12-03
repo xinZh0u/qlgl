@@ -1574,6 +1574,8 @@ QLErr ql_ui_node_destroy(QLUIRoot *ui, QLUINodeRT *node)
     if (node_index(ui, node) == 0u)        /* 根节点不能删 */
         return QL_ERR_INVAL;
 
+    if (ui->node_destroy_cb != NULL)
+        ui->node_destroy_cb(ui, node);
     dyn_unlink(node);
     dyn_free_subtree(ui, node);
     dyn_cleanup_dead(ui);
@@ -10317,6 +10319,16 @@ QLUINodeRT *ql_ui_find_by_class(QLUIRoot *ui, const char *class_name, uint16_t n
             return &ui->nodes[ref->node];
         nth--;
     }
+    /* 运行期克隆的节点：class 沿用模板，但没有 doc 索引条目 */
+    for (uint16_t i = ui->doc->node_count; i < ui->node_count; i++) {
+        if ((ui->nodes[i].flags & QL_UI_RT_DEAD) != 0)
+            continue;
+        if (!ql_ui_node_has_class(ui, &ui->nodes[i], class_name))
+            continue;
+        if (nth == 0)
+            return &ui->nodes[i];
+        nth--;
+    }
     return NULL;
 }
 
@@ -10336,9 +10348,21 @@ int ql_ui_node_has_class(const QLUIRoot *ui, const QLUINodeRT *node,
     if (slot >= ui->node_count)
         return 0;
 
+    /*
+     * 运行期克隆的节点没有自己的 node_classes 条目，class 表沿用模板：
+     * 用 node->src 在 doc->nodes 里的下标查。doc 节点自身的 src 就是它自己。
+     */
+    uint16_t class_slot = (uint16_t)slot;
+    if (slot >= doc->node_count) {
+        if (node->src == NULL || node->src < doc->nodes ||
+            node->src >= doc->nodes + doc->node_count)
+            return 0;
+        class_slot = (uint16_t)(node->src - doc->nodes);
+    }
+
     for (uint16_t i = 0; i < doc->node_class_count; i++) {
         const QLUIClassRef *ref = &doc->node_classes[i];
-        if (ref->node != (uint16_t)slot || ref->name >= doc->text_count)
+        if (ref->node != class_slot || ref->name >= doc->text_count)
             continue;
         if (strcmp(doc->text_pool + doc->text_offsets[ref->name], class_name) == 0)
             return 1;

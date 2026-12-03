@@ -140,6 +140,16 @@ const QLWidgetManifest *ql_widget_manifest(const QLWidget *w);
 QLUIRoot    *ql_widget_root(const QLWidget *w);
 QLUINodeRT  *ql_widget_node(const QLWidget *w);
 
+/*
+ * 行为模块的私有状态。给 Widget 包自己的 refresh/扩展函数用；调用方必须
+ * 先用 manifest->implements 确认类型，不能拿别的 Widget 的状态乱转。
+ * 实例销毁后返回值失效。
+ */
+void        *ql_widget_state(const QLWidget *w);
+int          ql_widget_is_alive(const QLWidget *w);
+/* 当前活动实例数（诊断/测试用） */
+uint16_t     ql_widget_live_count(void);
+
 /* ------------------------------ 属性 ------------------------------ */
 
 /*

@@ -156,6 +156,35 @@ static void table_destroy(QLWidget *w, void *state)
     ql_mem_free(st);
 }
 
+QLErr ql_kit_table_refresh(QLWidget *w)
+{
+    if (w == NULL)
+        return QL_ERR_INVAL;
+    const QLWidgetManifest *m = ql_widget_manifest(w);
+    if (m == NULL || m->implements == NULL || strcmp(m->implements, "table") != 0)
+        return QL_ERR_UNSUPPORTED;
+    TableState *st = (TableState *)ql_widget_state(w);
+    if (st == NULL)
+        return QL_ERR_INVAL;
+
+    for (uint16_t i = 0; i < st->count; i++)
+        if (ql_ui_node_alive(st->rows[i]))
+            (void)ql_ui_set_node_click_cb(st->ui, st->rows[i], NULL, NULL);
+
+    st->count = 0;
+    ql_kit_collect_desc(st->ui, st->root, QL_KIT_TABLE_ROW, st->rows, &st->count,
+                        QL_KIT_TABLE_ROWS);
+    if (st->count == 0)
+        st->selected = -1;
+    else if (st->selected >= (int)st->count)
+        st->selected = (int)st->count - 1;
+
+    for (uint16_t i = 0; i < st->count; i++)
+        (void)ql_ui_set_node_click_cb(st->ui, st->rows[i], table_row_click, st);
+    table_apply(st);
+    return QL_OK;
+}
+
 static QLErr table_set(QLWidget *w, void *state, const QLWidgetProp *prop,
                        const QLWidgetValue *value)
 {
